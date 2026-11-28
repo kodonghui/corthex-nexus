@@ -242,4 +242,8 @@ Before the change, the current fifth stage on the 360 screen was outside the ini
 
 If browser storage is unavailable, the open tab now keeps a typed morning answer through a redraw, but cannot recover it after the tab closes. Review also noted that progress for a project part beyond the API's group limit cannot be loaded and that the heading and picture name may be repeated by assistive technology; a better large-project progress contract and an assistive-technology walk are follow-up candidates.
 
+If browser storage refuses even deletion, a stale stored draft may reappear after a page reload despite a successful send; the current page suppresses it. A durable recovery indication for that storage failure is a follow-up candidate.
+
+If saving a newer draft fails and the page reloads before a retry, the older stored draft cannot be distinguished from a new unsent draft after reload, so it is kept rather than silently discarded. Explain this recovery case as part of that follow-up.
+
 The press protection was checked with a mouse and a delayed synthetic touch click. Review raised unverified simultaneous multi-touch and holding Space during a pending refresh; include these in the physical-device and keyboard follow-up.

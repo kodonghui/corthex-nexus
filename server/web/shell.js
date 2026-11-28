@@ -55,7 +55,9 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
           && item.draftText.trim() === item.body.text && draftOf(item.draft) === item.draftText;
         if (item.draft.startsWith(`todo:${project}:${thread}:`) && typeof item.draftText === 'string'
           && item.draftText.trim() === item.body.text && morningDrafts.get(item.draft) === item.draftText) {
-          morningDrafts.delete(item.draft);
+          // The stored copy may be older if a write failed; shadow it even if storage still cannot be cleared.
+          morningDrafts.set(item.draft, '');
+          keepDraft(item.draft, '');
           openAnswers.delete(item.draft);
         }
         if (threadDraft || todoDraft) keepDraft(item.draft, '');

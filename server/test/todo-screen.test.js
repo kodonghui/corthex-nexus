@@ -581,6 +581,25 @@ describe('SCR-142', () => {
     } finally { page.close(); }
   });
 
+  test('a delivered retry cannot reveal an older stored draft after storage fills', async () => {
+    const question = { ...ENTRIES.find((entry) => entry.kind === 'question'), question_text: '답해 주세요.' };
+    const answers = answersOf({ todo: { entries: [question], morning: [question], backup: null } });
+    let fail = true;
+    const page = await openPage('/', { answers: (url, init) => init?.method === 'POST'
+      ? (fail ? new Error('lost') : json(201, {})()) : answers[url](url, init) });
+    try {
+      const field = mainOf(page).all('textarea')[0];
+      field.value = '이전 답'; field.dispatch('input');
+      page.session.setItem = () => { throw new Error('full'); };
+      page.session.removeItem = () => { throw new Error('blocked'); };
+      field.value = '최종 답'; field.dispatch('input');
+      mainOf(page).all('form')[0].dispatch('submit'); await page.settle();
+      fail = false;
+      await page.shell.pending.retry(page.shell.pending.recovered()[0]); await page.settle();
+      assert.equal(mainOf(page).all('textarea')[0].value, '');
+    } finally { page.close(); }
+  });
+
   test('a later question in the same thread does not reuse an earlier draft', async () => {
     const question = { ...ENTRIES.find((entry) => entry.kind === 'question'), question_text: '첫 질문이에요.' };
     const answers = answersOf({ todo: { entries: [question], morning: [question], backup: null } });

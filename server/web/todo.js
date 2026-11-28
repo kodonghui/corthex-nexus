@@ -194,7 +194,7 @@ function morningCard(entry, shell, titles = new Map(), number = 1) {
       shell.pending.enqueue(url, body, {
         draft: submittedDraft === null ? null : draftKey,
         draftText: submittedDraft,
-        done: () => { openAnswers.delete(draftKey); if (submittedDraft !== null && getDraft() === submittedDraft) { drafts.delete(draftKey); shell.keepDraft(draftKey, ''); } shell.reload(); },
+        done: () => { openAnswers.delete(draftKey); if (submittedDraft !== null && getDraft() === submittedDraft) keepDraft(''); shell.reload(); },
         undone: (reason) => { notice.textContent = reason === 'elsewhere' ? '다른 화면에서 상태가 바뀌었어요. 현재 내용을 확인해 주세요.' : '되돌렸어요. 아직 보내지 않았어요.'; },
         failed: (outcome) => { notice.textContent = outcome.failure === 'expired' ? '오래된 답변이나 결정은 현재 내용을 확인해 주세요.' : isRetryableOutcome(outcome)
           ? '전송 결과를 확인하지 못했어요. 위의 안내를 확인해 주세요.' : '보내지 못했어요. 위의 안내를 확인해 주세요.'; },
