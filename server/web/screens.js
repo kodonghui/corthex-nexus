@@ -183,7 +183,9 @@ export const SCREENS = Object.freeze({
       if (ctx.address.view === 'picture') {
         const previous = stageViewers.get(ctx.shell);
         const diagram = ctx.data.diagram;
-        const signature = JSON.stringify([diagram?.id, diagram?.drawing?.id, diagram?.last_drawn?.id, diagram?.removed]);
+        const { project, part, stage, diagram: asked } = ctx.address;
+        const signature = JSON.stringify([project, part, stage, asked,
+          diagram?.id, diagram?.drawing?.id, diagram?.last_drawn?.id, diagram?.removed]);
         if (previous?.signature === signature) {
           previous.viewer.update?.(diagram);
           return [previous.viewer.element];
