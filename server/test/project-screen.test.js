@@ -130,19 +130,11 @@ const off = (element) => element.getAttribute('disabled') !== null || element.ge
 const busy = (element) => element.getAttribute('aria-disabled') === 'true' && element.getAttribute('disabled') === null;
 const reads = (page, path = PATH) => page.sent.filter((each) => each.method === 'GET' && each.path === path).length;
 const writes = (page) => page.sent.filter((each) => each.method !== 'GET');
-const stageRows = (page) => mainOf(page).all('div', 'stg').map((row) => {
-  const go = row.all('a', 'go')[0];
-  const dot = row.all('span', 'dot')[0];
-  return {
-    name: go.textContent,
-    href: go.getAttribute('href'),
-    dot: dot.className,
-    state: dot.textContent,
-    checkpoint: row.all('span', 'cp')[0].textContent,
-    tag: row.all('span', 'tag')[0]?.textContent ?? null,
-    links: row.all('a', 'tl').map((link) => [link.textContent, link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]),
-  };
-});
+const stageRows = (page) => mainOf(page).all('a', 'review-stage').map((row) => ({
+  name: row.all('span', 'review-stage-title')[0].textContent,
+  href: row.getAttribute('href'),
+  state: row.all('span', 'review-stage-state')[0].textContent,
+}));
 const cardsOf = (page) => mainOf(page).all('div', 'card').map((card) => {
   const link = card.all('a')[0];
   return {
@@ -238,64 +230,18 @@ describe('the writes of a page', () => {
 });
 
 describe('SCR-144', () => {
-  test('this project shows its questions and reviews first, with the original target and thread', async () => {
-    const items = [
-      { kind: 'confirm', project: NAME, part: '', stage: '05-erd', diagram: 'dg_0000000000a2', thread: null, diagram_name: '정보' },
-      { kind: 'question', project: NAME, part: '', stage: '01-domain', diagram: 'dg_0000000000a1', thread: 'nc_0000000000b1', diagram_name: '내용' },
-      { kind: 'question', project: 'other', part: '', stage: '01-domain', diagram: 'dg_0000000000a3', thread: null, diagram_name: '다른 프로젝트' },
-    ];
-    const page = await openProject({ routes: { 'GET /api/todo': json(200, { entries: items, backup: null }) } });
-    try {
-      const section = mainOf(page).all('section', 'group')[0];
-      assert.equal(section.all('h2')[0].textContent, '지금 할 일');
-      assert.deepEqual(section.all('a').map((link) => [link.all('b')[0].textContent, link.getAttribute('href')]), [
-        ['질문에 답하기', `/p/${NAME}/_/01-domain?d=dg_0000000000a1&thread=nc_0000000000b1`],
-        ['내용 확인하기', `/p/${NAME}/_/05-erd?d=dg_0000000000a2`],
-      ]);
-      assert.doesNotMatch(section.textContent, /다른 프로젝트/);
-    } finally { page.close(); }
-  });
-
-  test('an opened stage group and its keyboard focus survive a redraw', async () => {
+  test('the project keeps all stage links in view and uses the same canonical address for a new tab', async () => {
     const page = await openProject();
     try {
-      const group = mainOf(page).all('details', 'stage-section')[0];
-      group.setAttribute('open', '');
-      group.dispatch('toggle');
-      group.all('summary')[0].focus();
-      page.shell.redraw();
+      assert.equal(stageRows(page).length, 13);
+      const open = mainOf(page).all('a', 'review-stage')[0];
+      assert.equal(open.getAttribute('href'), `/p/${NAME}/_/01-domain?view=picture`);
+      open.dispatch('click', { ctrlKey: true });
+      assert.equal(page.app.all('section', 'stage-panel').length, 0);
+      open.click();
       await page.settle();
-      const restored = mainOf(page).all('details', 'stage-section')[0];
-      assert.notEqual(restored.getAttribute('open'), null);
-      assert.equal(page.document.activeElement, restored.all('summary')[0]);
-    } finally { page.close(); }
-  });
-
-  test('a stage group opened just before its toggle event survives a redraw', async () => {
-    const page = await openProject();
-    try {
-      const old = mainOf(page).all('details', 'stage-section')[0];
-      old.setAttribute('open', '');
-      page.shell.redraw();
-      await page.settle();
-      const current = mainOf(page).all('details', 'stage-section')[0];
-      assert.notEqual(current.getAttribute('open'), null);
-      old.dispatch('toggle');
-      assert.notEqual(current.getAttribute('open'), null);
-    } finally { page.close(); }
-  });
-
-  test('a failed refresh keeps the previous project tasks labelled as old', async () => {
-    let failing = false;
-    const items = [{ kind: 'question', project: NAME, part: '', stage: '01-domain', diagram: 'dg_0000000000a1', thread: 'nc_0000000000b1', diagram_name: '내용' }];
-    const page = await openProject({ routes: { 'GET /api/todo': () => failing ? problem(500, 'internal')() : json(200, { entries: items, backup: null })() } });
-    try {
-      assert.match(mainOf(page).textContent, /질문에 답하기/);
-      failing = true;
-      await page.shell.reload();
-      assert.match(mainOf(page).textContent, /이전 정보예요/);
-      assert.match(mainOf(page).textContent, /질문에 답하기/);
-      assert.ok(mainOf(page).all('button').some((button) => button.textContent === '다시 시도'));
+      assert.equal(page.app.all('section', 'stage-panel')[0].hidden, false);
+      assert.ok(page.app.all('section', 'stage-panel')[0].textContent.includes('아직 보낸 것이 없어요.'));
     } finally { page.close(); }
   });
 
@@ -312,39 +258,18 @@ describe('SCR-144', () => {
       assert.deepEqual(texts(page, 'h1'), ['독서 모임 앱']);
       assert.equal(page.document.title, '독서 모임 앱 · NEXUS');
       assert.deepEqual(mainOf(page).all('nav', 'crumb')[0].all('a').map((link) => [link.textContent, link.getAttribute('href')]), [['프로젝트', '/']]);
-      assert.deepEqual(texts(page, 'p', 'sec')[0], 'book-club · 버전 66 · 12분 전에 보냄');
+      assert.deepEqual(texts(page, 'p', 'sec')[0], '버전 66 · 12분 전에 보냄');
       assert.equal(mainOf(page).all('time')[0].getAttribute('datetime'), PROJECT.pushed_at);
-      // The project as a whole: one group, "단계" with "파트 없음 · 13단계".
-      const groups = mainOf(page).all('section', 'group');
-      assert.deepEqual(groups.map((group) => [group.all('h2')[0].textContent, group.all('div', 'gh')[0].all('span', 'small')[0]?.textContent ?? null]), [
-        ['지금 할 일', null], ['단계', '13단계'], ['도구 링크', null], ['데이터', null],
-      ]);
-      assert.deepEqual(groups[1].all('summary').map((summary) => summary.textContent), [
-        '무엇을 만들지 정하기4단계 중 4 통과 · 1단계 확인 필요', '어떻게 만들지 정하기5단계 중 3 통과', '만들고 확인하기4단계 중 0 통과',
-      ]);
-      const notion = [`Notion · ${NOTION} ↗`, NOTION, '_blank', 'noopener noreferrer'];
       assert.deepEqual(stageRows(page), STAGES.map((stage, index) => ({
-        name: `${stage.number} ${PLAIN_STAGES[index]} (${stage.name})`,
-        href: `/p/${NAME}/_/${stage.id}`,
-        dot: { changed_since_pass: 'dot done', passed: 'dot done', open: 'dot prog', not_sent: 'dot not' }[MOCKUP_STATES[index]],
-        state: { changed_since_pass: '통과', passed: '통과', open: '진행 중', not_sent: '시작 전' }[MOCKUP_STATES[index]],
-        checkpoint: index < 7 ? '마지막 체크포인트 11-23' : '',
-        tag: index === 0 ? '통과 뒤 바뀜' : null,
-        // A stage's link shows in its row; the project's does not.
-        links: stage.id === '02-prd' ? [notion] : [],
+        name: `${stage.number}${stage.name}`,
+        href: `/p/${NAME}/_/${stage.id}?view=picture`,
+        state: { changed_since_pass: '통과 뒤 바뀜', passed: '통과', open: '진행 중', not_sent: '아직 없어요' }[MOCKUP_STATES[index]],
       })));
-      assert.equal(mainOf(page).all('span', 'tag').filter((tag) => tag.className === 'tag purple').length, 1);
-      assert.equal(mainOf(page).textContent.includes('건너뜀'), false);
-      assert.ok(mainOf(page).all('div', 'stg').every((row) => row.all('svg', 'chev').length === 1));
-      // The tool links, oldest first: the address itself as the link, to a new tab that cannot reach this page.
       assert.deepEqual(cardsOf(page), [
-        { title: `Notion · ${NOTION}`, link: [NOTION, NOTION, '_blank', 'noopener noreferrer'], line: `02 PRD · 읽음 · ${clockOf(READ_AT)}`, remove: ['지우기'] },
-        { title: `Jira · ${JIRA}`, link: [JIRA, JIRA, '_blank', 'noopener noreferrer'], line: '프로젝트 · 아직 안 읽음', remove: ['지우기'] },
+        { title: 'Notion · 도구 열기 ↗', link: ['도구 열기 ↗', NOTION, '_blank', 'noopener noreferrer'], line: `02 PRD · 읽음 · ${clockOf(READ_AT)}`, remove: ['지우기'] },
+        { title: 'Jira · 도구 열기 ↗', link: ['도구 열기 ↗', JIRA, '_blank', 'noopener noreferrer'], line: '프로젝트 · 아직 안 읽음', remove: ['지우기'] },
       ]);
-      // Each 지우기 is described by its link.
-      assert.deepEqual(mainOf(page).all('div', 'card').map((card) => byId(page, card.all('button')[0].getAttribute('aria-describedby')).textContent), [
-        `Notion · ${NOTION}`, `Jira · ${JIRA}`,
-      ]);
+      assert.doesNotMatch(mainOf(page).textContent, /https?:/);
       // The form: the address, where, and 잇기.
       const field = byId(page, 'ln');
       assert.deepEqual([field.getAttribute('placeholder'), field.getAttribute('class'), field.value], ['https://', 'field', '']);
@@ -395,12 +320,13 @@ describe('SCR-144', () => {
     assert.deepEqual(validate(contract, project, schemaOf('Project')), []);
     const page = await openProject({ project });
     try {
-      const groups = mainOf(page).all('section', 'group').slice(1, 3);
-      assert.deepEqual(groups.map((group) => [group.all('h2')[0].textContent, group.all('div', 'gh')[0].all('span', 'small')[0].textContent, group.all('div', 'stg').length]), [
-        ['web', '13단계', 13], ['api', '13단계', 13],
+      const groups = mainOf(page).all('section', 'review-stage-section');
+      assert.deepEqual(groups.map((group) => [group.all('h2')[0].textContent, group.all('a', 'review-stage').length]), [
+        ['web', 13], ['api', 13],
       ]);
-      assert.deepEqual(groups.map((group) => group.all('a', 'go')[0].getAttribute('href')), [`/p/${NAME}/web/01-domain`, `/p/${NAME}/api/01-domain`]);
-      assert.deepEqual(stageRows(page).map((row) => row.state).slice(0, 3), ['통과', '통과', '시작 전']);
+      assert.deepEqual(groups.map((group) => group.all('a', 'review-stage')[0].getAttribute('href')),
+        [`/p/${NAME}/web/01-domain?view=picture`, `/p/${NAME}/api/01-domain?view=picture`]);
+      assert.deepEqual(stageRows(page).map((row) => row.state).slice(0, 3), ['통과', '통과', '아직 없어요']);
     } finally {
       page.close();
     }
@@ -410,8 +336,7 @@ describe('SCR-144', () => {
     const project = { ...PROJECT, stages: STAGES.map((stage) => stageRow(stage.id, 'not_sent')), tool_links: [] };
     const page = await openProject({ project });
     try {
-      assert.deepEqual(stageRows(page).map(({ dot, state, checkpoint, tag, links }) => ({ dot, state, checkpoint, tag, links })),
-        STAGES.map(() => ({ dot: 'dot not', state: '아직 보낸 것이 없어요', checkpoint: '', tag: null, links: [] })));
+      assert.deepEqual(stageRows(page).map(({ state }) => state), STAGES.map(() => '아직 없어요'));
       assert.deepEqual(cardsOf(page), []);
       assert.ok(texts(page, 'p', 'sec').includes('아직 이은 도구가 없어요.'));
       // The form and #data stay.
@@ -425,7 +350,7 @@ describe('SCR-144', () => {
     const project = { ...PROJECT, stages: STAGES.map((stage, index) => stageRow(stage.id, index === 4 ? 'open' : 'not_sent')) };
     const page = await openProject({ project });
     try {
-      assert.deepEqual([...new Set(stageRows(page).map((row) => row.state))], ['시작 전', '진행 중']);
+      assert.deepEqual([...new Set(stageRows(page).map((row) => row.state))], ['아직 없어요', '진행 중']);
     } finally {
       page.close();
     }
@@ -436,7 +361,7 @@ describe('SCR-144', () => {
     const page = await openProject({ project });
     try {
       assert.deepEqual(mainOf(page).all('a').filter((link) => (link.getAttribute('href') ?? '').startsWith('javascript')), []);
-      assert.equal(cardsOf(page)[0].title, 'Notion · javascript:alert(1)');
+      assert.equal(cardsOf(page)[0].title, 'Notion · 도구 열기 ↗');
     } finally {
       page.close();
     }
@@ -490,7 +415,7 @@ describe('SCR-144', () => {
       field.value = NEW_URL;
       field.dispatch('input');
       for (const release of held) release();
-      await waitFor(() => mainOf(page).all('div', 'stg').length === 13);
+      await waitFor(() => stageRows(page).length === 13);
       assert.deepEqual(mainOf(page).all('span', 'sk'), []);
       assert.equal(mainOf(page).all('input')[0].value, NEW_URL);
     } finally {
@@ -549,7 +474,7 @@ describe('SCR-144', () => {
       assert.equal(byId(page, 'ln').value, '');
       assert.equal(page.session.getItem(`nexus-draft:/p/${NAME} link`), null);
       assert.equal(reads(page), 2);
-      assert.deepEqual(cardsOf(page).map((card) => card.title), [`Notion · ${NOTION}`, `Jira · ${JIRA}`, `Notion · ${NEW_URL}`]);
+      assert.deepEqual(cardsOf(page).map((card) => card.title), ['Notion · 도구 열기 ↗', 'Jira · 도구 열기 ↗', 'Notion · 도구 열기 ↗']);
       assert.equal(cardsOf(page)[2].line, '프로젝트 · 아직 안 읽음');
       // The scope chosen stays chosen.
       assert.equal(byId(page, 'lt').value, '02-prd');
@@ -566,7 +491,7 @@ describe('SCR-144', () => {
       buttonOf(page, '잇기').click();
       await page.settle();
       assert.equal(reads(page), 2);
-      assert.equal(cardsOf(page).filter((card) => card.title === `Jira · ${JIRA}`).length, 1);
+      assert.equal(cardsOf(page).filter((card) => card.title === 'Jira · 도구 열기 ↗').length, 1);
       assert.equal(byId(page, 'ln').value, '');
     } finally {
       page.close();
@@ -661,8 +586,7 @@ describe('SCR-144', () => {
       assert.match(remove.headers['idempotency-key'], KEY);
       release();
       await page.settle();
-      assert.deepEqual(cardsOf(page).map((card) => card.title), [`Jira · ${JIRA}`]);
-      assert.deepEqual(stageRows(page)[1].links, []);
+      assert.deepEqual(cardsOf(page).map((card) => card.title), ['Jira · 도구 열기 ↗']);
     } finally {
       page.close();
     }
@@ -803,7 +727,7 @@ describe('SCR-144', () => {
     const odd = { ...PROJECT, tool_links: [toolLink(L1, 'project', 'constructor', NOTION)] };
     const page = await openProject({ project: odd });
     try {
-      assert.deepEqual(cardsOf(page).map((card) => card.title), [`constructor · ${NOTION}`]);
+      assert.deepEqual(cardsOf(page).map((card) => card.title), ['constructor · 도구 열기 ↗']);
     } finally {
       page.close();
     }
@@ -1068,19 +992,13 @@ describe('SCR-144 against the server', () => {
     const page = await openOn(space.name);
     try {
       assert.deepEqual(texts(page, 'h1'), ['텃밭 모임']);
-      assert.ok(texts(page, 'p', 'sec')[0].startsWith('garden-club · 버전 1 · '));
-      const day = new Date(TIME);
-      const checkpoint = `마지막 체크포인트 ${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-      assert.deepEqual(stageRows(page).slice(0, 5).map(({ state, checkpoint: cp, tag }) => [state, cp, tag]), [
-        ['통과', checkpoint, '통과 뒤 바뀜'], ['통과', checkpoint, null], ['시작 전', '', null], ['시작 전', '', null], ['진행 중', '', null],
-      ]);
-      assert.deepEqual(stageRows(page)[1].links, [[`Notion · ${NOTION} ↗`, NOTION, '_blank', 'noopener noreferrer']]);
-
-      // A Jira project linked to the project as a whole, then the same again: one link.
+      assert.ok(texts(page, 'p', 'sec')[0].startsWith('버전 1 · '));
+      assert.deepEqual(stageRows(page).slice(0, 5).map(({ state }) => state),
+        ['통과 뒤 바뀜', '통과', '아직 없어요', '아직 없어요', '진행 중']);
       type(page, 'ln', JIRA);
       buttonOf(page, '잇기').click();
       await page.settle();
-      assert.deepEqual(cardsOf(page).map((card) => [card.title, card.line]), [[`Notion · ${NOTION}`, '02 PRD · 아직 안 읽음'], [`Jira · ${JIRA}`, '프로젝트 · 아직 안 읽음']]);
+      assert.deepEqual(cardsOf(page).map((card) => [card.title, card.line]), [['Notion · 도구 열기 ↗', '02 PRD · 아직 안 읽음'], ['Jira · 도구 열기 ↗', '프로젝트 · 아직 안 읽음']]);
       assert.equal(byId(page, 'ln').value, '');
       type(page, 'ln', JIRA);
       buttonOf(page, '잇기').click();
@@ -1094,7 +1012,7 @@ describe('SCR-144 against the server', () => {
 
       // The Notion link removed from the page.
       await removeFirst(page);
-      assert.deepEqual(cardsOf(page).map((card) => card.title), [`Jira · ${JIRA}`]);
+      assert.deepEqual(cardsOf(page).map((card) => card.title), ['Jira · 도구 열기 ↗']);
       // The Jira link removed meanwhile, as from another tab: 지우기 answers 404 tool_link_not_found, and the page reads
       // again as when it works.
       const [jira] = (await server.send({ path: `/api/projects/${space.name}`, headers: owner() })).json.tool_links;

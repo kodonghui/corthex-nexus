@@ -147,3 +147,7 @@ On 2026-11-27 the maintainer selected a project-first home and passed the stage-
 ## Item 240
 
 Item 240 changes SCR-142 and SCR-145 for the morning report, numbered questions, change tour and ten-second client-side undo; confirmation retains a preview and another question. The checkpoint delegate approved the changes on 2026-11-28; the answers are in the project records.
+
+## Picture review states
+
+A stage panel can be empty, loading, failed or open. The open viewer shows the picture, a pin draft, pin states and the review record. DDD boards and mockups can wait on the owner, be confirmed, change after confirmation or show a cancellation that pauses downstream work.

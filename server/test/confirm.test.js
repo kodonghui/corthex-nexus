@@ -176,7 +176,7 @@ const kindOf = (element) => tagWord({ kind: 'erd' }, asElement(element));
 
 describe('SCR-145 "이 그림"', () => {
   test('never confirmed: a phone also offers confirmation with a second question', async () => {
-    const page = await openAt('erd');
+    const page = await openAt('board');
     try {
       const section = diagramSection(page);
       assert.equal(section.hidden, false);
@@ -190,7 +190,7 @@ describe('SCR-145 "이 그림"', () => {
     } finally {
       page.close();
     }
-    const phone = await openAt('erd', { phone: true, diagram: diagramOf('erd', { overlays: [PROPOSED] }) });
+    const phone = await openAt('board', { phone: true, diagram: diagramOf('board', { overlays: [PROPOSED] }) });
     try {
       assert.equal(diagramSection(phone).hidden, false);
       assert.deepEqual(shownTexts(diagramSection(phone), 'p'), [CONFIRM_WORDS.neverConfirmed, CONFIRM_WORDS.leftOut, CONFIRM_WORDS.beforeConfirm, CONFIRM_WORDS.phone]);
@@ -222,8 +222,8 @@ describe('SCR-145 "이 그림"', () => {
       const more = section.all('a')[0];
       assert.deepEqual([more.textContent, more.getAttribute('href')], [moreChanges(2), `/p/${P}/_/05-erd/changes?d=${ID.erd}`]);
       assert.equal(moreChanges(2), '+2개 더 · 바뀐 곳 모두 보기');
-      assert.deepEqual(shownTexts(section, 'p', 'small'), [CONFIRM_WORDS.leftOut]);
-      assert.deepEqual(buttonsIn(section), ['바뀐 곳 둘러보기', '이 그림 확정하고 기록 요청']);
+      assert.deepEqual(shownTexts(section, 'p', 'small'), []);
+      assert.deepEqual(buttonsIn(section), ['바뀐 곳 둘러보기']);
       section.all('button').find((button) => button.textContent === '바뀐 곳 둘러보기').click();
       assert.ok(page.app.all('button').some((button) => button.getAttribute('aria-pressed') === 'true' && button.textContent.includes(A.name)));
       assert.equal(page.document.activeElement?.getAttribute('id'), 'element-name');
@@ -247,8 +247,8 @@ describe('SCR-145 "이 그림"', () => {
     try {
       const section = diagramSection(quiet);
       assert.deepEqual(tagsIn(section), ['확정 전']);
-      assert.deepEqual(shownTexts(section, 'p'), [CONFIRM_WORDS.leftOut, CONFIRM_WORDS.beforeConfirm]);
-      assert.deepEqual(buttonsIn(section), ['이 그림 확정하고 기록 요청']);
+      assert.deepEqual(shownTexts(section, 'p'), []);
+      assert.deepEqual(buttonsIn(section), []);
     } finally {
       quiet.close();
     }
@@ -258,16 +258,16 @@ describe('SCR-145 "이 그림"', () => {
       assert.deepEqual(tagsIn(section), ['확정 전', '바뀜']);
       assert.deepEqual(shownTexts(section, 'p', 'sec'), ['확정을 취소했어요. 다시 확정할 때까지 할 일에 남아요.']);
       assert.deepEqual(section.all('li').map((li) => li.all('span', 'grow')[0].textContent), [D.name]);
-      assert.deepEqual(buttonsIn(section), ['바뀐 곳 둘러보기', '이 그림 확정하고 기록 요청']);
+      assert.deepEqual(buttonsIn(section), ['바뀐 곳 둘러보기']);
     } finally {
       cancelled.close();
     }
   });
 
-  test('confirmed (SCR-145#confirmed): 확정함, the message, the recording explanation and 확정 취소, also while the record\'s pull request is open; a phone without 확정 취소', async () => {
+  test('confirmed (SCR-145#confirmed): 확정함, the message, the recording explanation and 확정 취소, also while the record\'s pull request is open on both desktop and phone', async () => {
     for (const phone of [false, true]) {
       for (const fields of [{}, { pull_request: `${REPOSITORY}/pull/12` }]) {
-        const page = await openAt('erd', { phone, diagram: confirmedWith('erd', 'confirmed', sinceOf(), fields) });
+        const page = await openAt('board', { phone, diagram: confirmedWith('board', 'confirmed', sinceOf(), fields) });
         const which = `${phone ? 'phone' : 'PC'} ${JSON.stringify(fields)}`;
         try {
           const section = diagramSection(page);
@@ -276,8 +276,8 @@ describe('SCR-145 "이 그림"', () => {
           assert.deepEqual(shownTexts(section, 'p', 'small'), [CONFIRM_WORDS.untilRecorded], which);
           // The open pull request is not shown before the record (choice 3).
           assert.deepEqual([section.all('a').length, section.all('time').length], [0, 0], which);
-          assert.deepEqual(buttonsIn(section), phone ? [] : ['확정 취소'], which);
-          if (!phone) assert.equal(byId(page, 'cancel-confirmation').getAttribute('class'), 'btn tertiary wide');
+          assert.deepEqual(buttonsIn(section), ['확정 취소'], which);
+          assert.equal(byId(page, 'cancel-confirmation').getAttribute('class'), 'btn tertiary wide');
         } finally {
           page.close();
         }
@@ -286,15 +286,15 @@ describe('SCR-145 "이 그림"', () => {
   });
 
   test('a phone retains a live confirmation tag when the current drawing fails', async () => {
-    const diagram = confirmedWith('erd', 'confirmed', sinceOf());
+    const diagram = confirmedWith('board', 'confirmed', sinceOf());
     diagram.last_drawn = diagram.drawing;
     diagram.drawing = { ...diagram.drawing, status: 'failed', failed_at: null };
-    const page = await openAt('erd', { phone: true, diagram });
+    const page = await openAt('board', { phone: true, diagram });
     try {
       const section = diagramSection(page);
       assert.deepEqual(tagsIn(section), ['확정함', '그려지지 않음']);
       assert.ok(shownTexts(section, 'p').includes(CONFIRM_WORDS.confirmedHere));
-      assert.deepEqual(buttonsIn(section), []);
+      assert.deepEqual(buttonsIn(section), ['확정 취소']);
     } finally { page.close(); }
   });
 
@@ -311,7 +311,7 @@ describe('SCR-145 "이 그림"', () => {
           0, 'PR #12 ↗', `${REPOSITORY}/pull/12`, '_blank', 'noopener noreferrer',
         ]);
         assert.deepEqual(section.all('time').map((time) => time.textContent), ['기록됨 · 3분 전']);
-        assert.deepEqual(buttonsIn(section), phone ? [] : ['확정 취소']);
+        assert.deepEqual(buttonsIn(section), ['확정 취소']);
       } finally {
         page.close();
       }
@@ -347,7 +347,7 @@ describe('SCR-145 "이 그림"', () => {
 
   test('not drawn (SCR-145#not-drawn): 그려지지 않음, "문서를 고쳐 그려지게 한 뒤 확정하세요." and the button off', async () => {
     const failed = { id: 'dw_0000000000c7', revision: 4, version: 'c'.repeat(40), status: 'failed', failed_at: 'db/nexus.sql:12', drawn_at: TIME };
-    const page = await openAt('erd', { diagram: diagramOf('erd', { drawing: failed, last_drawn: diagramOf('erd').drawing }) });
+    const page = await openAt('board', { diagram: diagramOf('board', { drawing: failed, last_drawn: diagramOf('board').drawing }) });
     try {
       const section = diagramSection(page);
       assert.deepEqual(tagsIn(section), ['그려지지 않음']);
@@ -359,7 +359,7 @@ describe('SCR-145 "이 그림"', () => {
     } finally {
       page.close();
     }
-    const phone = await openAt('erd', { phone: true, diagram: diagramOf('erd', { drawing: failed, last_drawn: diagramOf('erd').drawing }) });
+    const phone = await openAt('board', { phone: true, diagram: diagramOf('board', { drawing: failed, last_drawn: diagramOf('board').drawing }) });
     try {
       const section = diagramSection(phone);
       assert.deepEqual(tagsIn(section), ['그려지지 않음']);
@@ -369,7 +369,7 @@ describe('SCR-145 "이 그림"', () => {
   });
 
   test('what waits keeps the waiting state; with a live confirmation it shows both tags and 확정 취소 in the off button\'s place', async () => {
-    const waiting = await openAt('erd', { diagram: diagramOf('erd', { overlays: [RENAMED] }) });
+    const waiting = await openAt('board', { diagram: diagramOf('board', { overlays: [RENAMED] }) });
     try {
       const section = diagramSection(waiting);
       assert.deepEqual(tagsIn(section), [waitingCount(1)]);
@@ -378,7 +378,7 @@ describe('SCR-145 "이 그림"', () => {
     } finally {
       waiting.close();
     }
-    const live = await openAt('erd', { diagram: diagramOf('erd', { overlays: [RENAMED], since_confirmation: sinceOf(), confirmation: confirmationOf('erd', 'confirmed') }) });
+    const live = await openAt('board', { diagram: diagramOf('board', { overlays: [RENAMED], since_confirmation: sinceOf(), confirmation: confirmationOf('board', 'confirmed') }) });
     try {
       const section = diagramSection(live);
       assert.deepEqual(tagsIn(section), ['확정함', waitingCount(1)]);
@@ -425,8 +425,8 @@ describe('SCR-145 "이 그림"', () => {
   });
 
   test('the record request asks once with confirm and cancel; 취소 and Escape stop; 확정 sends API-275 with every button off until the diagram is read again', async () => {
-    const answer = held(json(201, { confirmation: confirmationOf('erd', 'confirmed', { drawing: DRAWING.erd, version: 'a'.repeat(40) }), changed: true }));
-    const page = await openAt('erd', { posted: () => answer.answer });
+    const answer = held(json(201, { confirmation: confirmationOf('board', 'confirmed', { drawing: DRAWING.board, version: 'a'.repeat(40) }), changed: true }));
+    const page = await openAt('board', { posted: () => answer.answer });
     try {
       press(byId(page, 'confirm'));
       assert.ok(shownTexts(diagramSection(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
@@ -441,13 +441,13 @@ describe('SCR-145 "이 그림"', () => {
       assert.ok(byId(page, 'confirm-yes') === null);
       assert.equal(page.sent.length, 0);
       press(byId(page, 'confirm'));
-      page.reads[diagramPath('erd')] = json(200, diagramOf('erd', {
+      page.reads[diagramPath('board')] = json(200, diagramOf('board', {
         since_confirmation: { ...sinceOf(), version: 'a'.repeat(40) },
-        confirmation: confirmationOf('erd', 'confirmed', { drawing: DRAWING.erd, version: 'a'.repeat(40) }),
+        confirmation: confirmationOf('board', 'confirmed', { drawing: DRAWING.board, version: 'a'.repeat(40) }),
       }));
       press(byId(page, 'confirm-yes'));
       await new Promise((resolve) => setTimeout(resolve, 5));
-      assert.deepEqual(page.sent.map((each) => [each.path, each.body]), [[confirmPath('erd'), { drawing: DRAWING.erd }]]);
+      assert.deepEqual(page.sent.map((each) => [each.path, each.body]), [[confirmPath('board'), { drawing: DRAWING.board }]]);
       assert.match(page.sent[0].key, /^"nw_[0-9a-hjkmnp-tv-z]{12}"$/);
       // While it is sent: the question stays, its buttons off.
       assert.equal(byId(page, 'confirm-yes').getAttribute('aria-disabled'), 'true');
@@ -464,13 +464,13 @@ describe('SCR-145 "이 그림"', () => {
   });
 
   test('확정 취소 sends API-276 at once, and the diagram read again is not confirmed', async () => {
-    const live = confirmationOf('erd', 'confirmed');
-    const page = await openAt('erd', {
-      diagram: confirmedWith('erd', 'confirmed', sinceOf()),
+    const live = confirmationOf('board', 'confirmed');
+    const page = await openAt('board', {
+      diagram: confirmedWith('board', 'confirmed', sinceOf()),
       posted: () => json(200, { confirmation: { ...live, state: 'cancelled', ended_at: TIME }, changed: true }),
     });
     try {
-      page.reads[diagramPath('erd')] = json(200, confirmedWith('erd', 'cancelled', sinceOf()));
+      page.reads[diagramPath('board')] = json(200, confirmedWith('board', 'cancelled', sinceOf()));
       press(byId(page, 'cancel-confirmation'));
       await page.settle();
       assert.deepEqual(page.sent.map((each) => [each.path, each.body]), [[cancelPath(live.id), {}]]);
@@ -485,13 +485,13 @@ describe('SCR-145 "이 그림"', () => {
 
   test('a confirm refused because something waits or the document does not draw reads the diagram again, which shows why', async () => {
     const cases = [
-      ['waiting_reflection', diagramOf('erd', { overlays: [RENAMED] }), [waitingCount(1)]],
-      ['not_drawn', diagramOf('erd', { drawing: { ...diagramOf('erd').drawing, id: 'dw_0000000000c7', status: 'failed', failed_at: 'db/nexus.sql:3' }, last_drawn: diagramOf('erd').drawing }), ['그려지지 않음']],
+      ['waiting_reflection', diagramOf('board', { overlays: [RENAMED] }), [waitingCount(1)]],
+      ['not_drawn', diagramOf('board', { drawing: { ...diagramOf('board').drawing, id: 'dw_0000000000c7', status: 'failed', failed_at: 'db/nexus.sql:3' }, last_drawn: diagramOf('board').drawing }), ['그려지지 않음']],
     ];
     for (const [code, after, tags] of cases) {
-      const page = await openAt('erd', { posted: () => problem(409, code) });
+      const page = await openAt('board', { posted: () => problem(409, code) });
       try {
-        page.reads[diagramPath('erd')] = json(200, after);
+        page.reads[diagramPath('board')] = json(200, after);
         press(byId(page, 'confirm'));
         press(byId(page, 'confirm-yes'));
         await page.settle();
@@ -555,7 +555,7 @@ describe('SCR-145 "이 그림"', () => {
 describe('SCR-146', () => {
   test('both widths explain that open proposals are excluded before confirmation', async () => {
     for (const phone of [true, false]) {
-      const page = await openAt('erd', { screen: 'changes', phone, diagram: diagramOf('erd', { overlays: [PROPOSED] }) });
+      const page = await openAt('board', { screen: 'changes', phone, diagram: diagramOf('board', { overlays: [PROPOSED] }) });
       try {
         assert.ok(shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.leftOut));
         press(byId(page, 'confirm'));
@@ -564,14 +564,16 @@ describe('SCR-146', () => {
       } finally { page.close(); }
     }
   });
+
   test('the recording explanation stays visible while confirming', async () => {
-    const page = await openAt('erd', { screen: 'changes', diagram: confirmedWith('erd', 'invalidated') });
+    const page = await openAt('board', { screen: 'changes', diagram: confirmedWith('board', 'invalidated') });
     try {
       press(byId(page, 'confirm'));
       assert.ok(shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
     } finally { page.close(); }
   });
-  test('normal: "6개" by the title, the link to the confirmed version, each changed element, 이 그림 확정 and 그림으로', async () => {
+
+  test('normal: "6개" by the title, the link to the confirmed version, each changed element and 그림으로', async () => {
     const page = await openAt('erd', { screen: 'changes', diagram: confirmedWith('erd', 'invalidated') });
     try {
       assert.deepEqual(texts(page, 'h1'), ['확정 뒤 바뀐 곳']);
@@ -579,7 +581,7 @@ describe('SCR-146', () => {
       const title = page.app.all('div', 'title')[0];
       assert.deepEqual(title.all('span', 'tag').filter((tag) => tag.shown).map((tag) => [tag.textContent, tag.className]), [[countTag(6), 'tag purple']]);
       assert.deepEqual(shownTexts(title, 'p'), [CONFIRM_WORDS.description]);
-      assert.ok(shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
+      assert.ok(!shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
       const link = mainOf(page).all('a', 'small')[0];
       assert.deepEqual([link.textContent, link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')], [
         `확정한 버전의 문서 ↗ b41c9e2 · ${new Date(TIME).getMonth() + 1}월 ${new Date(TIME).getDate()}일 확정`,
@@ -593,7 +595,7 @@ describe('SCR-146', () => {
       assert.deepEqual(group.all('div', 'li').map((row) => row.className), Array(6).fill('li keep still short'));
       assert.equal(group.all('div', 'li')[5].all('b')[0].all('span', 'mono').length, 1);
       const end = mainOf(page).children.at(-1).children.at(-1);
-      assert.deepEqual([...end.all('button'), ...end.all('a')].map((each) => [each.textContent, each.className]), [['이 그림 확정하고 기록 요청', 'btn primary'], ['그림으로', 'btn ghost']]);
+      assert.deepEqual([...end.all('button'), ...end.all('a')].map((each) => [each.textContent, each.className]), [['그림으로', 'btn ghost']]);
       assert.equal(end.all('a')[0].getAttribute('href'), `/p/${P}/_/05-erd?d=${ID.erd}`);
       assert.equal(page.document.title, '확정 뒤 바뀐 곳 · NEXUS');
     } finally {
@@ -618,14 +620,14 @@ describe('SCR-146', () => {
       assert.equal(texts(page, 'button').includes('편집 취소'), false);
       assert.deepEqual(pageRows(groupNamed(page, '반영을 기다리는 변경')), [['반영 대기', 'project_rooms', `이름 바꾸기 · ${B.name}에서`]]);
       const note = mainOf(page).all('div', 'info')[0];
-      assert.deepEqual([note.textContent, note.getAttribute('role')], ['편집 취소와 확정 취소는 PC에서 하세요.', 'status']);
+      assert.deepEqual([note.textContent, note.getAttribute('role')], ['편집 취소는 PC에서 하세요.', 'status']);
     } finally {
       page.close();
     }
   });
 
   test('a phone can request a confirmation from the changes page after the second question', async () => {
-    const page = await openAt('erd', { screen: 'changes', phone: true, diagram: confirmedWith('erd', 'invalidated') });
+    const page = await openAt('board', { screen: 'changes', phone: true, diagram: confirmedWith('board', 'invalidated') });
     try {
       press(byId(page, 'confirm'));
       assert.equal(page.sent.length, 0);
@@ -633,13 +635,13 @@ describe('SCR-146', () => {
       press(byId(page, 'confirm-yes'));
       await page.settle();
       assert.equal(page.sent.length, 1);
-      assert.equal(page.sent[0].path, `${diagramPath('erd')}/confirmation`);
+      assert.equal(page.sent[0].path, `${diagramPath('board')}/confirmation`);
     } finally { page.close(); }
   });
 
   test('a phone explains why a failed drawing cannot be confirmed on the changes page', async () => {
-    const failed = { ...diagramOf('erd').drawing, status: 'failed', failed_at: 'docs/example.md:1' };
-    const page = await openAt('erd', { screen: 'changes', phone: true, diagram: diagramOf('erd', { drawing: failed }) });
+    const failed = { ...diagramOf('board').drawing, status: 'failed', failed_at: 'docs/example.md:1' };
+    const page = await openAt('board', { screen: 'changes', phone: true, diagram: diagramOf('board', { drawing: failed }) });
     try {
       assert.match(mainOf(page).textContent, /문서가 그려지지 않았어요/);
       assert.ok(mainOf(page).all('a').some((link) => link.textContent === CONFIRM_WORDS.seeInDiagram));
@@ -649,7 +651,7 @@ describe('SCR-146', () => {
     } finally { page.close(); }
   });
 
-  test('waiting (SCR-146#waiting): every change set that waits comes first under "반영을 기다리는 변경", a direct edit with 편집 취소; the button is off with why', async () => {
+  test('waiting (SCR-146#waiting): every change set that waits comes first under "반영을 기다리는 변경", a direct edit with 편집 취소; a read-only diagram offers no confirmation', async () => {
     const page = await openAt('erd', { screen: 'changes', diagram: { ...confirmedWith('erd', 'invalidated'), overlays: [RENAMED, ACCEPTED] } });
     try {
       assert.ok(!shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
@@ -662,8 +664,8 @@ describe('SCR-146', () => {
       ]);
       assert.deepEqual(groups[0].all('div', 'li').map(buttonsIn), [['편집 취소'], []]);
       const confirm = mainOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청');
-      assert.equal(confirm.getAttribute('disabled'), '');
-      assert.ok(texts(page, 'span', 'small').includes('반영을 기다리는 변경을 먼저 반영하거나 취소하세요.'));
+      assert.equal(confirm, undefined);
+
     } finally {
       page.close();
     }
@@ -681,7 +683,7 @@ describe('SCR-146', () => {
       await page.settle();
       assert.deepEqual(page.sent.map((each) => each.path), [`/api/projects/${P}/change-sets/${RENAMED.id}/cancel`]);
       assert.ok(groupNamed(page, '반영을 기다리는 변경') === undefined);
-      assert.ok(byId(page, 'confirm') !== null);
+      assert.equal(byId(page, 'confirm'), null);
       focused(page, groupNamed(page, '바뀐 요소').all('h2')[0], 'the list\'s heading has the focus');
     } finally {
       page.close();
@@ -689,10 +691,10 @@ describe('SCR-146', () => {
   });
 
   test('confirmed (SCR-146#confirmed): after this page\'s confirm, the message, that nothing changed since, and 그림으로', async () => {
-    const after = confirmationOf('erd', 'confirmed', { id: 'nk_0000000000k2', drawing: DRAWING.erd, version: 'a'.repeat(40) });
-    const page = await openAt('erd', { screen: 'changes', diagram: confirmedWith('erd', 'invalidated'), posted: () => json(201, { confirmation: after, changed: true }) });
+    const after = confirmationOf('board', 'confirmed', { id: 'nk_0000000000k2', drawing: DRAWING.board, version: 'a'.repeat(40) });
+    const page = await openAt('board', { screen: 'changes', diagram: confirmedWith('board', 'invalidated'), posted: () => json(201, { confirmation: after, changed: true }) });
     try {
-      page.reads[diagramPath('erd')] = json(200, diagramOf('erd', { since_confirmation: { ...sinceOf(), version: 'a'.repeat(40) }, confirmation: after }));
+      page.reads[diagramPath('board')] = json(200, diagramOf('board', { since_confirmation: { ...sinceOf(), version: 'a'.repeat(40) }, confirmation: after }));
       press(byId(page, 'confirm'));
       press(byId(page, 'confirm-yes'));
       await page.settle();
@@ -708,7 +710,7 @@ describe('SCR-146', () => {
       page.close();
     }
     // Opened with a live confirmation and nothing changed: the empty state, without the message.
-    const opened = await openAt('erd', { screen: 'changes', diagram: confirmedWith('erd', 'confirmed', sinceOf()) });
+    const opened = await openAt('board', { screen: 'changes', diagram: confirmedWith('board', 'confirmed', sinceOf()) });
     try {
       assert.equal(mainOf(opened).all('div', 'ok').length, 0);
       assert.deepEqual(texts(opened, 'h2'), ['확정한 뒤 바뀐 곳이 없어요.']);
@@ -720,7 +722,7 @@ describe('SCR-146', () => {
   });
 
   test('empty (SCR-146#empty): never confirmed, "아직 확정하지 않아 비교할 버전이 없어요." with 이 그림 확정; nothing sent for the stage, the same', async () => {
-    const page = await openAt('erd', { screen: 'changes' });
+    const page = await openAt('board', { screen: 'changes' });
     try {
       assert.deepEqual(texts(page, 'h2'), ['아직 확정하지 않아 비교할 버전이 없어요.']);
       assert.equal(mainOf(page).all('a', 'small').length, 0);
@@ -771,7 +773,7 @@ describe('SCR-146', () => {
     }
   });
 
-  test('not drawn (SCR-146#not-drawn): the list, "문서를 고쳐 그려지게 한 뒤 확정하세요." with 그림에서 보기, and the button off', async () => {
+  test('not drawn (SCR-146#not-drawn): the list, "문서를 고쳐 그려지게 한 뒤 확정하세요." with 그림에서 보기, and no confirmation action', async () => {
     const failed = { id: 'dw_0000000000c7', revision: 4, version: 'c'.repeat(40), status: 'failed', failed_at: 'db/nexus.sql:12', drawn_at: TIME };
     const page = await openAt('erd', { screen: 'changes', diagram: { ...confirmedWith('erd', 'invalidated'), drawing: failed, last_drawn: diagramOf('erd').drawing } });
     try {
@@ -781,7 +783,7 @@ describe('SCR-146', () => {
         [CONFIRM_WORDS.fixFirst], [['그림에서 보기', `/p/${P}/_/05-erd?d=${ID.erd}`]],
       ]);
       const confirm = mainOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청');
-      assert.equal(confirm.getAttribute('disabled'), '');
+      assert.equal(confirm, undefined);
       assert.ok(groupNamed(page, '바뀐 요소') !== undefined);
     } finally {
       page.close();
@@ -821,7 +823,7 @@ describe('SCR-146', () => {
   });
 
   test('stale (SCR-146#stale): a confirm refused for a changed document shows its message with 새로 고침 above the list', async () => {
-    const page = await openAt('erd', { screen: 'changes', diagram: confirmedWith('erd', 'invalidated'), posted: () => problem(409, 'document_changed') });
+    const page = await openAt('board', { screen: 'changes', diagram: confirmedWith('board', 'invalidated'), posted: () => problem(409, 'document_changed') });
     try {
       press(byId(page, 'confirm'));
       press(byId(page, 'confirm-yes'));

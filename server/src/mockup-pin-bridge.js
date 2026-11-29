@@ -51,7 +51,10 @@
             .find((button) => screenName(button) === data.screen);
           tab?.click();
         }
-        requestAnimationFrame(() => window.scrollTo(Math.max(0, data.x - innerWidth / 2), Math.max(0, data.y - innerHeight / 2)));
+        requestAnimationFrame(() => {
+          window.scrollTo(Math.max(0, data.x - innerWidth / 2), Math.max(0, data.y - innerHeight / 2));
+          window.parent.postMessage({ channel, type: 'located', x: data.x - window.scrollX, request: data.request }, '*');
+        });
       }
     });
 

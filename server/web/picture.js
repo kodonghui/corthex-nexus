@@ -209,6 +209,7 @@ function boxed(box, child) {
 export function chooser(view, element, className, content, extra = {}) {
   const over = view.model.marks.get(element.key);
   const on = view.selected === element.key;
+  if (view.readOnly) return h('span', { class: className, ...extra }, content);
   const button = h('button', {
     type: 'button',
     class: [className, on ? 'sel' : null, ...overClasses(over)].filter(Boolean).join(' '),
@@ -384,6 +385,7 @@ function lineOf(view, element, layers) {
     layers.lines.push(s('foreignObject', { x: label.x, y: label.y, width: Math.max(1, label.width), height: Math.max(1, label.height) },
       h('div', { class: 'flab' }, text)));
   }
+  if (view.readOnly) return;
   const names = view.names;
   const hit = s('path', {
     class: 'pic-hit',

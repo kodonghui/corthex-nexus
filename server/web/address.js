@@ -43,7 +43,10 @@ export function parseAddress(pathname, search = '') {
   if (!STAGE_IDS.has(parts[4])) return null;
   const query = new URLSearchParams(search);
   const place = { project, part: parts[3] === '_' ? '' : parts[3], stage: parts[4], diagram: query.get('d') };
-  if (parts.length === 5) return { screen: 'SCR-145', ...place, thread: query.get('thread') };
+  if (parts.length === 5) return {
+    screen: 'SCR-145', ...place, thread: query.get('thread'),
+    ...(query.get('view') === 'picture' ? { view: 'picture' } : {}),
+  };
   return parts[5] === 'changes' ? { screen: 'SCR-146', ...place } : null;
 }
 
@@ -64,6 +67,11 @@ export function diagramApi(project, diagram) {
 // The workbench of a stage, at a diagram and a thread when they are given.
 export function stageHref(project, part, stage, { diagram = null, thread = null } = {}) {
   return `${stagePath(project, part, stage)}${query({ d: diagram, thread })}`;
+}
+
+// A link from the project grid opens the viewer in a standalone tab when not intercepted by the panel.
+export function pictureHref(project, part, stage, diagram = null) {
+  return `${stagePath(project, part, stage)}${query({ d: diagram, view: 'picture' })}`;
 }
 
 // The changes page of a stage, for a diagram when it is given.

@@ -181,3 +181,7 @@ On 2026-11-27 the maintainer selected the project-first home: SCR-142 at `/` sho
 ## Item 240
 
 Item 240 changes the default SCR-142 view to the morning report; the full to-do and all-projects destinations remain. The checkpoint delegate approved the change on 2026-11-28; the answer is in the project records.
+
+## Project and stage navigation
+
+The top bar shows the project and stage path. The left navigation shows projects. Opening a stage tile shows the viewer in a right panel. Middle-click and Open in new tab use the stage address and run the same viewer in the shell. The project breadcrumb returns to the grid.

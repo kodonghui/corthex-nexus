@@ -299,7 +299,7 @@
      "name": "SCR-144#normal",
      "status": null,
      "detail": {
-      "description": "Before the stages, show this project's questions first and then items to review, each opening its target thread or diagram; a to-do read failure is reported separately. For each part, initially collapse the stages into “Decide what to make” (01–04), “Decide how to make it” (05–09), and “Build and check” (10–13); opening a group reveals its original stage rows and status. Each stage link starts with a plain-language purpose and retains the familiar stage name in parentheses. The stages grouped by part, 13 per part (a project without parts is one group), as rows with a state tag, the date of the last checkpoint and its links; a passed stage whose confirmation was lifted says \"changed since the pass\" (SPEC-035). Tool links show their status and the time it was read, or \"not read yet\". On a phone: stages and links read-only; linking, removing links and deleting are not offered, with \"Do this on a PC\".",
+      "description": "A grid shows all 13 stages with their states. A single-part project's project-wide pictures appear on that grid as well. The review summary links to DDD boards and mockups, with the owner-turn or cancelled state where applicable. Existing questions and proposals link to their discussions below the grid. The project list sits at the left on desktop and opens from the header on a phone. Tool links show their last read state. Linking, removing links and deleting stay on a PC.",
       "responses": [
        "API-262#200",
        "API-263#200",
@@ -315,7 +315,7 @@
        "x": 0,
        "y": 0,
        "width": 328,
-       "height": 620
+       "height": 400
       }
      }
     },
@@ -332,7 +332,7 @@
        "x": 340,
        "y": 0,
        "width": 328,
-       "height": 620
+       "height": 400
       }
      }
     },
@@ -351,7 +351,7 @@
        "x": 680,
        "y": 0,
        "width": 328,
-       "height": 620
+       "height": 400
       }
      }
     },
@@ -389,7 +389,7 @@
       "where": "docs/08-screens/SCR-144.md:36",
       "box": {
        "x": 0,
-       "y": 632,
+       "y": 412,
        "width": 328,
        "height": 360
       }
@@ -421,7 +421,7 @@
       "where": "docs/08-screens/SCR-144.md:37",
       "box": {
        "x": 340,
-       "y": 632,
+       "y": 412,
        "width": 328,
        "height": 360
       }
@@ -433,12 +433,12 @@
      "name": "SCR-144#stale",
      "status": null,
      "detail": {
-      "description": "\"Read at 10:42\"; read again when the tab comes back into view. A failed to-do refresh keeps the previous tasks marked as old with a retry; open stage groups remain open across redraws.",
+      "description": "Read again when the tab comes back into view. Keep the open picture panel and its unsent draft. A failed to-do refresh keeps the previous tasks with a retry.",
       "responses": [],
       "where": "docs/08-screens/SCR-144.md:38",
       "box": {
        "x": 680,
-       "y": 632,
+       "y": 412,
        "width": 328,
        "height": 360
       }
@@ -457,7 +457,7 @@
       "where": "docs/08-screens/SCR-144.md:39",
       "box": {
        "x": 0,
-       "y": 1004,
+       "y": 784,
        "width": 328,
        "height": 240
       }
@@ -495,7 +495,7 @@
        "API-285#404 (workshop-not-found)",
        "API-293#200"
       ],
-      "where": "docs/08-screens/SCR-145.md:49",
+      "where": "docs/08-screens/SCR-145.md:57",
       "box": {
        "x": 0,
        "y": 0,
@@ -512,7 +512,7 @@
      "detail": {
       "description": "The tab row and the panel's section titles stay; the diagram area and the panel's lists are grey shapes in their places, so nothing moves when the data arrives.",
       "responses": [],
-      "where": "docs/08-screens/SCR-145.md:50",
+      "where": "docs/08-screens/SCR-145.md:58",
       "box": {
        "x": 340,
        "y": 0,
@@ -531,7 +531,7 @@
       "responses": [
        "API-265#200"
       ],
-      "where": "docs/08-screens/SCR-145.md:51",
+      "where": "docs/08-screens/SCR-145.md:59",
       "box": {
        "x": 680,
        "y": 0,
@@ -665,7 +665,7 @@
        "API-293#404",
        "API-293#default"
       ],
-      "where": "docs/08-screens/SCR-145.md:52",
+      "where": "docs/08-screens/SCR-145.md:60",
       "box": {
        "x": 0,
        "y": 2072,
@@ -733,7 +733,7 @@
        "API-293#401",
        "API-293#403"
       ],
-      "where": "docs/08-screens/SCR-145.md:53",
+      "where": "docs/08-screens/SCR-145.md:61",
       "box": {
        "x": 340,
        "y": 2072,
@@ -766,7 +766,7 @@
        "API-291#409 (workshop-closed)",
        "API-292#409 (workshop-closed)"
       ],
-      "where": "docs/08-screens/SCR-145.md:54",
+      "where": "docs/08-screens/SCR-145.md:62",
       "box": {
        "x": 680,
        "y": 2072,
@@ -785,7 +785,7 @@
       "responses": [
        "API-275#409 (waiting-reflection)"
       ],
-      "where": "docs/08-screens/SCR-145.md:55",
+      "where": "docs/08-screens/SCR-145.md:63",
       "box": {
        "x": 0,
        "y": 3544,
@@ -805,7 +805,7 @@
        "API-275#201",
        "API-275#200"
       ],
-      "where": "docs/08-screens/SCR-145.md:56",
+      "where": "docs/08-screens/SCR-145.md:64",
       "box": {
        "x": 340,
        "y": 3544,
@@ -825,7 +825,7 @@
        "API-275#409 (not-drawn)",
        "API-293#409"
       ],
-      "where": "docs/08-screens/SCR-145.md:57",
+      "where": "docs/08-screens/SCR-145.md:65",
       "box": {
        "x": 680,
        "y": 3544,
@@ -855,7 +855,7 @@
        "API-291#409 (step-empty)",
        "API-292#201"
       ],
-      "where": "docs/08-screens/SCR-145.md:58",
+      "where": "docs/08-screens/SCR-145.md:66",
       "box": {
        "x": 0,
        "y": 3876,
@@ -884,7 +884,7 @@
        "API-265#200",
        "API-273#200"
       ],
-      "where": "docs/08-screens/SCR-146.md:30",
+      "where": "docs/08-screens/SCR-146.md:32",
       "box": {
        "x": 0,
        "y": 0,
@@ -901,7 +901,7 @@
      "detail": {
       "description": "Grey rows in the list's places; the confirm button is off.",
       "responses": [],
-      "where": "docs/08-screens/SCR-146.md:31",
+      "where": "docs/08-screens/SCR-146.md:33",
       "box": {
        "x": 340,
        "y": 0,
@@ -920,7 +920,7 @@
       "responses": [
        "API-265#200"
       ],
-      "where": "docs/08-screens/SCR-146.md:32",
+      "where": "docs/08-screens/SCR-146.md:34",
       "box": {
        "x": 680,
        "y": 0,
@@ -956,7 +956,7 @@
        "API-275#415",
        "API-275#default"
       ],
-      "where": "docs/08-screens/SCR-146.md:33",
+      "where": "docs/08-screens/SCR-146.md:35",
       "box": {
        "x": 0,
        "y": 512,
@@ -986,7 +986,7 @@
        "API-275#401",
        "API-275#403"
       ],
-      "where": "docs/08-screens/SCR-146.md:34",
+      "where": "docs/08-screens/SCR-146.md:36",
       "box": {
        "x": 340,
        "y": 512,
@@ -1006,7 +1006,7 @@
        "API-273#409 (change-set-state)",
        "API-275#409 (document-changed)"
       ],
-      "where": "docs/08-screens/SCR-146.md:35",
+      "where": "docs/08-screens/SCR-146.md:37",
       "box": {
        "x": 680,
        "y": 512,
@@ -1025,7 +1025,7 @@
       "responses": [
        "API-275#409 (waiting-reflection)"
       ],
-      "where": "docs/08-screens/SCR-146.md:36",
+      "where": "docs/08-screens/SCR-146.md:38",
       "box": {
        "x": 0,
        "y": 904,
@@ -1044,7 +1044,7 @@
       "responses": [
        "API-275#409 (not-drawn)"
       ],
-      "where": "docs/08-screens/SCR-146.md:37",
+      "where": "docs/08-screens/SCR-146.md:39",
       "box": {
        "x": 340,
        "y": 904,
@@ -1064,7 +1064,7 @@
        "API-275#201",
        "API-275#200"
       ],
-      "where": "docs/08-screens/SCR-146.md:38",
+      "where": "docs/08-screens/SCR-146.md:40",
       "box": {
        "x": 680,
        "y": 904,

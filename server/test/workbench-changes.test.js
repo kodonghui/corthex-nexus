@@ -244,7 +244,7 @@ describe('SCR-145 changes', () => {
     } finally { page.close(); }
   });
 
-  test('SCR-145#waiting on a PC: the elements marked, and "이 그림" with its count, why confirming waits, the list with 편집 취소 and the confirm button off', async () => {
+  test('SCR-145#waiting on a PC: the elements marked, and "이 그림" with its count, why confirming waits, the list with 편집 취소 without confirmation on an ERD', async () => {
     const page = await openStage('erd', { diagram: diagramOf('erd', { overlays: [CONNECTED, RENAMED, ACCEPTED, PROPOSED] }) });
     try {
       const renamed = buttonNamed(page, 'project_rooms');
@@ -262,8 +262,7 @@ describe('SCR-145 changes', () => {
         [ACCEPTED.change, CHANGE_WORDS.acceptedProposal, []],
       ]);
       assert.equal(renamedFrom(B.name), `이름 바꾸기 · ${B.name}에서`);
-      const confirm = section.all('button').at(-1);
-      assert.deepEqual([confirm.textContent, confirm.getAttribute('disabled')], [CHANGE_WORDS.confirm, '']);
+      assert.ok(!buttonsIn(section).includes(CHANGE_WORDS.confirm));
       // Each 편집 취소 is named with its row.
       const cancel = byId(page, `w-${RENAMED.id}-cancel`);
       assert.equal(cancel.getAttribute('aria-labelledby'), `w-${RENAMED.id}-cancel w-${RENAMED.id}-title`);
