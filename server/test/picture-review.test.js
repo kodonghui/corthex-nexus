@@ -38,6 +38,11 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   const addBody = { action: 'add', drawing: idOf('dw', board.drawing), x: 42.5, y: -19, note: 'Clarify this label.' };
 
   assert.equal((await post(pins, { ...addBody, drawing: idOf('dw', mockup.drawing) })).status, 409);
+  for (const drawing of [undefined, 'invalid']) {
+    const invalid = await post(pins, { ...addBody, drawing });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.json.code, 'invalid_request');
+  }
   assert.equal((await post(pins, addBody, agent)).status, 403);
   const request = newId('nw');
   const added = await post(pins, addBody, owner, request);
@@ -70,6 +75,8 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   assert.equal((await post(agentPins, { ...fix, pin: idOf('pi', 999999) }, agent)).status, 400);
   s.snapshot(project);
   const failed = s.drawing(project, mockup.id, { status: 'failed' });
+  confirmationsChanged(db, { project: project.id, diagram: mockup.id, time: TIME });
+  assert.equal((await get(ownerProject)).stages.find((row) => row.stage === '09-mockup')?.review, undefined);
   const fallbackPin = await post(`${diagram(ownerProject, mockup)}/pins`, {
     ...addBody, drawing: idOf('dw', mockup.drawing), note: 'Last visible drawing',
   });
@@ -81,7 +88,7 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   const ownerTurn = async () => (await get(ownerProject)).stages.find((row) => row.stage === BOARD.stage)?.review;
   assert.equal(await ownerTurn(), 'owner_turn');
   assert.deepEqual((await get('/api/todo')).entries.filter((entry) => entry.kind === 'confirm')
-    .map((entry) => entry.diagram), [idOf('dg', board.id), idOf('dg', mockup.id)]);
+    .map((entry) => entry.diagram), [idOf('dg', board.id)]);
   assert.equal((await post(`${diagram(ownerProject, table)}/confirmation`, { drawing: idOf('dw', table.drawing) })).status, 400);
   const confirm = () => post(`${diagram(ownerProject, board)}/confirmation`, { drawing: addBody.drawing });
   const confirmed = await confirm();

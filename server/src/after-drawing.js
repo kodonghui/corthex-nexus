@@ -211,7 +211,8 @@ export function afterDrawing(store, { project, commit, changed, time, credential
       if (shown !== undefined) counts.threads_moved += followElements(statements, id, readableKeys(statements, Number(shown.id)));
     }
 
-    // A diagram that appears without a live confirmation after the stage's latest pass marks it changed.
+    // Only an eligible new picture can change a current stage pass by appearing. Older file-specific confirmations
+    // can still mark the historical pass that their stage recorded when those confirmations are invalidated.
     const appears = diagram.restored || (drew && statements.drawnBefore.get(id, diagram.drawing) === undefined);
     if (needsPictureReview(diagram.kind) && appears && statements.currentDrawn.get(id) !== undefined && statements.live.get(id) === undefined) {
       changeLatestPass(statements, project, stage, time);

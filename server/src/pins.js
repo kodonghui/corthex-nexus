@@ -15,8 +15,8 @@ function statementsOf(store) {
        LEFT JOIN drawings w ON w.id = (SELECT max(id) FROM drawings WHERE diagram_id = d.id AND status = 'drawn')
        WHERE p.name = ?`,
     ),
-    list: store.prepare(`SELECT * FROM picture_pins WHERE diagram_id = ? ORDER BY id DESC LIMIT ${LIMIT}`),
-    count: store.prepare('SELECT count(*) AS total FROM picture_pins WHERE diagram_id = ?'),
+    list: store.prepare(`SELECT * FROM picture_pins WHERE diagram_id = ? ORDER BY closed_at IS NOT NULL, id DESC LIMIT ${LIMIT}`),
+    count: store.prepare('SELECT count(*) AS total FROM picture_pins WHERE diagram_id = ? AND closed_at IS NULL'),
     open: store.prepare(
       `SELECT i.*, d.stage, d.kind AS diagram_kind, d.source_key, count(*) OVER () AS total FROM picture_pins i
        JOIN diagrams d ON d.id = i.diagram_id
@@ -86,6 +86,7 @@ function createPin(statements, diagram, body, author, time) {
   if (diagram.removed_at !== null) throw new Problem('diagram_not_found');
   if (diagram.drawing === null) throw new Problem('not_drawn');
   const drawing = typeof body.drawing === 'string' ? keyOf('dw', body.drawing) : null;
+  if (drawing === null) throw invalidRequest('drawing', 'a drawing ID is required');
   if (drawing !== diagram.drawing) throw new Problem('document_changed', undefined, {}, {
     drawing: idOf('dw', Number(diagram.drawing)), version: diagram.document_version,
   });

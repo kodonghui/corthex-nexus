@@ -24,11 +24,10 @@ import { leftOutDigest } from './drawer.js';
 import { heldChangeSets, isCheckpointStep } from './entries.js';
 import { idOf } from './ids.js';
 import { Problem } from './problem.js';
-
-// AgentTodo's maxItems, and TodoReflection.change_sets'.
 import { openPins, pinBody } from './pins.js';
 import { REVIEW_KINDS_SQL } from './picture-review.js';
 
+// AgentTodo's maxItems, and TodoReflection.change_sets'.
 const LISTED = 5000;
 const LISTED_STEPS = 11;
 const HELD_CHANGE_SETS = 200;

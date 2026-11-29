@@ -60,8 +60,14 @@ function getMockupPage({ store, params, request }) {
   if (typeof row.body !== 'string') throw new Error('a drawn mockup\'s document is in its snapshot');
   // Only the review viewer opts in. Both responses use the same opaque sandbox.
   const review = new URL(request.url, 'http://localhost').searchParams.get('review') === '1';
-  const text = review ? row.body + bridge : row.body;
+  const text = review ? withBridge(row.body) : row.body;
   return { text, headers: { 'Cache-Control': CACHE } };
+}
+
+function withBridge(html) {
+  // Place the bootstrap before author content, preserving a leading doctype's browser mode.
+  const position = /^(?:\uFEFF)?\s*<!doctype\s+[^>]+>/i.exec(html)?.[0].length ?? 0;
+  return html.slice(0, position) + bridge + html.slice(position);
 }
 
 // The route of API-293 (see router.js), of the owner family.
