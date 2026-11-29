@@ -42,7 +42,7 @@ export const CONFIRM_WORDS = Object.freeze({
   seeInDiagram: '그림에서 보기',
   noneSince: '확정한 뒤 바뀐 곳이 없어요.',
   noVersion: '아직 확정하지 않아 비교할 버전이 없어요.',
-  phone: '편집 취소와 확정 취소는 PC에서 하세요.',
+  phone: '편집 취소는 PC에서 하세요.',
 });
 
 export const changedTag = (count) => `바뀐 곳 ${count}`;
@@ -60,6 +60,9 @@ const MARKS = Object.freeze({
   chg: { word: MARK_WORDS.chg, colour: 'purple' },
   del: { word: CONFIRM_WORDS.removed, colour: 'red' },
 });
+
+// DDD boards and mockups can start a new confirmation. Other pictures can still show historical records.
+export const reviewKind = (kind) => kind === 'ddd_board' || kind === 'mockup';
 
 // Whether the diagram's latest drawing drew, so that it can be confirmed (API-275 refuses not_drawn otherwise).
 export const isDrawn = (diagram) => diagram.drawing?.status === 'drawn';

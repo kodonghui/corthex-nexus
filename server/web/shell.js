@@ -5,6 +5,7 @@
 // The page holds no project data before the API answers it: the shell reads the screen's data and the header's, and
 // draws nothing of a project until a read answered it. It keeps nothing an API answered (see storage.js).
 
+import { reviewText } from './review-text.js';
 import { pendingActions } from './pending-actions.js';
 import { parseAddress, HOME_HREF, PROJECTS_HREF, projectHref, stageHref, TODO_HREF } from './address.js';
 import { isRetryableOutcome, probe, read, write } from './api.js';
@@ -108,6 +109,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   let pointerDown = false;
   let finishAfterPointer = false;
   let pointerTimer = null;
+  let closeStagePanel = null;
   // Whether a part's read again failed and the part kept what it showed, so the read time shows (states.js readTag).
   let partStale = false;
   // How the address was last reached: 'open' (the page opened, or the browser went back or forward to it), 'switch'
@@ -122,6 +124,11 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   let insteadNext = false;
 
   const shell = {
+    setStageCrumb: (stage) => header.stage(stage),
+    setStagePanel: (panel, close) => {
+      closeStagePanel = close;
+      if (panel.parentElement !== panelHost) fill(panelHost, panel);
+    },
     read: (path) => {
       if (!round.has(path)) round.set(path, read(path));
       return round.get(path);
@@ -159,9 +166,13 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     outcome,
   };
   const header = createHeader(address);
-  const tabs = screen.tabs ? stageTabs(address) : null;
+  const tabs = screen.tabs && address.view !== 'picture' ? stageTabs(address) : null;
   const view = h('div', { class: 'view' });
-  fill(root, header.element, tabs, pendingArea, noticeArea, view);
+  const panelHost = h('div', { class: 'stage-panel-host' });
+  const reviewNotice = h('div');
+  const reviewBody = h('div');
+  const reviewMain = h('main', { class: 'review-full' }, reviewNotice, reviewBody);
+  fill(root, header.element, header.sidebar, tabs, pendingArea, noticeArea, view, panelHost);
   drawPending();
 
   // Let a pointer's click finish before replacing its target with a deferred redraw.
@@ -457,7 +468,13 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
 
   // Draws the view: the loading state, a failed read, a gone thing, or the screen's data.
   function render({ loading = false, failure = null, gone = null, ctx = null }) {
-    if (loading || failure !== null || gone !== null) afterComposition = null;
+    if (loading || failure !== null || gone !== null) {
+      afterComposition = null;
+      closeStagePanel?.();
+      closeStagePanel = null;
+      fill(panelHost);
+      fill(reviewBody);
+    }
     clocks = [];
     if (gone !== null) {
       if (tabs !== null) tabs.hidden = gone.tabs === false;
@@ -473,6 +490,11 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     const known = ctx ?? context();
     // What the screen draws from its data only once the data came; until then its fixed title, if it has one.
     const answered = !loading && failure === null;
+    const picture = answered && screen.review?.(known);
+    if (answered && address.stage) {
+      const stage = STAGES.find(({ id }) => id === address.stage);
+      header.stage({ text: `${stage.number} ${stage.name}`, project: known.data.project?.title });
+    }
     const fixed = typeof screen.fixedTitle === 'function' ? screen.fixedTitle(known) : screen.fixedTitle ?? null;
     const title = answered && screen.title !== undefined ? screen.title(known) : fixed;
     const description = typeof screen.description === 'function'
@@ -493,7 +515,12 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     else body = [reread === null ? null : errorNotice(reread, () => load(true)), ...screen.render(known)];
     // The work panel's loading state is the screen's own (screen.panelSkeleton), such as its sections' titles.
     const panel = failure !== null ? [] : loading ? screen.panelSkeleton?.(known) ?? [] : screen.panel?.(known) ?? [];
-    if (screen.layout === 'workbench') {
+    if (picture) {
+      const [warning, content] = body;
+      fill(reviewNotice, warning);
+      if (content.parentElement !== reviewBody) fill(reviewBody, content);
+      if (reviewMain.parentElement !== view) fill(view, reviewMain);
+    } else if (screen.layout === 'workbench') {
       fill(view, h('div', { class: 'wb' },
         h('main', { class: 'board-col' }, top, body),
         h('aside', { class: 'panel-col', 'aria-label': '작업 패널' }, panel)));
@@ -551,6 +578,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       }
     }
     const code = kind === 'gate' ? 'unauthenticated' : outcome.code ?? 'not_owner';
+    closeStagePanel?.();
     document.title = 'NEXUS';
     fill(root,
       h('header', { class: 'hd' }, h('span', { class: 'brand' }, 'NEXUS')),
@@ -622,10 +650,13 @@ function stageTabs(address) {
 // The header (docs/08-screens, section 2): NEXUS, the project menu, "내 차례 N" and the dark-screen switch. The menu
 // and the count show once their reads answer and stay out when they fail; the rest of the page works without them.
 function createHeader(address) {
+  const projectCrumb = h('a', { class: 'header-project-crumb', href: address.project ? projectHref(address.project) : PROJECTS_HREF });
+  const stageCrumb = h('span', { class: 'header-stage-crumb', hidden: true });
+  const sidebar = h('div', { class: 'project-sidebar', role: 'navigation', 'aria-label': '프로젝트 목록' });
   const label = h('span', { class: 'proj' }, '프로젝트');
   const list = h('ul', { class: 'menu', id: 'project-menu', role: 'menu', hidden: true });
   const button = h('button', {
-    type: 'button', class: 'hb', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'project-menu',
+    type: 'button', class: 'hb', 'aria-label': '프로젝트 선택', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'project-menu',
     on: { click: () => (list.hidden ? open() : close(false)) },
   }, label, icon('chevron'));
   const count = h('span', { class: 'cnt' });
@@ -634,7 +665,7 @@ function createHeader(address) {
   const theme = h('button', { type: 'button', class: 'hb theme-control', on: { click: switchTheme } }, themeLabel, icon('moon', 'ic theme-icon'));
   // The menu opens under its button, which .pm holds with it (nexus.css), so no script places it.
   const element = h('header', { class: 'hd' },
-    h('a', { class: 'brand hb', href: HOME_HREF }, 'NEXUS'), h('div', { class: 'pm' }, button, list), h('span', { class: 'sp' }),
+    h('a', { class: 'brand hb', href: HOME_HREF }, 'NEXUS'), h('div', { class: 'pm' }, button, list), projectCrumb, stageCrumb, h('span', { class: 'sp' }),
     h('a', { class: 'hb all-projects', href: PROJECTS_HREF }, '모든 프로젝트 보기'), turn, theme);
   let titled = false;
   const all = h('li', { role: 'none', class: 'all' }, h('a', { role: 'menuitem', href: PROJECTS_HREF }, '프로젝트 목록'));
@@ -692,17 +723,27 @@ function createHeader(address) {
   }
 
   return {
-    element,
+    element, sidebar,
+    stage(stage) {
+      stageCrumb.hidden = stage === null;
+      element.classList?.toggle('has-stage-crumb', stage !== null);
+      stageCrumb.textContent = stage === null ? '' : `› ${stage.text}`;
+      projectCrumb.onclick = stage?.close ? (event) => { event.preventDefault(); stage.close(); } : null;
+      if (stage?.project) projectCrumb.textContent = reviewText(stage.project, '프로젝트');
+    },
     // API-262's projects, newest send first as it lists them, each to its project page, then the projects list.
     projects(body) {
       const projects = Array.isArray(body.projects) ? body.projects : [];
       const items = projects.map((project) => h('li', { role: 'none' },
         h('a', { role: 'menuitem', href: projectHref(project.name), 'aria-current': project.name === address.project ? 'page' : null },
-          project.title || project.name)));
+          reviewText(project.title, '프로젝트'))));
       fill(list, items, all);
+      fill(sidebar, h('span', { class: 'project-sidebar-title' }, '프로젝트'), projects.map((project) => h('a', {
+        href: projectHref(project.name), 'aria-current': project.name === address.project ? 'page' : null,
+      }, reviewText(project.title, '프로젝트'))));
       button.hidden = false;
       const here = projects.find((project) => project.name === address.project);
-      if (!titled && here !== undefined) label.textContent = here.title || here.name;
+      if (!titled && here !== undefined) label.textContent = reviewText(here.title, '프로젝트');
     },
     noProjects() {
       close(false);
@@ -721,7 +762,8 @@ function createHeader(address) {
     current(title) {
       if (title === null) return;
       titled = true;
-      label.textContent = title;
+      label.textContent = reviewText(title, '프로젝트');
+      projectCrumb.textContent = label.textContent;
     },
   };
 }

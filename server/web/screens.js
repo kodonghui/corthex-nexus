@@ -32,9 +32,11 @@
 // 'instead'), and shell gives read, reload, write, redraw, missed, probe, go, onLeave, keepDraft, draftOf, isPhone,
 // message, staleBar, errorNotice, since and outcome.
 
+import { firstPicture, pictureViewer } from './review-viewer.js';
+import { reviewName, reviewText } from './review-text.js';
 import { changesBody, changesSkeleton, changesTags } from './changes-page.js';
 import { CONFIRM_WORDS } from './confirm.js';
-import { diagramApi, HOME_HREF, isDiagramId, isThreadId, projectApi, projectHref, PROJECTS_HREF, stageHref, TODO_HREF } from './address.js';
+import { diagramApi, HOME_HREF, isDiagramId, isThreadId, pictureHref, projectApi, projectHref, PROJECTS_HREF, stageHref, TODO_HREF } from './address.js';
 import { h } from './dom.js';
 import { emptyStageGuidance } from './guidance.js';
 import { projectBody, projectDescription, projectSkeleton } from './project.js';
@@ -92,7 +94,7 @@ export function stageGone({ address, data }) {
 function workbenchRead({ address, data }) {
   const row = stageRow(data.project, address);
   if (row === undefined) return {};
-  const chosen = chosenDiagram(row, address.diagram);
+  const chosen = address.view === 'picture' && address.diagram === null ? firstPicture(row) : chosenDiagram(row, address.diagram);
   if (chosen !== null) return { diagram: diagramPath(address, chosen.id) };
   const full = (row.diagrams ?? []).length >= LISTED_DIAGRAMS;
   return address.diagram !== null && full && isDiagramId(address.diagram) ? { diagram: diagramPath(address, address.diagram) } : {};
@@ -102,6 +104,8 @@ const stageName = (address) => {
   const stage = stageOf(address.stage);
   return `${stage.number} ${stage.name}`;
 };
+
+const stageViewers = new WeakMap();
 
 export const SCREENS = Object.freeze({
   'SCR-142': {
@@ -135,7 +139,7 @@ export const SCREENS = Object.freeze({
     reads: (address) => ({ ...projectRead(address), todo: '/api/todo' }),
     parts: ['todo'],
     fixedTitle: null,
-    title: ({ data }) => data.project.title,
+    title: ({ data }) => reviewText(data.project.title, '프로젝트'),
     projectTitle: ({ data }) => data.project.title,
     crumb: ({ data }) => [{ text: '프로젝트', href: HOME_HREF }, { text: data.project.title }],
     description: projectDescription,
@@ -144,18 +148,20 @@ export const SCREENS = Object.freeze({
   },
   'SCR-145': {
     layout: 'workbench',
+    review: ({ address }) => address.view === 'picture',
     tabs: true,
     states: WORKBENCH_STATES,
     reads: projectRead,
     // On stage 01 while the workshop is open and no ?d= or ?thread= names a drawn diagram, the workshop (API-285) in
     // place of a diagram (workshop.js).
-    follow: (ctx) => (workshopShown(ctx) ? workshopRead(ctx) : workbenchRead(ctx)),
+    follow: (ctx) => (ctx.address.view !== 'picture' && workshopShown(ctx) ? workshopRead(ctx) : workbenchRead(ctx)),
     fixedTitle: null,
     // The workshop's step; else the diagram's name, or the stage's when nothing was sent for it.
     title: (ctx) => {
       const { address, data } = ctx;
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).title : stageOf(address.stage).name;
-      return data.diagram?.name || chosenDiagram(stageRow(data.project, address), address.diagram)?.name || stageOf(address.stage).name;
+      const diagram = data.diagram ?? chosenDiagram(stageRow(data.project, address), address.diagram);
+      return address.view === 'picture' && diagram ? reviewName(diagram) : diagram?.name || stageOf(address.stage).name;
     },
     description: (ctx) => {
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).description : null;
@@ -174,6 +180,25 @@ export const SCREENS = Object.freeze({
     // SCR-145#workshop on stage 01 while the workshop shows (workshop.js); SCR-145#empty when nothing was sent for the
     // stage; otherwise the workbench's pictures (workbench.js). On stage 01 with no workshop open, 워크숍 열기 comes first.
     render: (ctx) => {
+      if (ctx.address.view === 'picture') {
+        const previous = stageViewers.get(ctx.shell);
+        const diagram = ctx.data.diagram;
+        const signature = JSON.stringify([diagram?.id, diagram?.drawing?.id, diagram?.last_drawn?.id, diagram?.removed]);
+        if (previous?.signature === signature) {
+          previous.viewer.update?.(diagram);
+          return [previous.viewer.element];
+        }
+        previous?.viewer.end();
+        if (!previous) ctx.shell.onLeave(() => stageViewers.get(ctx.shell)?.viewer.end());
+        const row = stageRow(ctx.data.project, ctx.address);
+        const viewer = pictureViewer({
+          project: ctx.address.project, row, diagram: ctx.data.diagram, shell: ctx.shell,
+          workshopOpen: ctx.data.project.workshop?.state === 'open',
+          onPick: (id) => ctx.shell.go(pictureHref(ctx.address.project, row.part, row.stage, id)),
+        });
+        stageViewers.set(ctx.shell, { signature, viewer });
+        return [viewer.element];
+      }
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).body : workshopMissing(ctx);
       const open = openPart(ctx);
       if (ctx.data.diagram === undefined || ctx.data.diagram === null) {
@@ -183,6 +208,7 @@ export const SCREENS = Object.freeze({
     },
     // A ?thread= that is no thread's ID reads as a thread that is gone; a thread's ID is the workbench's to open.
     panel: (ctx) => {
+      if (ctx.address.view === 'picture') return [];
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).panel : [];
       const { address, data, shell } = ctx;
       const own = data.diagram ? workbenchOf(ctx, stageRow(data.project, address)).panel : emptyPanel(shell.isPhone());

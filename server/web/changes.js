@@ -19,7 +19,7 @@
 //   changed name; Escape, or leaving the field, puts the name back and sends nothing. A refused name stays typed.
 // - Connecting (API-272): 잇기 in the Selected panel, and the next element chosen is the other end; 취소 or Escape stops.
 // - The Selected panel lists the chosen element's changes that wait, newest on top (SPEC-022).
-// - A phone can confirm and answer proposals after a question; direct editing and cancellations stay on a PC (SPEC-051).
+// - A phone can confirm and answer proposals after a question; direct edits and their cancellation stay on a PC (SPEC-051).
 //
 // Every answer that changes something reads the diagram again (shell.reload), so the picture shows what API-265 gives.
 // What this module keeps is in the workbench's state of the diagram (state.changes), never in the browser's storage.
@@ -27,7 +27,7 @@
 import { changesHref, diagramApi, projectApi } from './address.js';
 import { isRetryableOutcome, newRequestKey } from './api.js';
 import {
-  changedSentence, changedSince, changedTag, CONFIRM_WORDS, isDrawn, liveConfirmation, moreChanges, panelRow, recordPullRequest,
+  changedSentence, changedSince, changedTag, CONFIRM_WORDS, isDrawn, liveConfirmation, moreChanges, panelRow, recordPullRequest, reviewKind,
   SHOWN_CHANGES,
 } from './confirm.js';
 import { fill, h } from './dom.js';
@@ -251,8 +251,7 @@ function readAgain(state) {
 
 // "이 그림" on the workbench's panel (SCR-145): what waits for reflection while anything does (SCR-145#waiting), and
 // otherwise the state of the latest confirmation and its button. A removed diagram has no confirmation part, so what
-// waits stands alone, without the reason (SPEC-027); a phone can confirm but cannot cancel a confirmation or edit
-// (SPEC-051). A mockup takes no overlay and lists its tokens here on a PC (SPEC-009).
+// waits stands alone, without the reason (SPEC-027). A phone can confirm and cancel a confirmation (SPEC-051). A mockup takes no overlay and lists its tokens here on a PC (SPEC-009).
 function drawDiagram(state) {
   const box = state.changes.diagramBox;
   const parts = diagramParts(state);
@@ -273,33 +272,38 @@ function diagramParts(state) {
     return tokens === null ? null : [heading(), tokens];
   }
   const live = liveConfirmation(diagram);
+  const review = reviewKind(diagram.kind);
   if (waiting.length > 0) {
     // A live confirmation stays, with its line and 확정 취소; otherwise confirming waits, its button off.
     if (live !== null) return [heading(confirmedTag(), waitingTag()), confirmedLines(state, live), list(), cancelButton(state, live)];
-    return [heading(waitingTag()), h('p', {}, CHANGE_WORDS.waitingWhy), list(), state.phone ? null : offButton()];
+    return [heading(waitingTag()), h('p', {}, CHANGE_WORDS.waitingWhy), list(), review && !state.phone ? offButton() : null];
   }
   if (state.phone) {
     if (!isDrawn(diagram)) return [heading(...(live === null ? [] : [confirmedTag()]), h('span', { class: 'tag red' }, CONFIRM_WORDS.notDrawn)),
-      h('p', {}, CONFIRM_WORDS.phoneNotDrawn), live === null ? h('p', { class: 'small' }, CONFIRM_WORDS.phone) : confirmedLines(state, live)];
-    if (live !== null) return [heading(confirmedTag()), confirmedLines(state, live)];
-    return [sinceParts(state, heading), diagram.kind === 'mockup' ? null : h('p', { class: 'small' }, CONFIRM_WORDS.leftOut),
-      h('p', {}, CONFIRM_WORDS.beforeConfirm), confirmControl(state), h('p', { class: 'small' }, CONFIRM_WORDS.phone)];
+      h('p', {}, CONFIRM_WORDS.phoneNotDrawn), live === null ? h('p', { class: 'small' }, CONFIRM_WORDS.phone) : [confirmedLines(state, live), cancelButton(state, live)]];
+    if (live !== null) return [heading(confirmedTag()), confirmedLines(state, live), cancelButton(state, live)];
+    return [sinceParts(state, heading), review ? [
+      diagram.kind === 'mockup' ? null : h('p', { class: 'small' }, CONFIRM_WORDS.leftOut),
+      h('p', {}, CONFIRM_WORDS.beforeConfirm), confirmControl(state),
+    ] : null, h('p', { class: 'small' }, CONFIRM_WORDS.phone)];
   }
   if (!isDrawn(diagram)) {
     // SCR-145#not-drawn: nothing to confirm until the document draws; a live confirmation keeps its line and 확정 취소.
     return [
       heading(h('span', { class: 'tag red' }, CONFIRM_WORDS.notDrawn)),
       h('p', {}, CONFIRM_WORDS.fixFirst),
-      live === null ? [tokens, offButton()] : [confirmedLines(state, live), tokens, cancelButton(state, live)],
+      live === null ? [tokens, review ? offButton() : null] : [confirmedLines(state, live), tokens, cancelButton(state, live)],
     ];
   }
   if (live !== null) return [heading(confirmedTag()), confirmedLines(state, live), tokens, cancelButton(state, live)];
   return [
     sinceParts(state, heading),
     tokens,
-    diagram.kind === 'mockup' ? null : h('p', { class: 'small' }, CONFIRM_WORDS.leftOut),
-    h('p', {}, CONFIRM_WORDS.beforeConfirm),
-    confirmControl(state),
+    review ? [
+      diagram.kind === 'mockup' ? null : h('p', { class: 'small' }, CONFIRM_WORDS.leftOut),
+      h('p', {}, CONFIRM_WORDS.beforeConfirm),
+      confirmControl(state),
+    ] : null,
   ];
 }
 
@@ -382,9 +386,8 @@ export function confirmControl(state, { wide = true } = {}) {
   }, CHANGE_WORDS.confirm));
 }
 
-// 확정 취소 on a PC, sent at once (choice 2).
-function cancelButton(state, live) {
-  if (state.phone) return null;
+// A live confirmation, including one from a historical review, can be cancelled immediately.
+export function cancelButton(state, live) {
   return own(state, 'cancel-confirmation', h('button', {
     type: 'button', class: 'btn tertiary wide', id: 'cancel-confirmation', 'aria-disabled': off(state),
     on: { click: () => cancelConfirmation(state, live) },
@@ -395,7 +398,7 @@ function cancelButton(state, live) {
 // (SPEC-029). The server refuses the rest anyway.
 export function confirmable(state) {
   const diagram = state.ctx.data.diagram;
-  return !diagram.removed && isDrawn(diagram) && liveConfirmation(diagram) === null && waitingOf(diagram).length === 0;
+  return reviewKind(diagram.kind) && !diagram.removed && isDrawn(diagram) && liveConfirmation(diagram) === null && waitingOf(diagram).length === 0;
 }
 
 function askConfirming(state) {
@@ -430,7 +433,7 @@ async function confirmDiagram(state) {
 async function cancelConfirmation(state, live) {
   const changes = state.changes;
   const diagram = state.ctx.data.diagram;
-  if (state.phone || changes.busy !== null || diagram.removed) return;
+  if (changes.busy !== null || diagram.removed) return;
   const path = `${projectApi(diagram.project)}/confirmations/${encodeURIComponent(live.id)}/cancel`;
   const outcome = await post(state, 'unconfirm', path, {});
   if (outcome === null) return;

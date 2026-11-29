@@ -10,14 +10,14 @@
 //   changed since.
 // - The end: 이 그림 확정 on PC or phone for a diagram not removed and not confirmed now (choice 7), asked once and off while
 //   something waits or the document does not draw, and 그림으로. After its own confirm the page says so
-//   (SCR-146#confirmed). A phone cannot cancel a direct edit or confirmation (SPEC-051).
+//   (SCR-146#confirmed). Phone users can cancel confirmations, and edit cancellation stays on a PC (SPEC-051).
 //
 // changes.js sends 편집 취소 and 이 그림 확정 and draws the line of their answers above the body, as on the workbench
 // (state.drawPage); confirm.js holds the words. The page keeps, for the shell it runs in, only what changes.js keeps.
 
 import { stageHref } from './address.js';
-import { changesOf, confirmable, confirmControl, drawChanges, own, pageOffButton, waitingCount, waitingParts } from './changes.js';
-import { changedSince, CONFIRM_WORDS, confirmedVersion, countTag, isDrawn, liveConfirmation, pageRow } from './confirm.js';
+import { cancelButton, changesOf, confirmable, confirmControl, drawChanges, own, pageOffButton, waitingCount, waitingParts } from './changes.js';
+import { changedSince, CONFIRM_WORDS, confirmedVersion, countTag, isDrawn, liveConfirmation, pageRow, reviewKind } from './confirm.js';
 import { fill, h } from './dom.js';
 import { MARK_WORDS, overlayModel, waitingOf } from './overlays.js';
 import { shownName } from './picture.js';
@@ -129,13 +129,16 @@ function notDrawn(state, live) {
 function endRow(ctx, state, confirmedHere, waiting) {
   const diagram = ctx.data.diagram ?? null;
   const phone = ctx.shell.isPhone();
-  const offers = state !== null && !diagram.removed && liveConfirmation(diagram) === null;
+  const live = diagram === null ? null : liveConfirmation(diagram);
+  const active = state !== null && !diagram.removed;
+  const offers = active && reviewKind(diagram.kind) && live === null;
   const back = h('a', { class: confirmedHere ? 'btn tertiary' : 'btn ghost', href: toDiagram(ctx) }, CONFIRM_WORDS.toDiagram);
   return [
     offers && confirmable(state) && diagram.kind !== 'mockup' ? h('p', { class: 'small' }, CONFIRM_WORDS.leftOut) : null,
     offers && confirmable(state) ? h('p', {}, CONFIRM_WORDS.beforeConfirm) : null,
     h('div', { class: 'btns mid' },
       offers ? (confirmable(state) ? confirmControl(state, { wide: false }) : pageOffButton()) : null,
+      active && live !== null ? cancelButton(state, live) : null,
       back,
       offers && waiting.length > 0 ? h('span', { class: 'small' }, CONFIRM_WORDS.waitingFirst) : null),
     phone ? h('div', { class: 'nt info', role: 'status' }, h('div', { class: 'b' }, h('b', {}, CONFIRM_WORDS.phone))) : null,

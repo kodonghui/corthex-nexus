@@ -31,13 +31,36 @@ export function pagePath(project, diagram) {
 }
 
 // The frame of diagram (API-265's Diagram) in a group with its bar, and its watcher.
-export function mockupFrame({ diagram, shell }) {
-  const path = pagePath(diagram.project, diagram.id);
+export function mockupFrame({ diagram, shell, review = null }) {
+  const path = pagePath(diagram.project, diagram.id) + (review ? '?review=1' : '');
+  let frameWindow = null;
+  let placing = false;
+  let pins = [];
+  let locateRequest = 0;
+  let pendingLocate = null;
+  const channel = 'nexus-picture';
+  const send = (type, fields) => frameWindow?.postMessage({ channel, type, ...fields }, '*');
+  const show = () => send('show', { placing, pins });
+  const receive = (event) => {
+    if (event.source !== frameWindow || event.origin !== 'null' || event.data?.channel !== channel) return;
+    if (event.data.type === 'point' && placing) review.choosePoint(event.data);
+    if (event.data.type === 'located' && pendingLocate !== null && event.data.request === pendingLocate) {
+      pendingLocate = null;
+      if (Number.isFinite(event.data.x)) slot.scrollLeft = Math.max(0, event.data.x - slot.clientWidth / 2);
+    }
+  };
+  const ready = (current) => {
+    frameWindow = current;
+    pendingLocate = null;
+    review?.onReady(Boolean(current));
+  };
+  if (review) globalThis.addEventListener('message', receive);
   const notice = h('div', { class: 'frame-note' });
   const slot = h('div', { class: 'frame-slot' }, h('span', { class: 'sk frame', 'aria-hidden': 'true' }));
   const group = h('div', { class: 'isolated', role: 'group', 'aria-label': FRAME_WORDS.group },
     h('div', { class: 'isobar' }, h('span', { class: 'tag gray' }, FRAME_WORDS.tag), h('span', {}, FRAME_WORDS.bar)),
     notice,
+    review ? h('p', { class: 'review-pan-help' }, '옆으로 밀어 목업 전체를 볼 수 있어요.') : null,
     slot);
   let gone = false;
 
@@ -65,13 +88,15 @@ export function mockupFrame({ diagram, shell }) {
     let own = true;
     let reopened = false;
     const iframe = h('iframe', {
-      class: 'mock', src: path, sandbox: 'allow-scripts', title: diagram.name, referrerpolicy: 'no-referrer',
+      class: review ? 'mock pin-frame' : 'mock', src: path, sandbox: 'allow-scripts', title: diagram.name, referrerpolicy: 'no-referrer',
     });
     iframe.addEventListener('load', () => {
       if (own) {
         own = false;
+        if (review) { ready(iframe.contentWindow); show(); }
         return;
       }
+      ready(null);
       if (!reopened) {
         reopened = true;
         notice.replaceChildren(h('div', { class: 'nt warn', role: 'status' }, h('div', { class: 'b' }, h('b', {}, FRAME_WORDS.reopened))));
@@ -94,9 +119,20 @@ export function mockupFrame({ diagram, shell }) {
   open();
   return {
     element: group,
+    review(wanted, markers) {
+      placing = wanted;
+      pins = markers.map(({ x, y, screen, label, author, state }) => ({ x, y, screen, label, author, state }));
+      show();
+    },
+    locate(pin) {
+      pendingLocate = ++locateRequest;
+      send('locate', { x: pin.x, y: pin.y, screen: pin.screen, request: pendingLocate });
+    },
     // Ends the watch when the view that holds the frame is drawn again.
     end() {
       gone = true;
+      frameWindow = null;
+      if (review) globalThis.removeEventListener('message', receive);
     },
   };
 }
