@@ -69,7 +69,7 @@ function statementsOf(store) {
       ),
       removalEntry: store.prepare("SELECT id FROM todos WHERE id = ? AND project_id = ? AND kind = 'remove_from_pr'"),
       diagram: store.prepare('SELECT id, kind, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
-      drawn: store.prepare("SELECT status FROM drawings WHERE diagram_id = ? AND project_id = ? ORDER BY id DESC LIMIT 1"),
+      latestDrawing: store.prepare("SELECT status FROM drawings WHERE diagram_id = ? AND project_id = ? ORDER BY id DESC LIMIT 1"),
       confirmations: store.prepare(
         'SELECT id, state, recorded_at, cancel_recorded_at FROM confirmations WHERE diagram_id = ? AND project_id = ? ORDER BY id',
       ),
@@ -278,7 +278,7 @@ export function confirmationsChanged(store, { project, diagram, time }) {
   const statements = statementsOf(store);
   const row = statements.diagram.get(diagram, project);
   if (row === undefined) throw new TypeError('no diagram of the project has this key');
-  const drawn = statements.drawn.get(diagram, project)?.status === 'drawn';
+  const drawn = statements.latestDrawing.get(diagram, project)?.status === 'drawn';
   const confirmations = statements.confirmations.all(diagram, project);
   const counts = { opened: 0, closed: 0 };
 

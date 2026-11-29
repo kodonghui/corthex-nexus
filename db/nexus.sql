@@ -575,5 +575,5 @@ CREATE TABLE picture_pins (
   CHECK (closed_at IS NULL OR fixed_at IS NOT NULL)
 ) STRICT;
 
-CREATE INDEX picture_pins_diagram ON picture_pins (diagram_id, id);
+CREATE INDEX picture_pins_diagram ON picture_pins (diagram_id, (closed_at IS NOT NULL), id DESC);
 CREATE INDEX picture_pins_drawing ON picture_pins (drawing_id);

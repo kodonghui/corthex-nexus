@@ -66,7 +66,7 @@ function getMockupPage({ store, params, request }) {
 
 function withBridge(html) {
   // Place the bootstrap before author content, preserving a leading doctype's browser mode.
-  const position = /^(?:\uFEFF)?\s*<!doctype\s+[^>]+>/i.exec(html)?.[0].length ?? 0;
+  const position = /^\uFEFF?(?:\s|<!--(?:(?!-->)[\s\S])*-->)*(?:<!doctype\s+[^>]+>)?/i.exec(html)?.[0].length ?? 0;
   return html.slice(0, position) + bridge + html.slice(position);
 }
 

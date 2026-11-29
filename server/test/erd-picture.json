@@ -1,7 +1,7 @@
 {
  "about": "The pinned hub's stage-05 picture of db/nexus.sql, as its erd.py makes it, and the SHA-256 of the file. tests/test_erd_picture.py checks it against the pinned hub and says how to make it again.",
  "source": "db/nexus.sql",
- "sha256": "5d8cbb5c9c19700fefb22e1c588d61d2e256bf700a3dc90b4460ff1968e27c1f",
+ "sha256": "cf6e1fa77e9eed1800b34fde2965155833e61bf9cf3a117068e0b3ff80090e82",
  "part": "nexus",
  "checks": [],
  "picture": {

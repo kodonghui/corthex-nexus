@@ -10,8 +10,10 @@
     document.documentElement.append(marks);
     let placing = false;
     let pins = [];
+    let shownScreen = null;
+    let checkingScreen = false;
 
-    const screenName = (node) => [...(node?.textContent?.replace(scrub, '').trim() ?? '')].slice(0, 200).join('') || null;
+    const screenName = (node) => [...(node?.textContent?.replace(scrub, '').trim() ?? '')].slice(0, 200).join('').trim() || null;
     const screen = () => {
       const current = document.querySelector('[data-screen][aria-pressed="true"], [role="tab"][aria-selected="true"], [aria-current="page"], [data-screen]:not([hidden]).active');
       return screenName(current);
@@ -19,6 +21,7 @@
 
     function render() {
       const name = screen();
+      shownScreen = name;
       const origin = marks.getBoundingClientRect();
       const left = origin.left + window.scrollX;
       const top = origin.top + window.scrollY;
@@ -52,9 +55,18 @@
       }
     });
 
+    function updateScreen() {
+      if (checkingScreen) return;
+      checkingScreen = true;
+      requestAnimationFrame(() => {
+        checkingScreen = false;
+        if (screen() !== shownScreen) render();
+      });
+    }
+
     window.addEventListener('click', (event) => {
       if (!placing || event.button !== 0 || event.detail === 0 || !event.isTrusted) {
-        requestAnimationFrame(render);
+        updateScreen();
         return;
       }
       event.preventDefault();
@@ -79,7 +91,7 @@
 
     clean(document.body);
     new MutationObserver((changes) => {
-      if (changes.some((change) => change.type === 'attributes')) render();
+      updateScreen();
       for (const change of changes) {
         if (change.target === marks || marks.contains(change.target)) continue;
         if (change.type === 'characterData') clean(change.target);

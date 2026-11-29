@@ -19,10 +19,13 @@ CREATE TABLE picture_pins (
   CHECK (closed_at IS NULL OR fixed_at IS NOT NULL)
 ) STRICT;
 
-CREATE INDEX picture_pins_diagram ON picture_pins (diagram_id, id);
+CREATE INDEX picture_pins_diagram ON picture_pins (diagram_id, (closed_at IS NOT NULL), id DESC);
 CREATE INDEX picture_pins_drawing ON picture_pins (drawing_id);
 
--- Close obsolete owner entries without discarding the historical confirmations or their recording work.
+-- Withdraw obsolete owner entries while keeping confirmations and their recording work.
 UPDATE todos SET closed_at = created_at, close_reason = 'withdrawn'
 WHERE side = 'owner' AND kind = 'confirm' AND closed_at IS NULL
-  AND diagram_id IN (SELECT id FROM diagrams WHERE kind NOT IN ('ddd_board', 'mockup'));
+  AND (
+    diagram_id IN (SELECT id FROM diagrams WHERE kind NOT IN ('ddd_board', 'mockup'))
+    OR (SELECT status FROM drawings WHERE diagram_id = todos.diagram_id ORDER BY id DESC LIMIT 1) IS NOT 'drawn'
+  );
