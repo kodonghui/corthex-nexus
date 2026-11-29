@@ -868,7 +868,7 @@ function redrawMovedBox(state, key) {
 }
 
 const ARROWS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
-const positionBound = (value) => Math.max(-1_000_000, Math.min(1_000_000, Math.round(value)));
+const positionBound = (value) => Math.max(-1_000_000, Math.min(1_000_000, value));
 
 function keydown(state, element, event) {
   if (changeKey(state, element, event, () => select(state, element.key))) return;
@@ -922,7 +922,7 @@ function dragged(drag, event) {
   const dy = event.clientY - drag.start.y;
   if (!drag.moved && Math.hypot(dx, dy) < drag.threshold) return;
   drag.moved = true;
-  drag.to = { x: positionBound(drag.at.x + dx / drag.zoom), y: positionBound(drag.at.y + dy / drag.zoom) };
+  drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(drag.at.y + Math.round(dy / drag.zoom)) };
   drag.holder.setAttribute('x', drag.to.x - PAD);
   drag.holder.setAttribute('y', drag.to.y - PAD);
   // A flow box's shape is drawn apart from its button: it follows by an SVG transform, never a style.

@@ -21,6 +21,8 @@ import { diagramPart } from './todo.js';
 
 // The contract's limits: StageState.diagrams, Project.tool_links, Project.parts, the groups Project.stages holds
 // (663 rows, 13 per group), the length of Project.title and ToolLink.status, and the counts of a DiagramSummary.
+import { needsPictureReview } from './picture-review.js';
+
 const LISTED_DIAGRAMS = 500;
 const LISTED_LINKS = 200;
 const PARTS = 50;
@@ -208,6 +210,10 @@ export function readProject(store, name) {
     if (removed && Number(row.kept) === 0) continue;
     if (!STAGE_SET.has(row.stage)) continue;
     listed.push({
+      review: !removed && needsPictureReview(row.kind)
+        ? row.confirmation_state === 'cancelled' ? 'paused'
+          : row.confirmation_state !== 'confirmed' && Number(row.drawn) === 1 ? 'owner_turn' : null
+        : null,
       stage: row.stage,
       part: diagramPart(store, { id: Number(row.id), stage: row.stage, kind: row.kind, source_key: row.source_key }, parts),
       summary: {
@@ -241,6 +247,8 @@ export function readProject(store, name) {
         stage,
         part,
         ...stageState(passes.get(stage), live),
+        ...(here.some(({ review }) => review === 'paused') ? { review: 'paused' }
+          : here.some(({ review }) => review === 'owner_turn') ? { review: 'owner_turn' } : {}),
         diagrams: here.slice(0, LISTED_DIAGRAMS).map((diagram) => diagram.summary),
       });
     }

@@ -1,14 +1,6 @@
-// Confirmations (TASK-446; API-275, API-276, SPEC-027, SPEC-029, SPEC-030, SPEC-031): the owner confirms a diagram or
-// an item table at the drawing it shows, and cancels a confirmation. Both are owner operations with a JSON body and a
-// request key (rule 3), each one write (writes.js). A phone offers neither (SPEC-029, REQ-068): that is the page's.
-// Nothing here logs; the answer holds IDs, times and a commit only (rule 5).
-//
-// API-275 records a confirmation (TBL-160) of the diagram at the drawing named, state confirmed, and entries.js's
-// confirmationsChanged closes the owner's confirm entry and adds recording it to the agent to-do (SPEC-031). The
-// answer names the drawing it confirms, so the page can show what was confirmed, an empty item table among them.
-// - The diagram. A removed one takes no confirmation (SPEC-027), nor does one of a stage the contract does not name,
-//   which no read lists: both answer diagram_not_found. Every other diagram takes one, the mockup page and an item
-//   table of any stage included (SPEC-005), since a stage passes only when each of them is confirmed (SPEC-035).
+// The maintainer confirms a DDD board or a mockup at its shown drawing (API-275) and can cancel on
+// either device (API-276). The existing write transaction keeps confirmation, to-do and pass changes together.
+// A missing or removed diagram gets diagram_not_found. An existing read-only diagram gets invalid_request.
 // - Confirmed already. While the diagram has a live confirmation, a confirm naming the drawing it shows or the drawing
 //   it is confirmed at answers 200 with that confirmation and changed false (SPEC-029). The two differ when a later
 //   drawing read the same documents and so kept the confirmation live (after-drawing.js, SPEC-033): its documents are
@@ -24,23 +16,19 @@
 //   listing up to 200 of them, oldest accepted first (SPEC-029). A proposal that is only proposed does not wait: the
 //   page says that AI proposals left out are not confirmed (SCR-145).
 //
-// API-276 ends a live confirmation as cancelled (SPEC-030), and confirmationsChanged puts the diagram back on the
-// owner's to-do as not confirmed. One the agent has not recorded loses its agent entry, withdrawn (SPEC-031); one
-// recorded already gets recording the cancel on the agent to-do (SPEC-030).
-// - Not confirmed, that is cancelled or invalidated already, it answers the same with changed false and changes
-//   nothing.
-// - A removed diagram's confirmation is cancelled like any other (note 9 of the WBS): SPEC-027 refuses only confirming,
-//   and a cancel only takes a confirmation out. The owner's to-do gets no confirm entry for it, since a removed diagram
-//   takes no confirmation (entries.js).
-// - A stage pass is left as it is. Between a cancel and its record the project page still shows the stage passed;
-//   TASK-447, when the agent records the cancel, marks the passes resting on that confirmation changed_at, as
-//   after-drawing.js does for an invalidation.
+// API-276 ends a live confirmation, marks resting stage passes changed, and returns the picture to
+// owner review. The agent reads a stop-and-return signal from the latest cancelled review confirmation.
+// The record-confirmation entry is withdrawn if unrecorded. A recorded confirmation still needs its
+// cancellation recorded. Repeated cancellation has no effect, and historical confirmations can still be cancelled.
 
 import { pullRequestLink } from './claims.js';
 import { confirmationsChanged, waitingChangeSets } from './entries.js';
 import { idOf, keyOf } from './ids.js';
 import { invalidRequest, Problem } from './problem.js';
 import { STAGES } from './snapshot.js';
+
+import { needsPictureReview } from './picture-review.js';
+import { cancelRecorded } from './passes.js';
 
 const STAGE_SET = new Set(STAGES);
 const DRAWING_ID = /^dw_[0-9a-hjkmnp-tv-z]{12}$/;
@@ -62,7 +50,7 @@ function statementsOf(store) {
   if (statements === undefined) {
     statements = {
       project: store.prepare('SELECT id, repository FROM project_spaces WHERE name = ?'),
-      diagram: store.prepare('SELECT id, stage, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
+      diagram: store.prepare('SELECT id, stage, kind, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
       drawing: store.prepare('SELECT id FROM drawings WHERE id = ? AND diagram_id = ?'),
       current: store.prepare('SELECT id, status, document_version FROM drawings WHERE diagram_id = ? ORDER BY id DESC LIMIT 1'),
       lastDrawn: store.prepare("SELECT id FROM drawings WHERE diagram_id = ? AND status = 'drawn' ORDER BY id DESC LIMIT 1"),
@@ -132,12 +120,12 @@ function drawingField(body) {
   return keyOf('dw', body.drawing);
 }
 
-// The diagram {diagram} of the project, which takes a confirmation: not removed (SPEC-027), of a stage the contract
-// names.
+// The active review picture of the requested project.
 function confirmableDiagram(statements, project, id) {
   const key = keyOf('dg', id);
   const row = key === null ? undefined : statements.diagram.get(key, project);
   if (row === undefined || row.removed_at !== null || !STAGE_SET.has(row.stage)) throw new Problem('diagram_not_found');
+  if (!needsPictureReview(row.kind)) throw invalidRequest('diagram', 'only DDD boards and mockups take picture confirmations');
   return Number(row.id);
 }
 
@@ -177,6 +165,7 @@ function cancelConfirmation({ store, params, body, now }) {
   if (row.state !== 'confirmed') return { body: { confirmation: answer(row), changed: false } };
   const time = timeOf(now);
   statements.cancel.run(time, key);
+  cancelRecorded(store, { project, confirmation: key, time });
   confirmationsChanged(store, { project, diagram: Number(row.diagram_id), time });
   return { body: { confirmation: answer(statements.confirmation.get(key, project)), changed: true } };
 }

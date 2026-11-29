@@ -42,6 +42,7 @@
 
 import { confirmationsChanged } from './entries.js';
 import { isDecisionRecord } from './decision-record.js';
+import { isPictureReviewStage, needsPictureReview } from './picture-review.js';
 import { passStage } from './passes.js';
 import { placeable } from './positions.js';
 import { reflectMerged, recheckReflected } from './reflection.js';
@@ -191,7 +192,7 @@ export function afterDrawing(store, { project, commit, changed, time, credential
         drawing: diagram.drawing, confirmedAt: live.confirmed_at, time,
       })) {
         statements.invalidate.run(time, diagram.drawing, Number(live.id));
-        statements.changeSince.run(time, project, stage, live.confirmed_at);
+        if (needsPictureReview(diagram.kind) || !isPictureReviewStage(stage)) statements.changeSince.run(time, project, stage, live.confirmed_at);
         counts.confirmations_invalidated += 1;
       }
     }
@@ -199,7 +200,7 @@ export function afterDrawing(store, { project, commit, changed, time, credential
       const live = statements.live.get(id);
       if (live !== undefined) {
         statements.invalidate.run(time, diagram.drawing, Number(live.id));
-        statements.changeSince.run(time, project, stage, live.confirmed_at);
+        if (needsPictureReview(diagram.kind) || !isPictureReviewStage(stage)) statements.changeSince.run(time, project, stage, live.confirmed_at);
         counts.confirmations_invalidated += 1;
       }
     }
@@ -212,7 +213,7 @@ export function afterDrawing(store, { project, commit, changed, time, credential
 
     // A diagram that appears without a live confirmation after the stage's latest pass marks it changed.
     const appears = diagram.restored || (drew && statements.drawnBefore.get(id, diagram.drawing) === undefined);
-    if (appears && statements.currentDrawn.get(id) !== undefined && statements.live.get(id) === undefined) {
+    if (needsPictureReview(diagram.kind) && appears && statements.currentDrawn.get(id) !== undefined && statements.live.get(id) === undefined) {
       changeLatestPass(statements, project, stage, time);
     }
   }

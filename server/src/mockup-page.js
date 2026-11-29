@@ -12,6 +12,7 @@
 // cookies nor its API; the page loads nothing from the network, and only a NEXUS page may frame it. The success adds
 // the contract's Cache-Control. The frame, its bar and what happens when the page opens another page are TASK-458's.
 
+import { readFileSync } from 'node:fs';
 import { keyOf } from './ids.js';
 import { Problem } from './problem.js';
 
@@ -19,6 +20,7 @@ import { Problem } from './problem.js';
 export const SANDBOX = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 const CACHE = 'private, no-store';
 const KIND = 'mockup';
+const bridge = '<script>' + readFileSync(new URL('./mockup-pin-bridge.js', import.meta.url), 'utf8') + '</script>';
 
 // The statements of each store, prepared on first use (see credentials.js).
 const prepared = new WeakMap();
@@ -46,7 +48,7 @@ function statementsOf(store) {
 // API-293: the page of the mockup {diagram} of the project {project}. A name no project space has answers
 // project_not_found; an ID that names no diagram of the project, or one of another kind, diagram_not_found; a mockup
 // that has never drawn, not_drawn.
-function getMockupPage({ store, params }) {
+function getMockupPage({ store, params, request }) {
   const statements = statementsOf(store);
   const project = statements.project.get(params.project);
   if (project === undefined) throw new Problem('project_not_found');
@@ -56,7 +58,10 @@ function getMockupPage({ store, params }) {
   if (row.drawing === null) throw new Problem('not_drawn', 'the mockup\'s document has never drawn; fix it and push again');
   // A drawing that drew read its document from its own snapshot, which keeps it.
   if (typeof row.body !== 'string') throw new Error('a drawn mockup\'s document is in its snapshot');
-  return { text: row.body, headers: { 'Cache-Control': CACHE } };
+  // Only the review viewer opts in. Both responses use the same opaque sandbox.
+  const review = new URL(request.url, 'http://localhost').searchParams.get('review') === '1';
+  const text = review ? row.body + bridge : row.body;
+  return { text, headers: { 'Cache-Control': CACHE } };
 }
 
 // The route of API-293 (see router.js), of the owner family.

@@ -205,10 +205,10 @@ class HubQaWalk(hub_run.HubRunFixture):
         end = original.index("-- TBL-148 ", start)
         changed = re.sub(r"\bagent_credentials\b", "agent_keys", original[:start] + original[end:])
         schema.write_text(changed, encoding="utf8")
-        sitemap = self.project / "docs/07-sitemap/nexus.yaml"
-        original = sitemap.read_text(encoding="utf8")
-        self.assertIn("name: Owner home and to-do", original)
-        sitemap.write_text(original.replace("name: Owner home and to-do", "name: Owner work list", 1), encoding="utf8")
+        domain = self.project / "docs/01-domain/nexus.md"
+        original = domain.read_text(encoding="utf8")
+        domain.write_text(original.replace("Project space", "Project workspace", 1) + "\nSynthetic board revision.\n",
+                          encoding="utf8")
         self.commit = self.commit_and_publish("Synthetic diagram changes")
         reported = self.read(self.session, "reflect", PROJECT, edit, "reflected", "--commit", self.commit,
                              "--pr", PULL % 12)
@@ -226,7 +226,7 @@ class HubQaWalk(hub_run.HubRunFixture):
 
     def test_checkpoint_pull_request_after_each_kind_of_cancellation(self):
         self.read(self.session, "push", PROJECT, "--first")
-        for stage, number, recorded in (("07-sitemap", 80, False), ("05-erd", 81, True)):
+        for stage, number, recorded in (("01-domain", 80, False), ("01-domain", 81, True)):
             with self.subTest(stage=stage):
                 (diagram, drawing), = self.drawings(stage)
                 status, created = self.server.owner("POST", "/api/projects/%s/diagrams/%s/confirmation" % (PROJECT, diagram),

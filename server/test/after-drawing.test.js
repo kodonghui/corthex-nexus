@@ -157,7 +157,7 @@ describe('after a drawing', () => {
     assert.deepEqual(counts(await space.push({ tables, items: [item('REQ-001', '02-prd', 'Draw')] })), [0, 0, 0]);
     let erdNow = diagram(space, ERD);
     // A drawn diagram waits on the owner from its first drawing.
-    assert.ok(openEntries(db, space.id).some((entry) => entry.kind === 'confirm' && entry.diagram_id === erdNow.id));
+    assert.equal(openEntries(db, space.id).some((entry) => entry.kind === 'confirm' && entry.diagram_id === erdNow.id), false);
     const first = confirm(space, erdNow);
     assert.equal(openEntries(db, space.id).some((entry) => entry.kind === 'confirm' && entry.diagram_id === erdNow.id), false);
 
@@ -185,7 +185,6 @@ describe('after a drawing', () => {
     assert.deepEqual(waiting.map((entry) => [entry.side, entry.kind, entry.confirmation_id]), [
       ['agent', 'record_confirmation', first],
       ['agent', 'record_confirmation', reconfirmed],
-      ['owner', 'confirm', reconfirmed],
     ]);
   });
 
@@ -368,23 +367,22 @@ describe('after a drawing', () => {
     assert.ok(openEntries(db, space.id).some((entry) => entry.side === 'owner' && entry.kind === 'question' && entry.thread_id === threads[0].id));
   });
 
-  test('a push that removes the last diagram of a stage without a recorded confirmation passes the stage (SPEC-035)', async () => {
+  test('removing a read-only flow does not create a picture pass (SPEC-035)', async () => {
     const space = project('passes-on-removal');
     const flows = [flow(FLOW_A, 'FL-001 Put a project on NEXUS'), flow(FLOW_B, 'FL-002 Draw the stages')];
     await space.push({ flows });
     rows.record(confirm(space, diagram(space, FLOW_A), { at: '2026-11-23T03:00:00.000Z' }));
     const passes = () => db.prepare("SELECT passed_at, changed_at FROM stage_passes WHERE project_id = ? AND stage = '03-user-flow'")
       .all(space.id).map((row) => ({ ...row }));
-    // FL-002 was never confirmed, so the stage has not passed; once a push removes it, every diagram of the stage has
-    // a recorded confirmation, and the push writes the pass with the date of the last confirmation.
+    // The historical flow confirmation does not create a picture checkpoint when another flow is removed.
     assert.deepEqual(passes(), []);
     await space.push({ flows: [flows[0]] });
     assert.equal(diagram(space, FLOW_B).removed, true);
-    assert.deepEqual(passes(), [{ passed_at: '2026-11-23T03:00:00.000Z', changed_at: null }]);
-    assert.equal(stageRow(space, '03-user-flow').state, 'passed');
+    assert.deepEqual(passes(), []);
+    assert.equal(stageRow(space, '03-user-flow').state, 'open');
     // A later push writes no second pass on the same confirmations.
     await space.push({ flows: [flows[0]] });
-    assert.equal(passes().length, 1);
+    assert.equal(passes().length, 0);
   });
 
   test('an invalidated confirmation marks the passes it rested on changed since the pass, and the pass stays (SPEC-035)', async () => {
@@ -421,13 +419,13 @@ describe('after a drawing', () => {
     // It comes back with its live confirmation: still nothing to confirm.
     await space.push({ flows });
     assert.deepEqual(passRow(pass).changed_at, null);
-    // A new flow file appears without a confirmation: the stage's pass is changed since the pass, and stays.
+    // A new read-only flow leaves the earlier pass in place.
     await space.push({ flows: [...flows, flow(FLOW_C, 'FL-003 Pass a stage')] });
-    assert.deepEqual(passRow(pass), { passed_at: SEEDED, changed_at: time() });
-    assert.equal(stageRow(space, '03-user-flow').state, 'changed_since_pass');
+    assert.deepEqual(passRow(pass), { passed_at: SEEDED, changed_at: null });
+    assert.equal(stageRow(space, '03-user-flow').state, 'passed');
   });
 
-  test('when a stage of 03 loses its last picture, its item table appears without a confirmation and marks the pass changed', async () => {
+  test('when a stage of 03 loses its last picture, its item table appears and the pass remains valid', async () => {
     // Note 3 of the WBS (TASK-423): a stage of 03, 08 or 09 with no picture that is not removed shows its item table.
     const space = project('table-appears');
     const flows = [flow(FLOW_A, 'FL-001 Put a project on NEXUS')];
@@ -439,9 +437,9 @@ describe('after a drawing', () => {
     await space.push({ items });
     const table = diagram(space, '/items/03-user-flow');
     assert.deepEqual([diagram(space, FLOW_A).removed, table.removed], [true, false]);
-    assert.deepEqual(passRow(pass), { passed_at: SEEDED, changed_at: time() });
-    assert.equal(stageRow(space, '03-user-flow').state, 'changed_since_pass');
-    assert.ok(openEntries(db, space.id).some((entry) => entry.kind === 'confirm' && entry.diagram_id === table.id));
+    assert.deepEqual(passRow(pass), { passed_at: SEEDED, changed_at: null });
+    assert.equal(stageRow(space, '03-user-flow').state, 'passed');
+    assert.equal(openEntries(db, space.id).some((entry) => entry.kind === 'confirm' && entry.diagram_id === table.id), false);
   });
 
   test('a removed element\'s open threads move to its diagram, readable, marked with its last name, and link again when it returns (SPEC-027)', async () => {
@@ -496,7 +494,7 @@ describe('after a drawing', () => {
     assert.deepEqual([diagram(kept, FLOW_A).removed, threadRow(onFlow).target_kind], [false, 'element']);
 
     // A stage's item table makes way for its pictures when the same commit completes its revision in 0.3: the row's
-    // thread is not moved, while the new pictures wait for confirmation and mark the stage's pass changed.
+    // thread is not moved, and the read-only replacement does not change the stage's pass.
     const madeWay = project('made-way');
     await madeWay.push({ format: FORMAT_02, items: [item('FL-001', '03-user-flow', 'Put a project on NEXUS')] });
     const itemTable = diagram(madeWay, '/items/03-user-flow');
@@ -506,8 +504,8 @@ describe('after a drawing', () => {
     assert.deepEqual([completed.same_commit, completed.diagrams.removed, completed.threads_moved], [true, 1, 0]);
     assert.equal(diagram(madeWay, '/items/03-user-flow').removed, true);
     assert.deepEqual([threadRow(onRow).target_kind, threadRow(onRow).removed_name], ['row', null]);
-    assert.equal(passRow(pass).changed_at, time());
-    assert.ok(openEntries(db, madeWay.id).some((entry) => entry.kind === 'confirm' && entry.diagram_id === diagram(madeWay, FLOW_A).id));
+    assert.equal(passRow(pass).changed_at, null);
+    assert.equal(openEntries(db, madeWay.id).some((entry) => entry.kind === 'confirm' && entry.diagram_id === diagram(madeWay, FLOW_A).id), false);
   });
 
   test('a deleted flow file\'s diagram stays listed, marked removed, while it has open threads (SPEC-027)', async () => {

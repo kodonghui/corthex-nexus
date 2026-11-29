@@ -9,6 +9,7 @@ import { CREDENTIAL_ROUTES } from './credentials.js';
 import { DIAGRAM_ROUTES } from './diagram.js';
 import { DIRECT_EDIT_ROUTES } from './direct-edits.js';
 import { MOCKUP_PAGE_ROUTES } from './mockup-page.js';
+import { PIN_ROUTES } from './pins.js';
 import { OWNER_ROUTES } from './owner.js';
 import { POSITION_ROUTES } from './positions.js';
 import { PROJECT_ROUTES } from './project.js';
@@ -56,6 +57,7 @@ export const ROUTES = Object.freeze([
   ...TOOL_LINK_ROUTES,
   // TASK-446: API-275 and API-276.
   ...CONFIRMATION_ROUTES,
+  ...PIN_ROUTES,
   // TASK-444: API-270 and API-271.
   ...PROPOSAL_ANSWER_ROUTES,
   // TASK-442: API-274.

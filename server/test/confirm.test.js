@@ -856,7 +856,7 @@ describe('SCR-145 and SCR-146 against the server', () => {
   // A project of its own with a drawn ERD of part nexus that holds A, B and C: { space, erd, diagram, drawing }.
   const fresh = (name) => {
     const space = s.project(name, { parts: ['nexus'] });
-    const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+    const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus', kind: 'ddd_board' });
     s.elements(erd.drawing, TABLE_ROWS);
     return { space, erd, diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing) };
   };

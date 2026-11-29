@@ -2,7 +2,7 @@
  "about": "The pinned hub's items of this repository's stage 02, as its build_items makes them and its snapshot orders them, and the SHA-256 of the stage's source. tests/test_item_table_items.py checks them against the pinned hub and says how to make them again.",
  "stage": "02-prd",
  "source": "docs/02-prd/requirements.md",
- "sha256": "90552675757eb127d95ee5af0f593c9200724949fd05231e2373896f3db9d0fc",
+ "sha256": "a74ce510aec5fba5650a328b73fc5d9e996e5ac7d2a26cd3fd948080a06d7be3",
  "items": [
   {
    "id": "REQ-001",
@@ -335,7 +335,7 @@
    "stage": "02-prd",
    "where": "docs/02-prd/requirements.md:48",
    "title": "When the owner renames an element or connects two elements on a PC, the system shall record the direct edit as an accep…",
-   "status": "active",
+   "status": "deferred",
    "type": "functional",
    "priority": "Must",
    "links": [
@@ -451,7 +451,7 @@
    "kind": "requirement",
    "stage": "02-prd",
    "where": "docs/02-prd/requirements.md:57",
-   "title": "When the owner confirms a diagram or an item table on a PC or phone after a confirmation question, the system shall rec…",
+   "title": "When the owner confirms a DDD board or mockup on a PC or phone after a confirmation question, the system shall record t…",
    "status": "active",
    "type": "functional",
    "priority": "Must",
@@ -477,7 +477,7 @@
    "kind": "requirement",
    "stage": "02-prd",
    "where": "docs/02-prd/requirements.md:59",
-   "title": "When the owner cancels a confirmation, the system shall put the diagram back in the owner's to-do as not confirmed.",
+   "title": "When the owner cancels a confirmation, the system shall return the picture to owner review and publish a stop-and-retur…",
    "status": "active",
    "type": "functional",
    "priority": "Must",
@@ -542,7 +542,7 @@
    "kind": "requirement",
    "stage": "02-prd",
    "where": "docs/02-prd/requirements.md:64",
-   "title": "When every diagram and item table of a stage has a recorded confirmation, the system shall treat the stage's checkpoint…",
+   "title": "When every active DDD board or mockup of a review stage has a recorded confirmation, the system shall treat that stage’…",
    "status": "active",
    "type": "functional",
    "priority": "Must",
@@ -1051,6 +1051,19 @@
    "priority": "Must",
    "links": [
     "CTX-037"
+   ]
+  },
+  {
+   "id": "REQ-084",
+   "kind": "requirement",
+   "stage": "02-prd",
+   "where": "docs/02-prd/requirements.md:106",
+   "title": "When the owner or Claude pins a location on a DDD board or mockup, the system shall keep its drawing and note, let an a…",
+   "status": "active",
+   "type": "functional",
+   "priority": "Must",
+   "links": [
+    "CTX-038"
    ]
   }
  ]

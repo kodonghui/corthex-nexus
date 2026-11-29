@@ -1,7 +1,7 @@
 {
  "about": "The pinned hub's stage-05 picture of db/nexus.sql, as its erd.py makes it, and the SHA-256 of the file. tests/test_erd_picture.py checks it against the pinned hub and says how to make it again.",
  "source": "db/nexus.sql",
- "sha256": "f74272c2aec85aa933119477d753415a5efc9c473cd6491bd4d0e63ef7c72381",
+ "sha256": "5d8cbb5c9c19700fefb22e1c588d61d2e256bf700a3dc90b4460ff1968e27c1f",
  "part": "nexus",
  "checks": [],
  "picture": {
@@ -2551,6 +2551,122 @@
     "terms": [
      "TERM-200"
     ]
+   },
+   {
+    "id": "TBL-173",
+    "name": "picture_pins",
+    "context": "CTX-038",
+    "removed": false,
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER",
+      "null": false,
+      "where": "db/nexus.sql:560"
+     },
+     {
+      "name": "diagram_id",
+      "type": "INTEGER",
+      "null": false,
+      "where": "db/nexus.sql:561"
+     },
+     {
+      "name": "drawing_id",
+      "type": "INTEGER",
+      "null": false,
+      "where": "db/nexus.sql:562"
+     },
+     {
+      "name": "x",
+      "type": "REAL",
+      "null": false,
+      "where": "db/nexus.sql:563"
+     },
+     {
+      "name": "y",
+      "type": "REAL",
+      "null": false,
+      "where": "db/nexus.sql:564"
+     },
+     {
+      "name": "screen",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:565"
+     },
+     {
+      "name": "note",
+      "type": "TEXT",
+      "null": false,
+      "where": "db/nexus.sql:566"
+     },
+     {
+      "name": "author",
+      "type": "TEXT",
+      "null": false,
+      "where": "db/nexus.sql:567"
+     },
+     {
+      "name": "created_at",
+      "type": "TEXT",
+      "null": false,
+      "where": "db/nexus.sql:568"
+     },
+     {
+      "name": "fix_note",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:569"
+     },
+     {
+      "name": "fix_pr",
+      "type": "INTEGER",
+      "null": true,
+      "where": "db/nexus.sql:570"
+     },
+     {
+      "name": "fixed_at",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:571"
+     },
+     {
+      "name": "closed_at",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:572"
+     }
+    ],
+    "primary_key": [
+     "id"
+    ],
+    "unique": [],
+    "foreign_keys": [
+     {
+      "columns": [
+       "diagram_id"
+      ],
+      "table": "diagrams",
+      "references": [
+       "id"
+      ],
+      "on_delete": "cascade",
+      "where": "db/nexus.sql:561"
+     },
+     {
+      "columns": [
+       "drawing_id"
+      ],
+      "table": "drawings",
+      "references": [
+       "id"
+      ],
+      "on_delete": "cascade",
+      "where": "db/nexus.sql:562"
+     }
+    ],
+    "where": "db/nexus.sql:557",
+    "terms": []
    }
   ],
   "without_table": [

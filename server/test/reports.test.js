@@ -94,7 +94,7 @@ describe('reports from the agent', () => {
   // erd }.
   function erdProject(name = `demo-${randomBytes(3).toString('hex')}`, options = {}) {
     const space = s.project(name, options);
-    const erd = s.diagram(space);
+    const erd = s.diagram(space, { kind: 'ddd_board' });
     s.elements(erd.drawing, [table('TBL-146', 'agent_credentials'), table('TBL-147', 'project_spaces')]);
     confirmationsChanged(db, { project: space.id, diagram: erd.id, time: TIME });
     return { space, erd };
@@ -137,7 +137,7 @@ describe('reports from the agent', () => {
   test('recording a stage\'s last confirmation writes its pass with the date of the last confirmation (SPEC-035)', async () => {
     clock = START;
     const { space, erd } = erdProject();
-    // The stage's item table was confirmed last and recorded first; a removed diagram counts for none (SPEC-027); a
+    // A historical confirmation of the item table does not set the pass date. A removed diagram counts for none (SPEC-027); a
     // diagram of another stage that waits keeps no pass of this one from being written.
     const items = itemTable(space);
     const early = confirmed(space, items, { at: '2026-11-23T05:00:00.000Z' });
@@ -164,7 +164,7 @@ describe('reports from the agent', () => {
     assert.deepEqual(merged.json, {
       checkpoint: checkpoint({ recorded_at: at(clock), record_state: 'recorded', pull_request: link(21) }), changed: true,
     });
-    assert.deepEqual(passesOf(space), [{ stage: '05-erd', passed_at: '2026-11-23T05:00:00.000Z', changed_at: null }]);
+    assert.deepEqual(passesOf(space), [{ stage: '05-erd', passed_at: '2026-11-23T03:00:00.000Z', changed_at: null }]);
     // Its entry is done and the claim released as done (SPEC-032); the pull request is the record's, merged.
     assert.deepEqual(entryRow(entry), { closed_at: at(clock), close_reason: 'done' });
     assert.deepEqual(claimsOf(entry), [{ session: S1, released: 'done', pull_request: 21 }]);
@@ -205,9 +205,9 @@ describe('reports from the agent', () => {
     assert.throws(() => passStage(db, { project: space.id, stage: '' }), TypeError);
 
     // A pass written later may carry an earlier date: the stage's latest pass is the last written, which the project
-    // read shows. The table confirmed last is changed, then removed, so the stage passes again at the ERD's date.
+    // read shows. The picture confirmed last is changed, then removed, so the stage passes again at the ERD's date.
     const pair = erdProject();
-    const items = itemTable(pair.space);
+    const items = s.diagram(pair.space, { kind: 'mockup', sourceKey: 'design/mockup/second.html' });
     s.record(s.confirm(pair.space, pair.erd, { at: '2026-11-23T01:00:00.000Z' }));
     s.record(s.confirm(pair.space, items, { at: '2026-11-23T03:00:00.000Z' }));
     assert.equal(passStage(db, { project: pair.space.id, stage }), '2026-11-23T03:00:00.000Z');

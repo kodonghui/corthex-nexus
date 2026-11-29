@@ -36,6 +36,7 @@ const OF_PROJECT = Object.freeze({
              WHERE d.project_id = ?`,
   thread_resolution_events: `SELECT count(*) AS n FROM thread_resolution_events e JOIN comment_threads h ON h.id = e.thread_id
     JOIN diagrams d ON d.id = h.diagram_id WHERE d.project_id = ?`,
+  picture_pins: 'SELECT count(*) AS n FROM picture_pins p JOIN diagrams d ON d.id = p.diagram_id WHERE d.project_id = ?',
   pull_requests: 'SELECT count(*) AS n FROM pull_requests WHERE project_id = ?',
   change_sets: 'SELECT count(*) AS n FROM change_sets WHERE project_id = ?',
   changes: 'SELECT count(*) AS n FROM changes c JOIN change_sets s ON s.id = c.change_set_id WHERE s.project_id = ?',
@@ -108,6 +109,7 @@ describe('deleting a project space', () => {
     file(space.snapshot, 'docs/02-prd/requirements.md', 'The same requirements, word for word.');
     file(space.snapshot, 'docs/02-prd/own.md', `Only ${name} has this document.`);
     const redrawn = s.drawing(space, erd.id);
+    db.prepare("INSERT INTO picture_pins (diagram_id, drawing_id, x, y, note, author, created_at) VALUES (?, ?, 12, 22, 'Check this', 'owner', ?)").run(erd.id, redrawn, TIME);
     const element = db.prepare("INSERT INTO elements (drawing_id, element_key, kind, name) VALUES (?, ?, 'table', ?)");
     element.run(erd.drawing, 'TBL-146', 'agent_credentials');
     element.run(erd.drawing, 'TBL-147', 'project_spaces');
