@@ -117,7 +117,7 @@ describe('the owner\'s projects and to-do', () => {
 
   test('an unrecognized stage cannot consume a morning slot or the inbox cap', () => {
     const project = s.project('unknown-stage');
-    const diagram = s.diagram(project, { stage: '14-other' });
+    const diagram = s.diagram(project, { stage: '14-other', kind: 'ddd_board' });
     sync(confirmationsChanged, project, { diagram: diagram.id }, at(1));
     const result = ownerTodo(db);
     assert.ok(result.morning.every((entry) => entry.stage !== '14-other'));
@@ -133,7 +133,7 @@ describe('the owner\'s projects and to-do', () => {
 
   test('a removed diagram keeps its questions and proposals on the to-do, and its confirm entry is withdrawn (SPEC-027, note 4)', async () => {
     const space = s.project('foxtrot');
-    const erd = s.diagram(space);
+    const erd = s.diagram(space, { kind: 'ddd_board' });
     sync(confirmationsChanged, space, { diagram: erd.id }, at(100));
     const question = s.thread(erd, { author: 'agent', at: at(101) });
     sync(threadChanged, space, { thread: question }, at(101));
@@ -189,7 +189,7 @@ describe('the owner\'s projects and to-do', () => {
 
   test('lists at most 1000 projects and the oldest 5000 entries', async () => {
     const space = s.project('golf');
-    const erd = s.diagram(space);
+    const erd = s.diagram(space, { kind: 'ddd_board' });
     const insert = db.prepare(
       "INSERT INTO todos (project_id, side, kind, diagram_id, created_at) VALUES (?, 'owner', 'confirm', ?, ?)",
     );
@@ -278,7 +278,7 @@ describe('the owner\'s projects and to-do', () => {
     const name = `A diagram name no log line may hold ${Date.now()}`;
     const space = s.project('hotel');
     s.snapshot(space, { title });
-    const erd = s.diagram(space, { name });
+    const erd = s.diagram(space, { name, kind: 'ddd_board' });
     sync(confirmationsChanged, space, { diagram: erd.id }, at(200));
     assert.equal((await list()).json.projects.find((project) => project.name === 'hotel').title, title);
     assert.ok((await todo()).json.entries.some((each) => each.diagram_name === name));
@@ -311,9 +311,9 @@ describe('the owner\'s projects and to-do', () => {
   function everyKind() {
     const pictures = [{ part: 'nexus', stage: '03-user-flow', key: 'docs/03-user-flow/FL-001.md', commit: '' }];
     const alpha = s.project('alpha', { pictures });
-    const erd = s.diagram(alpha, { sourceKey: '/pictures/05-erd/nexus' });
-    const flow = s.diagram(alpha, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'user_flow', name: 'FL-001' });
-    const table = s.diagram(alpha, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: '02-prd' });
+    const erd = s.diagram(alpha, { sourceKey: '/pictures/05-erd/nexus', kind: 'ddd_board' });
+    const flow = s.diagram(alpha, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'mockup', name: 'FL-001' });
+    const table = s.diagram(alpha, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'ddd_board', name: '02-prd' });
     s.snapshot(alpha, { title: 'Alpha', pictures, at: at(90) });
 
     // Never confirmed, invalidated by a new drawing, and cancelled.
@@ -341,7 +341,7 @@ describe('the owner\'s projects and to-do', () => {
     s.changePass(s.pass(alpha, '05-erd'));
 
     const bravo = s.project('bravo');
-    const bravoErd = s.diagram(bravo);
+    const bravoErd = s.diagram(bravo, { kind: 'ddd_board' });
     s.snapshot(bravo, { at: at(75) });
     sync(confirmationsChanged, bravo, { diagram: bravoErd.id }, at(5));
     const bravoQuestion = s.thread(bravoErd, { author: 'agent', at: at(45) });

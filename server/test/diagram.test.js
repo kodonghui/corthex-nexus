@@ -365,8 +365,8 @@ describe('the diagram read', () => {
     };
     // Two diagrams of one project, confirmed, and one pull request reported for both records.
     const space = s.project();
-    const first = s.diagram(space);
-    const second = s.diagram(space, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2' });
+    const first = s.diagram(space, { kind: 'ddd_board' });
+    const second = s.diagram(space, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2', kind: 'ddd_board' });
     const [one, two] = [await confirm(space, first), await confirm(space, second)];
     for (const confirmation of [one, two]) assert.equal((await report(space, confirmation, 'opened', 40)).status, 200);
     assert.deepEqual(await fieldsOf(space, first), ['confirmed', true, `${REPOSITORY}/pull/40`]);
@@ -381,8 +381,8 @@ describe('the diagram read', () => {
     // Both live: once it merges as one's record, the other's record is still due and the pull request is not open, so
     // null until it is reported merged for that one too, which records it.
     const pair = s.project();
-    const left = s.diagram(pair);
-    const right = s.diagram(pair, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2' });
+    const left = s.diagram(pair, { kind: 'ddd_board' });
+    const right = s.diagram(pair, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2', kind: 'ddd_board' });
     const [l, r] = [await confirm(pair, left), await confirm(pair, right)];
     for (const confirmation of [l, r]) assert.equal((await report(pair, confirmation, 'opened', 41)).status, 200);
     assert.equal((await report(pair, r, 'merged', 41)).status, 200);

@@ -46,7 +46,7 @@ PROJECT = "corthex-nexus"
 PULL = "https://github.com/kodonghui/corthex-nexus/pull/%d"
 # The stage page of a checkpoint in the address form of SCR-145, on a placeholder host. The hub needs an https link
 # for the TASK-449 explicit-link check; the local server has no https address.
-WHERE = "https://nexus.example.com/p/%s/nexus/07-sitemap" % PROJECT
+WHERE = "https://nexus.example.com/p/%s/nexus/01-domain" % PROJECT
 # The 32 characters of the contract's IDs, for a request key of the owner's writes.
 ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
 # The operations each command calls, as the server's log names them; status calls none. A push that sends nothing
@@ -204,7 +204,9 @@ class HubRunFixture(HubCheckoutCase):
         self.assertEqual(status, 200, project)
         found = []
         for stage in stages:
-            diagrams = [d for s in project["stages"] if (s["stage"], s["part"]) == (stage, "nexus") for d in s["diagrams"]]
+            diagrams = [d for s in project["stages"] if s["stage"] == stage
+                        for d in s["diagrams"] if not d["removed"]
+                        and (s["part"] == "nexus" or d["kind"] == "mockup")]
             self.assertEqual(len(diagrams), 1, diagrams)
             status, diagram = self.server.owner("GET", "/api/projects/%s/diagrams/%s" % (PROJECT, diagrams[0]["id"]))
             self.assertEqual(status, 200, diagram)
@@ -218,15 +220,15 @@ class HubRunFixture(HubCheckoutCase):
         self.assertEqual((status, reply["thread"]["waits_on"]), (201, "agent"), reply)
 
     def owner_edit_and_confirmation(self):
-        """The owner renames an element of the ERD and confirms the sitemap. Returns the reflection's and the
+        """The owner renames an element of the ERD and confirms the DDD board. Returns the reflection's and the
         confirmation's entries."""
-        (erd, erd_drawing), (sitemap, sitemap_drawing) = self.drawings("05-erd", "07-sitemap")
+        (erd, erd_drawing), (board, board_drawing) = self.drawings("05-erd", "01-domain")
         status, edit = self.server.owner("POST", "/api/projects/%s/diagrams/%s/direct-edits" % (PROJECT, erd),
                                          {"drawing": erd_drawing, "op": "rename", "element": "TBL-146",
                                           "name": "agent_keys"})
         self.assertEqual(status, 201, edit)
-        status, confirmed = self.server.owner("POST", "/api/projects/%s/diagrams/%s/confirmation" % (PROJECT, sitemap),
-                                              {"drawing": sitemap_drawing})
+        status, confirmed = self.server.owner("POST", "/api/projects/%s/diagrams/%s/confirmation" % (PROJECT, board),
+                                              {"drawing": board_drawing})
         self.assertEqual(status, 201, confirmed)
         return edit["change_set"]["reflection"], confirmed["confirmation"]["id"]
 
@@ -325,16 +327,16 @@ class HubRunTest(HubRunFixture):
                          (confirmation, "in_review", PULL % 2, True), recorded)
 
         # status writes the stage record in the repository; the next push carries it to the server.
-        checkpoint = {"approved": "The sitemap confirmed on NEXUS", "by": "the maintainer", "nexus": confirmation,
+        checkpoint = {"approved": "The DDD board confirmed on NEXUS", "by": "the maintainer", "nexus": confirmation,
                       "where": WHERE, "date": "2026-11-24"}
-        status = self.read(self.session, "status", PROJECT, "07-sitemap", "--part", "nexus", "--repository",
+        status = self.read(self.session, "status", PROJECT, "01-domain", "--part", "nexus", "--repository",
                            "--state", "done", "--checkpoint", checkpoint["approved"], "--by", checkpoint["by"],
                            "--date", checkpoint["date"], "--nexus", confirmation, "--where", WHERE)
         self.assertEqual((status["stage"], status["from"], status["record"]["checkpoints"][-1]),
-                         ("07-sitemap", "repository", checkpoint), status)
+                         ("01-domain", "repository", checkpoint), status)
         stages = json.loads((self.project / ".corthex" / "stages" / "nexus.json").read_text(encoding="utf8"))
-        self.assertEqual(stages["stages"]["07-sitemap"]["checkpoints"][-1], checkpoint)
-        self.commit = self.commit_and_publish("Record the confirmation of the sitemap")
+        self.assertEqual(stages["stages"]["01-domain"]["checkpoints"][-1], checkpoint)
+        self.commit = self.commit_and_publish("Record the confirmation of the DDD board")
 
         answer, home = self.push_job()
         pushed = answer["pushed"]
@@ -342,7 +344,7 @@ class HubRunTest(HubRunFixture):
                           pushed["refused"]), (True, 2, self.commit, first, [], []), answer)
         sent = json.loads((home / ".corthex" / "hub" / "snapshots" / ("%s.json" % PROJECT)).read_text(encoding="utf8"))
         self.assertEqual(sent["repos"]["."]["default"]["commit"], self.commit)
-        self.assertEqual(sent["stages"]["07-sitemap"]["parts"]["nexus"]["checkpoints"][-1]["nexus"], confirmation)
+        self.assertEqual(sent["stages"]["01-domain"]["parts"]["nexus"]["checkpoints"][-1]["nexus"], confirmation)
 
         self.assert_calls_and_log("push", "comment", "todo", "claim", "decide", "reflect", "record", "status", "push")
 

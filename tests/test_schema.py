@@ -309,6 +309,7 @@ def fill_project(db, n, name):
         ("drawings (id, project_id, diagram_id, snapshot_id, document_version, status, source_digest, failed_path, "
          "failed_line, drawn_at)", (i + 2, n, i + 1, i + 2, "b", "failed", "d", "db/nexus.sql", 3, t)),
         ("elements (drawing_id, element_key, kind, name)", (i + 1, "TBL-146", "table", "agent_credentials")),
+        ("picture_pins (diagram_id, drawing_id, x, y, note, author, created_at)", (i + 1, i + 1, 10, 20, "Check", "owner", t)),
         ("element_positions (diagram_id, element_key, x, y, moved_at)", (i + 1, "TBL-146", 0, 0, t)),
         ("comment_threads (id, diagram_id, drawing_id, target_kind, element_key, state, waits_on, opened_at)",
          (i + 1, i + 1, i + 1, "element", "TBL-146", "open", "agent", t)),

@@ -37,6 +37,8 @@
 // Claims (TBL-167) are claims.js's. Closing an entry here leaves its claim row as it is: a claim of a closed entry holds
 // nothing. The agent operation that closes its own entry releases its claim with claims.js's finishClaim.
 
+import { needsPictureReview } from './picture-review.js';
+
 const STEP_CHECKPOINTS = Object.freeze(['1-b', '7', '9']);
 
 // The statements of each store, prepared on first use (see credentials.js).
@@ -66,8 +68,8 @@ function statementsOf(store) {
         "SELECT id FROM todos WHERE change_set_id = ? AND diagram_id = ? AND kind = 'remove_from_pr' AND closed_at IS NULL",
       ),
       removalEntry: store.prepare("SELECT id FROM todos WHERE id = ? AND project_id = ? AND kind = 'remove_from_pr'"),
-      diagram: store.prepare('SELECT id, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
-      drawn: store.prepare("SELECT 1 AS drawn FROM drawings WHERE diagram_id = ? AND project_id = ? AND status = 'drawn' LIMIT 1"),
+      diagram: store.prepare('SELECT id, kind, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
+      latestDrawing: store.prepare("SELECT status FROM drawings WHERE diagram_id = ? AND project_id = ? ORDER BY id DESC LIMIT 1"),
       confirmations: store.prepare(
         'SELECT id, state, recorded_at, cancel_recorded_at FROM confirmations WHERE diagram_id = ? AND project_id = ? ORDER BY id',
       ),
@@ -261,7 +263,7 @@ export function removalReported(store, { project, entry, time }) {
 // Whether the owner can confirm the diagram, so that it waits on the owner while it has no live confirmation: it is
 // drawn (SPEC-029) and not removed (SPEC-027; note 4 of the WBS).
 function takesConfirmation(diagram, drawn) {
-  return diagram.removed_at === null && drawn;
+  return needsPictureReview(diagram.kind) && diagram.removed_at === null && drawn;
 }
 
 // Confirmations (SPEC-029 to SPEC-033; TASK-435, TASK-446, TASK-447): the owner's confirm entry of one diagram and
@@ -276,7 +278,7 @@ export function confirmationsChanged(store, { project, diagram, time }) {
   const statements = statementsOf(store);
   const row = statements.diagram.get(diagram, project);
   if (row === undefined) throw new TypeError('no diagram of the project has this key');
-  const drawn = statements.drawn.get(diagram, project) !== undefined;
+  const drawn = statements.latestDrawing.get(diagram, project)?.status === 'drawn';
   const confirmations = statements.confirmations.all(diagram, project);
   const counts = { opened: 0, closed: 0 };
 

@@ -181,7 +181,7 @@ test('the owner confirms a drawn diagram and the agent records it, or records it
   const db = testStore(t);
   const s = seed(db);
   const space = s.project();
-  const erd = s.diagram(space);
+  const erd = s.diagram(space, { kind: 'ddd_board' });
   const sync = () => confirmationsChanged(db, { project: space.id, diagram: erd.id, time: TIME });
   const owner = () => openEntries(db, space.id).filter((entry) => entry.side === 'owner');
   const checkpoints = () => todoOf(db, space).checkpoints.entries;
@@ -245,8 +245,8 @@ test('a removed diagram puts nothing on the owner\'s to-do, confirmed or not, un
   const db = testStore(t);
   const s = seed(db);
   const space = s.project();
-  const confirmed = s.diagram(space);
-  const open = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap' });
+  const confirmed = s.diagram(space, { kind: 'ddd_board' });
+  const open = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'mockup', name: 'Mockup' });
   const sync = (where) => confirmationsChanged(db, { project: space.id, diagram: where.id, time: TIME });
   const confirmation = s.confirm(space, confirmed);
   sync(confirmed);

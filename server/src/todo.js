@@ -24,6 +24,8 @@ import { leftOutDigest } from './drawer.js';
 import { heldChangeSets, isCheckpointStep } from './entries.js';
 import { idOf } from './ids.js';
 import { Problem } from './problem.js';
+import { openPins, pinBody } from './pins.js';
+import { REVIEW_KINDS_SQL } from './picture-review.js';
 
 // AgentTodo's maxItems, and TodoReflection.change_sets'.
 const LISTED = 5000;
@@ -70,6 +72,12 @@ function statementsOf(store) {
          JOIN drawings w ON w.id = c.drawing_id
          WHERE ${OPEN_AGENT} AND t.kind IN ('record_confirmation', 'record_cancel')
          ORDER BY t.created_at, t.id LIMIT ${LISTED}`,
+      ),
+      paused: store.prepare(
+        `SELECT c.id, d.id AS diagram_id, d.stage, d.kind AS diagram_kind, d.source_key, c.ended_at
+         FROM diagrams d JOIN confirmations c ON c.id = (SELECT max(id) FROM confirmations WHERE diagram_id = d.id)
+         WHERE d.project_id = ? AND d.removed_at IS NULL AND d.kind IN ${REVIEW_KINDS_SQL} AND c.state = 'cancelled'
+         ORDER BY c.id LIMIT ${LISTED}`,
       ),
       steps: store.prepare(
         `SELECT t.workshop_id, t.step, s.confirmed_at
@@ -222,6 +230,11 @@ export function agentTodo(store, { name, session = null, now }) {
   }));
 
   const totals = statements.totals.get(projectId);
+  const pendingPins = openPins(store, projectId);
+  const pins = pendingPins.map((row) => ({ ...pinBody(row, repository), ...where(row) }));
+  const paused = statements.paused.all(projectId).map((row) => ({
+    id: idOf('nk', Number(row.id)), ...where(row), ended_at: row.ended_at, action: 'stop_next_stage_and_return',
+  }));
   return {
     project: project.name,
     default_commit: project.held_commit,
@@ -233,6 +246,8 @@ export function agentTodo(store, { name, session = null, now }) {
     checkpoints: { total: Number(totals.checkpoints), entries: checkpoints },
     steps: { total: Number(totals.steps), entries: steps },
     waiting_for_user: Number(totals.owner),
+    ...(pins.length ? { pins, pins_total: Math.min(1_000_000, Number(pendingPins[0].total)) } : {}),
+    ...(paused.length ? { paused_confirmations: paused } : {}),
     taken,
   };
 }

@@ -1764,9 +1764,9 @@ describe('SCR-145 pictures', () => {
       assert.deepEqual(transformed(), []);
       button.dispatch('pointerdown', { button: 0, clientX: 100, clientY: 100, pointerId: 1 });
       button.dispatch('pointermove', { clientX: 150, clientY: 120 });
-      // The box goes to whole pixels, as API-274 takes them; the shape moves by as much.
+      // The pointer's movement is in whole pixels and preserves a fractional starting position.
       const at = { x: before[0] + 6, y: before[1] + 6 };
-      const to = { x: Math.round(at.x + 50), y: Math.round(at.y + 20) };
+      const to = { x: at.x + 50, y: at.y + 20 };
       assert.deepEqual(placeOf(), [to.x - 6, to.y - 6]);
       assert.deepEqual(transformed().map((shape) => shape.getAttribute('transform')), [`translate(${to.x - at.x} ${to.y - at.y})`]);
       button.dispatch('pointercancel');

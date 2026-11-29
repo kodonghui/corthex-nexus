@@ -65,3 +65,7 @@ flowchart TD
 
 - Cancel confirmation on a PC (REQ-068)
 - Refuse the agent credential (REQ-036)
+
+## Picture review
+
+From a project’s stage grid, open a picture in the right panel. Middle-click or use Open in new tab to open the same viewer in the project shell. Add a pin at the location to fix, wait for the agent’s fix, then check it and close the pin. For a DDD board or mockup, confirm after the second question. Cancel on either device with one action at any time. The agent receives the stop-and-return signal until confirmation resumes.

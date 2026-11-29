@@ -18,6 +18,7 @@ import { idOf } from './ids.js';
 import { Problem } from './problem.js';
 import { STAGES } from './snapshot.js';
 import { diagramPart } from './todo.js';
+import { needsPictureReview } from './picture-review.js';
 
 // The contract's limits: StageState.diagrams, Project.tool_links, Project.parts, the groups Project.stages holds
 // (663 rows, 13 per group), the length of Project.title and ToolLink.status, and the counts of a DiagramSummary.
@@ -73,6 +74,7 @@ function statementsOf(store) {
       diagrams: store.prepare(
         `SELECT d.id, d.stage, d.source_key, d.kind, d.name, d.removed_at,
                 EXISTS (SELECT 1 FROM drawings w WHERE w.diagram_id = d.id AND w.status = 'drawn') AS drawn,
+                (SELECT w.status FROM drawings w WHERE w.diagram_id = d.id ORDER BY w.id DESC LIMIT 1) AS current_drawing,
                 (SELECT count(*) FROM comment_threads h WHERE h.diagram_id = d.id AND h.state = 'open') AS open_threads,
                 (SELECT count(*) FROM change_sets c WHERE c.diagram_id = d.id AND c.state = 'accepted') AS waiting,
                 ${KEEPS_REMOVED} AS kept,
@@ -208,6 +210,10 @@ export function readProject(store, name) {
     if (removed && Number(row.kept) === 0) continue;
     if (!STAGE_SET.has(row.stage)) continue;
     listed.push({
+      review: !removed && needsPictureReview(row.kind)
+        ? row.confirmation_state === 'cancelled' ? 'paused'
+          : row.confirmation_state !== 'confirmed' && row.current_drawing === 'drawn' ? 'owner_turn' : null
+        : null,
       stage: row.stage,
       part: diagramPart(store, { id: Number(row.id), stage: row.stage, kind: row.kind, source_key: row.source_key }, parts),
       summary: {
@@ -241,6 +247,8 @@ export function readProject(store, name) {
         stage,
         part,
         ...stageState(passes.get(stage), live),
+        ...(here.some(({ review }) => review === 'paused') ? { review: 'paused' }
+          : here.some(({ review }) => review === 'owner_turn') ? { review: 'owner_turn' } : {}),
         diagrams: here.slice(0, LISTED_DIAGRAMS).map((diagram) => diagram.summary),
       });
     }

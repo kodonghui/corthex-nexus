@@ -15,13 +15,13 @@ import { Problem } from './problem.js';
 // contract.
 export const OWNER_ACTIONS = Object.freeze([
   'acceptProposal', 'addNote', 'addToolLink', 'cancelConfirmation', 'cancelDirectEdit', 'changeNote', 'closeThread',
-  'confirmDiagram', 'confirmStep', 'connectNotes', 'deleteProject', 'getDiagram', 'getMockupPage', 'getOwnerTodo',
+  'listPicturePins', 'changeOwnerPin', 'confirmDiagram', 'confirmStep', 'connectNotes', 'deleteProject', 'getDiagram', 'getMockupPage', 'getOwnerTodo',
   'getProject', 'getRemovalPreview', 'getThread', 'getWorkshop', 'importMiroBoard', 'issueCredential',
   'listCredentials', 'listProjects', 'makeDirectEdit', 'moveElement', 'openWorkshop', 'rejectProposal', 'removeNote',
   'removeNoteLink', 'removeToolLink', 'reopenThread', 'replyInThread', 'revokeCredential', 'startThread',
 ]);
 export const AGENT_ACTIONS = Object.freeze([
-  'claimEntry', 'draftWorkshopStep', 'getAgentTodo', 'getCheckpoint', 'getComment', 'getEdit', 'getHeldCommit',
+  'changeAgentPin', 'claimEntry', 'draftWorkshopStep', 'getAgentTodo', 'getCheckpoint', 'getComment', 'getEdit', 'getHeldCommit',
   'getProjectData', 'getProposal', 'leaveComment', 'makeProposal', 'markAnswered', 'pushSnapshot', 'recordDecision',
   'releaseEntry', 'replyToComment', 'reportCheckpoint', 'reportEdit', 'reportStepWritten', 'withdrawProposal',
 ]);

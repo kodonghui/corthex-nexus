@@ -321,7 +321,7 @@ CREATE INDEX confirmations_by_drawing ON confirmations (drawing_id, diagram_id);
 CREATE INDEX confirmations_by_invalidation ON confirmations (invalidated_by_drawing, diagram_id);
 CREATE INDEX confirmations_by_record ON confirmations (record_pull_request_id, project_id);
 
--- TBL-161 stage_passes (CTX-039) ← SPEC-035, SPEC-039 | terms: TERM-206
+-- TBL-161 stage_passes (CTX-039) ← SPEC-030, SPEC-035, SPEC-039 | terms: TERM-206
 -- A stage checkpoint passed: when every diagram and item table of the stage had a recorded
 -- confirmation, or, during a workshop, at steps 1-b, 7 and 9. A pass stays in the record;
 -- changed_at is set when a confirmation it rests on is invalidated later.
@@ -554,3 +554,26 @@ CREATE TABLE thread_resolution_events (
   created_at  TEXT NOT NULL
 );
 CREATE INDEX thread_resolution_events_by_thread ON thread_resolution_events (thread_id, id);
+-- TBL-173 picture_pins (CTX-038) ← SPEC-056 | terms: none
+-- The original drawing, coordinates and author are immutable. A fix has a report and optional repository PR number.
+CREATE TABLE picture_pins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  diagram_id INTEGER NOT NULL REFERENCES diagrams(id) ON DELETE CASCADE,
+  drawing_id INTEGER NOT NULL REFERENCES drawings(id) ON DELETE CASCADE,
+  x REAL NOT NULL CHECK (x BETWEEN -1000000 AND 1000000),
+  y REAL NOT NULL CHECK (y BETWEEN -1000000 AND 1000000),
+  screen TEXT CHECK (length(screen) BETWEEN 1 AND 200),
+  note TEXT NOT NULL CHECK (length(note) BETWEEN 1 AND 2000),
+  author TEXT NOT NULL CHECK (author IN ('owner', 'claude')),
+  created_at TEXT NOT NULL,
+  fix_note TEXT CHECK (length(fix_note) BETWEEN 1 AND 2000),
+  fix_pr INTEGER CHECK (fix_pr > 0),
+  fixed_at TEXT,
+  closed_at TEXT,
+  CHECK ((fix_note IS NULL) = (fixed_at IS NULL)),
+  CHECK (fix_pr IS NULL OR fixed_at IS NOT NULL),
+  CHECK (closed_at IS NULL OR fixed_at IS NOT NULL)
+) STRICT;
+
+CREATE INDEX picture_pins_diagram ON picture_pins (diagram_id, (closed_at IS NOT NULL), id DESC);
+CREATE INDEX picture_pins_drawing ON picture_pins (drawing_id);

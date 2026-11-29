@@ -233,7 +233,7 @@ describe('left-out sources', () => {
     assert.deepEqual([erd, a, prd].map(removedAt), [null, null, null]);
   });
 
-  test('a left-out source requires confirmation again, keeps its thread, and draws when sent again', async () => {
+  test('a left-out flow invalidates its legacy confirmation, keeps its thread, and draws when sent again', async () => {
     const space = project('kept');
     await space.push({ flows: [FLOW_SET[0]] });
     const a = diagram(space, FLOW_A);
@@ -252,7 +252,7 @@ describe('left-out sources', () => {
 
     const left = await space.push({ left: [leftOut(FLOWS, 'size', FLOW_A)] });
     assert.deepEqual([counted(left), moved(left)], [[0, 1, 0], [1, 0, 0]]);
-    const invalidated = ['invalidated', new Date(clock.now).toISOString(), kept[2], true];
+    const invalidated = ['invalidated', new Date(clock.now).toISOString(), kept[2], false];
     assert.deepEqual(state(), invalidated);
     assert.deepEqual(listed(space, FLOWS), [['nexus', 'changed_since_pass', [[idOf('dg', a.id), false, true]]]]);
 

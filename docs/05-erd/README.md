@@ -208,3 +208,7 @@ TBL-156 keeps the authenticated external-evidence submitter's credential ID and 
 ## Item 240
 
 Item 240 makes no schema change. The ten-second undo is held by the client; confirmation blocking remains unchanged. The checkpoint delegate approved this stage difference on 2026-11-28; the answer is in the project records.
+
+## Picture pins
+
+The picture pin table holds the original drawing, coordinates, screen label when present, note and author. Fix and close times remain on that row. Both drawing and diagram deletion cascade to pins. The migration closes obsolete owner confirmation to-dos while preserving confirmation history.

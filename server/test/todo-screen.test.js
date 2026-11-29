@@ -939,9 +939,9 @@ describe('SCR-142 against the server', () => {
     const sync = (change, space, args, time) => change(db, { project: space.id, time, ...args });
     const pictures = [{ part: 'nexus', stage: '03-user-flow', key: 'docs/03-user-flow/FL-001.md', commit: '' }];
     const club = s.project('reading-club', { pictures });
-    const erd = s.diagram(club, { sourceKey: '/pictures/05-erd/nexus' });
-    const flow = s.diagram(club, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'user_flow', name: 'FL-001' });
-    const table = s.diagram(club, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: '02-prd' });
+    const erd = s.diagram(club, { sourceKey: '/pictures/05-erd/nexus', kind: 'ddd_board' });
+    const flow = s.diagram(club, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'mockup', name: 'FL-001' });
+    const table = s.diagram(club, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'ddd_board', name: '02-prd' });
     s.snapshot(club, { title: '독서 모임 앱', pictures, at: at(90) });
     sync(confirmationsChanged, club, { diagram: table.id }, at(10));
     const invalidated = s.confirm(club, erd);
@@ -956,7 +956,7 @@ describe('SCR-142 against the server', () => {
     const question = s.thread(flow, { author: 'agent', target: 'diagram', at: at(50) });
     sync(threadChanged, club, { thread: question }, at(50));
     const demo = s.project('demo');
-    const demoErd = s.diagram(demo);
+    const demoErd = s.diagram(demo, { kind: 'ddd_board' });
     s.snapshot(demo, { at: at(75) });
     sync(confirmationsChanged, demo, { diagram: demoErd.id }, at(5));
     // The daily backup and its retry failed (TBL-170), as TASK-450's job records them.

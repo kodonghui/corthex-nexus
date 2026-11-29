@@ -456,7 +456,7 @@ paths:
       x-corthex:
         id: API-245
         spec: [SPEC-014, SPEC-026, SPEC-031, SPEC-043]
-        tables: [TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-155, TBL-156, TBL-157, TBL-158, TBL-160, TBL-163, TBL-166, TBL-167]
+        tables: [TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-155, TBL-156, TBL-157, TBL-158, TBL-160, TBL-163, TBL-166, TBL-167, TBL-173]
         release: Must
         family: agent
         omit:
@@ -3986,6 +3986,13 @@ paths:
       security:
         - ownerSignIn: []
       parameters:
+        - name: review
+          in: query
+          required: false
+          description: Use 1 to enable the picture viewer’s coordinate bridge in the sandbox.
+          schema:
+            type: string
+            enum: ["1"]
         - $ref: "#/components/parameters/project"
         - $ref: "#/components/parameters/diagram"
       responses:
@@ -6100,8 +6107,8 @@ paths:
   /api/projects/{project}/diagrams/{diagram}/confirmation:
     post:
       operationId: confirmDiagram
-      summary: Confirm a diagram
-      description: Records the confirmation at the drawing shown and adds recording it to the agent to-do (SPEC-029, SPEC-031). The same drawing again answers 200 with the same confirmation. A removed diagram takes no confirmation and answers diagram_not_found (SPEC-027).
+      summary: Confirm a DDD board or a mockup
+      description: Records the picture confirmation at the drawing shown and adds recording it to the agent to-do (SPEC-029, SPEC-031). The same drawing again answers 200 with the same confirmation. A removed diagram answers diagram_not_found (SPEC-027). A read-only diagram answers invalid_request (SPEC-029).
       tags: [owner]
       x-corthex:
         id: API-275
@@ -6336,12 +6343,12 @@ paths:
     post:
       operationId: cancelConfirmation
       summary: Cancel a confirmation
-      description: "Ends the confirmation and puts the diagram back in the owner's to-do (SPEC-030). Not recorded yet: its agent entry is withdrawn (SPEC-031); recorded: the agent to-do gets recording the cancel. Not confirmed: changed false."
+      description: "Ends the confirmation and puts the diagram back in the owner's to-do (SPEC-030). Not recorded yet: its agent entry is withdrawn (SPEC-031); recorded: the agent to-do gets recording the cancel. The agent to-do signals stop and return whether or not the confirmation was recorded. Any live stage pass resting on it changes immediately. Not confirmed: changed false."
       tags: [owner]
       x-corthex:
         id: API-276
         spec: [SPEC-030, SPEC-031]
-        tables: [TBL-147, TBL-151, TBL-152, TBL-157, TBL-160, TBL-166]
+        tables: [TBL-147, TBL-151, TBL-152, TBL-157, TBL-160, TBL-161, TBL-166]
         release: Must
         family: owner
       security:
@@ -9187,6 +9194,542 @@ paths:
                     detail: an unexpected error; the trace ID names it
                     code: internal
                     traceId: f5e3fce1e441723e
+  /api/projects/{project}/diagrams/{diagram}/pins:
+    get:
+      operationId: listPicturePins
+      summary: Read pins on a picture
+      tags: [owner]
+      x-corthex:
+        id: API-295
+        spec: [SPEC-056]
+        tables: [TBL-147, TBL-151, TBL-152, TBL-173]
+        release: Must
+        family: owner
+        omit:
+          "400": "Only path parameters, whose invalid form returns 404."
+          "409": "This read changes no state."
+      security:
+        - ownerSignIn: []
+      parameters:
+        - $ref: "#/components/parameters/project"
+        - $ref: "#/components/parameters/diagram"
+      responses:
+        "200":
+          description: Picture pin result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PicturePins"
+              examples:
+                result:
+                  value:
+                    pins: []
+        "401":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                unauthenticated:
+                  value:
+                    title: Sign in to NEXUS
+                    status: 401
+                    detail: this request carries no valid sign-in
+                    code: unauthenticated
+                    traceId: e5f807a795e96b70
+        "403":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                owner_only:
+                  value:
+                    title: Only the owner can do this
+                    status: 403
+                    detail: an agent credential cannot do this; the owner does it in NEXUS
+                    code: owner_only
+                    traceId: "85296022eadae5dd"
+                not_owner:
+                  value:
+                    title: Only the owner can open NEXUS
+                    status: 403
+                    detail: this sign-in is not the owner's
+                    code: not_owner
+                    traceId: "4b25e95a834825cb"
+        "404":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                project_not_found:
+                  value:
+                    title: No such project
+                    status: 404
+                    detail: no project space has this name
+                    code: project_not_found
+                    traceId: b953e0413d07a1ac
+                diagram_not_found:
+                  value:
+                    title: No such diagram
+                    status: 404
+                    detail: no diagram has this ID in the project
+                    code: diagram_not_found
+                    traceId: ffe122e4dae4ae3c
+        default:
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                internal:
+                  value:
+                    title: Something went wrong
+                    status: 500
+                    detail: an unexpected error; the trace ID names it
+                    code: internal
+                    traceId: b5491065eaf40b1c
+    post:
+      operationId: changeOwnerPin
+      summary: Add or close a picture pin
+      tags: [owner]
+      x-corthex:
+        id: API-296
+        spec: [SPEC-056]
+        tables: [TBL-147, TBL-151, TBL-152, TBL-173]
+        release: Must
+        family: owner
+      security:
+        - ownerSignIn: []
+      parameters:
+        - $ref: "#/components/parameters/project"
+        - $ref: "#/components/parameters/diagram"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        description: At most 2097152 bytes.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OwnerPinRequest"
+      responses:
+        "200":
+          description: Picture pin result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PinResult"
+              examples:
+                result:
+                  value:
+                    pin:
+                      id: pi_000000000001
+                      drawing: dw_000000000001
+                      x: 10
+                      y: 20
+                      screen: null
+                      note: Clarify this label.
+                      author: owner
+                      state: open
+                      created_at: "2026-11-29T00:00:00.000Z"
+                      fixed_at: null
+                      closed_at: null
+                      fix_note: null
+                      pull_request: null
+                    changed: false
+        "201":
+          description: Picture pin result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PinResult"
+              examples:
+                result:
+                  value:
+                    pin:
+                      id: pi_000000000001
+                      drawing: dw_000000000001
+                      x: 10
+                      y: 20
+                      screen: null
+                      note: Clarify this label.
+                      author: owner
+                      state: open
+                      created_at: "2026-11-29T00:00:00.000Z"
+                      fixed_at: null
+                      closed_at: null
+                      fix_note: null
+                      pull_request: null
+                    changed: true
+        "400":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                invalid_request:
+                  value:
+                    title: The request is not valid
+                    status: 400
+                    detail: text must not be empty
+                    code: invalid_request
+                    traceId: e8ad2a4ee205caf7
+                    field: text
+        "401":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                unauthenticated:
+                  value:
+                    title: Sign in to NEXUS
+                    status: 401
+                    detail: this request carries no valid sign-in
+                    code: unauthenticated
+                    traceId: e5f807a795e96b70
+        "403":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                owner_only:
+                  value:
+                    title: Only the owner can do this
+                    status: 403
+                    detail: an agent credential cannot do this; the owner does it in NEXUS
+                    code: owner_only
+                    traceId: "85296022eadae5dd"
+                not_owner:
+                  value:
+                    title: Only the owner can open NEXUS
+                    status: 403
+                    detail: this sign-in is not the owner's
+                    code: not_owner
+                    traceId: "4b25e95a834825cb"
+                cross_site:
+                  value:
+                    title: A request from another site
+                    status: 403
+                    detail: a request from another site cannot change NEXUS
+                    code: cross_site
+                    traceId: d68d540cf14a7d9f
+        "404":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                project_not_found:
+                  value:
+                    title: No such project
+                    status: 404
+                    detail: no project space has this name
+                    code: project_not_found
+                    traceId: b953e0413d07a1ac
+                diagram_not_found:
+                  value:
+                    title: No such diagram
+                    status: 404
+                    detail: no diagram has this ID in the project
+                    code: diagram_not_found
+                    traceId: ffe122e4dae4ae3c
+        "409":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                document_changed:
+                  value:
+                    title: The document changed
+                    status: 409
+                    detail: the document changed since that version
+                    code: document_changed
+                    traceId: c98ba7e6bdbc1f7e
+                    drawing: dw_7a9b1c3d5e7f
+                    version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
+                not_drawn:
+                  value:
+                    title: Nothing drawn to propose on
+                    status: 409
+                    detail: the stage has no drawn picture; comment instead
+                    code: not_drawn
+                    traceId: "7a9c1e3b5d0f2468"
+                request_key_reused:
+                  value:
+                    title: The request key was used for another action
+                    status: 409
+                    detail: this request key was used for another action
+                    code: request_key_reused
+                    traceId: bee123b7808c2fce
+        "413":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                body_too_large:
+                  value:
+                    title: The request is too large
+                    status: 413
+                    detail: the body is over 2097152 bytes
+                    code: body_too_large
+                    traceId: "7a1aa1f88e0fe0a6"
+                    limit: 2097152
+        "415":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                json_required:
+                  value:
+                    title: Send JSON
+                    status: 415
+                    detail: send the body as application/json
+                    code: json_required
+                    traceId: "4a90ef32ab51e564"
+        default:
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                internal:
+                  value:
+                    title: Something went wrong
+                    status: 500
+                    detail: an unexpected error; the trace ID names it
+                    code: internal
+                    traceId: b5491065eaf40b1c
+  /api/spaces/{project}/diagrams/{diagram}/pins:
+    post:
+      operationId: changeAgentPin
+      summary: Add a Claude pin or report a fix
+      tags: [agent]
+      x-corthex:
+        id: API-297
+        spec: [SPEC-056]
+        tables: [TBL-147, TBL-151, TBL-152, TBL-173]
+        release: Must
+        family: agent
+      security:
+        - agentClientId: []
+          agentClientSecret: []
+        - nexusAgentClientId: []
+          nexusAgentClientSecret: []
+      parameters:
+        - $ref: "#/components/parameters/project"
+        - $ref: "#/components/parameters/diagram"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        description: At most 2097152 bytes.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentPinRequest"
+      responses:
+        "200":
+          description: Picture pin result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PinResult"
+              examples:
+                result:
+                  value:
+                    pin:
+                      id: pi_000000000001
+                      drawing: dw_000000000001
+                      x: 10
+                      y: 20
+                      screen: null
+                      note: Clarify this label.
+                      author: owner
+                      state: open
+                      created_at: "2026-11-29T00:00:00.000Z"
+                      fixed_at: null
+                      closed_at: null
+                      fix_note: null
+                      pull_request: null
+                    changed: false
+        "201":
+          description: Picture pin result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PinResult"
+              examples:
+                result:
+                  value:
+                    pin:
+                      id: pi_000000000001
+                      drawing: dw_000000000001
+                      x: 10
+                      y: 20
+                      screen: null
+                      note: Clarify this label.
+                      author: owner
+                      state: open
+                      created_at: "2026-11-29T00:00:00.000Z"
+                      fixed_at: null
+                      closed_at: null
+                      fix_note: null
+                      pull_request: null
+                    changed: true
+        "400":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                invalid_request:
+                  value:
+                    title: The request is not valid
+                    status: 400
+                    detail: text must not be empty
+                    code: invalid_request
+                    traceId: e8ad2a4ee205caf7
+                    field: text
+        "401":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                access_missing:
+                  value:
+                    title: No valid agent credential
+                    status: 401
+                    detail: this request carries no valid agent credential
+                    code: access_missing
+                    traceId: "995b2d7e1493feaf"
+        "403":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                agent_only:
+                  value:
+                    title: This is an agent command
+                    status: 403
+                    detail: this path takes an agent credential; the owner uses the page
+                    code: agent_only
+                    traceId: "30bffdf8e553dc05"
+        "404":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                project_not_found:
+                  value:
+                    title: No such project
+                    status: 404
+                    detail: no project space has this name
+                    code: project_not_found
+                    traceId: b953e0413d07a1ac
+                diagram_not_found:
+                  value:
+                    title: No such diagram
+                    status: 404
+                    detail: no diagram has this ID in the project
+                    code: diagram_not_found
+                    traceId: ffe122e4dae4ae3c
+        "409":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                document_changed:
+                  value:
+                    title: The document changed
+                    status: 409
+                    detail: the document changed since that version
+                    code: document_changed
+                    traceId: c98ba7e6bdbc1f7e
+                    drawing: dw_7a9b1c3d5e7f
+                    version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
+                not_drawn:
+                  value:
+                    title: Nothing drawn to propose on
+                    status: 409
+                    detail: the stage has no drawn picture; comment instead
+                    code: not_drawn
+                    traceId: "7a9c1e3b5d0f2468"
+                request_key_reused:
+                  value:
+                    title: The request key was used for another action
+                    status: 409
+                    detail: this request key was used for another action
+                    code: request_key_reused
+                    traceId: bee123b7808c2fce
+        "413":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                body_too_large:
+                  value:
+                    title: The request is too large
+                    status: 413
+                    detail: the body is over 2097152 bytes
+                    code: body_too_large
+                    traceId: "7a1aa1f88e0fe0a6"
+                    limit: 2097152
+        "415":
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                json_required:
+                  value:
+                    title: Send JSON
+                    status: 415
+                    detail: send the body as application/json
+                    code: json_required
+                    traceId: "4a90ef32ab51e564"
+        default:
+          description: The request was refused
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                internal:
+                  value:
+                    title: Something went wrong
+                    status: 500
+                    detail: an unexpected error; the trace ID names it
+                    code: internal
+                    traceId: b5491065eaf40b1c
 components:
   x-corthex:
     errors:
@@ -10442,6 +10985,179 @@ components:
         checkpoint:
           type: boolean
           description: Steps 1-b, 7 and 9 are stage-01 checkpoints (REQ-043).
+    PicturePinId:
+      type: string
+      maxLength: 15
+      pattern: "^pi_[0-9a-hjkmnp-tv-z]{12}$"
+    PictureCoordinate:
+      type: number
+      minimum: -1000000
+      maximum: 1000000
+    PicturePin:
+      type: object
+      additionalProperties: false
+      required: [id, drawing, x, y, screen, note, author, state, created_at, fixed_at, closed_at, fix_note, pull_request]
+      properties:
+        id:
+          $ref: "#/components/schemas/PicturePinId"
+        drawing:
+          $ref: "#/components/schemas/DrawingId"
+        x:
+          $ref: "#/components/schemas/PictureCoordinate"
+        y:
+          $ref: "#/components/schemas/PictureCoordinate"
+        screen:
+          type: [string, "null"]
+          maxLength: 200
+        note:
+          type: string
+          maxLength: 2000
+        author:
+          type: string
+          enum: [owner, claude]
+        state:
+          type: string
+          enum: [open, fixed, closed]
+        created_at:
+          $ref: "#/components/schemas/Time"
+        fixed_at:
+          type: [string, "null"]
+        closed_at:
+          type: [string, "null"]
+        fix_note:
+          type: [string, "null"]
+          maxLength: 2000
+        pull_request:
+          type: [string, "null"]
+    AgentPicturePin:
+      type: object
+      additionalProperties: false
+      required: [id, drawing, x, y, screen, note, author, state, created_at, fixed_at, closed_at, fix_note, pull_request, part, stage, diagram]
+      properties:
+        id:
+          $ref: "#/components/schemas/PicturePinId"
+        drawing:
+          $ref: "#/components/schemas/DrawingId"
+        x:
+          $ref: "#/components/schemas/PictureCoordinate"
+        y:
+          $ref: "#/components/schemas/PictureCoordinate"
+        screen:
+          type: [string, "null"]
+          maxLength: 200
+        note:
+          type: string
+          maxLength: 2000
+        author:
+          type: string
+          enum: [owner, claude]
+        state:
+          type: string
+          enum: [open, fixed, closed]
+        created_at:
+          $ref: "#/components/schemas/Time"
+        fixed_at:
+          type: [string, "null"]
+        closed_at:
+          type: [string, "null"]
+        fix_note:
+          type: [string, "null"]
+          maxLength: 2000
+        pull_request:
+          type: [string, "null"]
+        part:
+          $ref: "#/components/schemas/Part"
+        stage:
+          $ref: "#/components/schemas/Stage"
+        diagram:
+          $ref: "#/components/schemas/DiagramId"
+    PausedPictureConfirmation:
+      type: object
+      additionalProperties: false
+      required: [id, part, stage, diagram, ended_at, action]
+      properties:
+        id:
+          $ref: "#/components/schemas/ConfirmationId"
+        part:
+          $ref: "#/components/schemas/Part"
+        stage:
+          $ref: "#/components/schemas/Stage"
+        diagram:
+          $ref: "#/components/schemas/DiagramId"
+        ended_at:
+          $ref: "#/components/schemas/Time"
+        action:
+          type: string
+          const: stop_next_stage_and_return
+    PicturePins:
+      type: object
+      additionalProperties: false
+      required: [pins]
+      properties:
+        pins:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/PicturePin"
+    PinResult:
+      type: object
+      additionalProperties: false
+      required: [pin, changed]
+      properties:
+        pin:
+          $ref: "#/components/schemas/PicturePin"
+        changed:
+          type: boolean
+    AddPinRequest:
+      type: object
+      additionalProperties: false
+      required: [action, drawing, x, y, note]
+      properties:
+        action:
+          const: add
+        drawing:
+          $ref: "#/components/schemas/DrawingId"
+        x:
+          $ref: "#/components/schemas/PictureCoordinate"
+        y:
+          $ref: "#/components/schemas/PictureCoordinate"
+        screen:
+          type: [string, "null"]
+          maxLength: 200
+        note:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    OwnerPinRequest:
+      anyOf:
+        - $ref: "#/components/schemas/AddPinRequest"
+        - type: object
+          additionalProperties: false
+          required: [action, pin]
+          properties:
+            action:
+              const: close
+            pin:
+              $ref: "#/components/schemas/PicturePinId"
+    AgentPinRequest:
+      anyOf:
+        - $ref: "#/components/schemas/AddPinRequest"
+        - type: object
+          additionalProperties: false
+          required: [action, pin, note]
+          properties:
+            action:
+              const: fix
+            pin:
+              $ref: "#/components/schemas/PicturePinId"
+            note:
+              type: string
+              minLength: 1
+              maxLength: 2000
+            pull_request:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
     AgentTodo:
       type: object
       required: [project, default_commit, session, read_at, comments, discrepancies, reflections, checkpoints, steps, waiting_for_user, taken]
@@ -10535,6 +11251,23 @@ components:
               items:
                 $ref: "#/components/schemas/TodoStep"
               maxItems: 11
+        pins_total:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: Total open pins including entries beyond the response cap.
+        pins:
+          type: array
+          maxItems: 5000
+          description: Open pins waiting for an agent’s fix.
+          items:
+            $ref: "#/components/schemas/AgentPicturePin"
+        paused_confirmations:
+          type: array
+          maxItems: 5000
+          description: Stop downstream work and return to this picture until the owner confirms it again.
+          items:
+            $ref: "#/components/schemas/PausedPictureConfirmation"
         waiting_for_user:
           type: integer
           minimum: 0
@@ -11389,6 +12122,10 @@ components:
         state:
           type: string
           enum: [not_sent, open, passed, changed_since_pass]
+        review:
+          type: string
+          enum: [owner_turn, paused]
+          description: A DDD board or mockup is waiting for the owner, or its confirmation was cancelled.
         passed_at:
           anyOf:
             - $ref: "#/components/schemas/Time"

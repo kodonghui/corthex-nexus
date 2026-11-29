@@ -446,3 +446,7 @@ API-255 returns the evidence submitter as `evidence_reported_by`; a thread conta
 ## Item 240 — contract change in progress
 
 API-263 returns the oldest owner entries first and a separately selected `morning` list of up to five cards, prioritizing questions and proposals on diagrams awaiting confirmation. It adds the latest question text and proposal summary when present. The 5,000-entry cap on the full list does not limit the selection of morning cards. Approval: the checkpoint delegate on the maintainer's delegation, 2026-11-28. The client-side ten-second undo uses the existing write operations; API-270 and API-271 remain unchanged.
+
+## Picture review
+
+The owner reads, adds and closes pins under a project diagram. Agent credentials add a pin on Claude’s behalf or report a fix under the corresponding space diagram. Agent to-do responses expose open pins and cancelled confirmations. Before advancing from a review stage, the agent reads the to-do and follows any stop-and-return signal for that picture. The optional mockup bridge reports location within the opaque sandbox.

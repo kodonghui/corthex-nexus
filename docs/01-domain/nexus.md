@@ -387,3 +387,7 @@ Feature change, item 242, 2026-11-27: the maintainer said ‘둘 다 바꿔’ f
 The maintainer passed the stage-01 checkpoint on 2026-11-27: the earlier phone answer above remains historical; the later decision allows confirmation and accepting or rejecting AI proposals on a phone after one more question, while direct editing remains on a PC. The answer is in the project records.
 
 Item 242, 2026-11-28: CTX-038 accepts an owner answer outside NEXUS as evidence for a recorded decision. The agent supplies its source kind, location, exact original text and time. A missing answer or evidence leaves the conversation open; the owner can reopen it. The maintainer approved this change in item 242.
+
+### Picture review
+
+A pin attaches a note and a location to the drawing shown. The maintainer or Claude can leave a pin, an agent reports the fix, and the maintainer closes the pin after checking it. A change may redraw the picture while preserving the original pin and the fix evidence. Only DDD boards and mockups require picture confirmation. Cancelling one puts that picture back in review and tells the agent to stop the next stage and return to the picture.

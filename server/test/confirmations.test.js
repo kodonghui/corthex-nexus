@@ -59,7 +59,7 @@ describe('confirmations', () => {
   // A project with an ERD of two tables, drawn once: { space, erd }.
   function erdProject(name = `erd-${randomBytes(3).toString('hex')}`) {
     const space = s.project(name);
-    const erd = s.diagram(space);
+    const erd = s.diagram(space, { kind: 'ddd_board' });
     s.elements(erd.drawing, [table('TBL-146', 'agent_credentials'), table('TBL-147', 'project_spaces')]);
     // The owner's to-do lists a drawn diagram until it is confirmed, as the push leaves it (TASK-435).
     confirmationsChanged(db, { project: space.id, diagram: erd.id, time: SEEDED });
@@ -212,7 +212,7 @@ describe('confirmations', () => {
 
     // A project that names no repository: null, a pull request linked or not.
     const bare = s.project(undefined, { repository: null });
-    const bareErd = s.diagram(bare);
+    const bareErd = s.diagram(bare, { kind: 'ddd_board' });
     s.elements(bareErd.drawing, [table('TBL-146', 'agent_credentials')]);
     const bareMade = await confirm(bare.name, bareErd.id, bareErd.drawing);
     s.linkRecord(keyOf(bareMade.json.confirmation.id), s.pullRequest(bare, { number: 33, purpose: 'record' }));
@@ -229,7 +229,7 @@ describe('confirmations', () => {
     })).status;
     // Two diagrams of one project, confirmed, and one pull request reported for both records.
     const { space, erd } = erdProject();
-    const other = s.diagram(space, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2' });
+    const other = s.diagram(space, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2', kind: 'ddd_board' });
     s.elements(other.drawing, [table('TBL-146', 'agent_credentials')]);
     const one = (await confirm(space.name, erd.id, erd.drawing)).json.confirmation.id;
     const two = (await confirm(space.name, other.id, other.drawing)).json.confirmation.id;
@@ -262,7 +262,7 @@ describe('confirmations', () => {
       assert.deepEqual([answer.status, answer.json.code, answer.json.detail], [409, 'not_drawn', 'the diagram has no current drawing'], String(drawing));
     }
     // A diagram that never drew.
-    const never = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
+    const never = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'ddd_board', name: 'Board', status: 'failed' });
     const none = await confirm(space.name, never.id, never.drawing);
     assert.deepEqual([none.status, none.json.code], [409, 'not_drawn']);
     // A drawing of no drawing of the diagram.
@@ -278,7 +278,7 @@ describe('confirmations', () => {
     assert.deepEqual([made.status, made.json.confirmation.drawing, made.json.confirmation.version], [201, idOf('dw', third), space.commit]);
   });
 
-  test('every diagram and item table takes a confirmation but a removed one, an empty table and the mockup page included', async () => {
+  test('only a DDD board and a mockup take a confirmation, and a removed board cannot be confirmed', async () => {
     const { space, erd } = erdProject();
     const foreign = erdProject();
     // A removed diagram takes no confirmation, even while it opens for its open threads (SPEC-027).
@@ -299,7 +299,7 @@ describe('confirmations', () => {
     // An item table with no item: the confirmation names its drawing, which the diagram read shows empty (SPEC-005).
     const items = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Requirements' });
     const empty = await confirm(space.name, items.id, items.drawing);
-    assert.deepEqual([empty.status, empty.json.confirmation.drawing], [201, idOf('dw', items.drawing)]);
+    assert.deepEqual([empty.status, empty.json.code], [400, 'invalid_request']);
     assert.deepEqual((await read(space.name, items.id)).elements, []);
     // The mockup page, and an item table of stage 09 drawn while the stage has none.
     const mockup = s.diagram(space, { stage: '09-mockup', sourceKey: 'design/mockup/page.html', kind: 'mockup', name: 'Mockup' });
@@ -307,7 +307,7 @@ describe('confirmations', () => {
     assert.equal((await confirm(space.name, mockup.id, mockup.drawing)).status, 201);
     const other = s.project();
     const nine = s.diagram(other, { stage: '09-mockup', sourceKey: '/items/09-mockup', kind: 'item_table', name: 'Mockup' });
-    assert.equal((await confirm(other.name, nine.id, nine.drawing)).status, 201);
+    assert.equal((await confirm(other.name, nine.id, nine.drawing)).status, 400);
   });
 
   test('refuses a body that is not a Confirm, naming the field and never its value', async () => {
@@ -476,7 +476,7 @@ describe('confirmations', () => {
     const store = testStore(t);
     const failing = seed(store);
     const space = failing.project('broken');
-    const erd = failing.diagram(space);
+    const erd = failing.diagram(space, { kind: 'ddd_board' });
     const live = failing.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Requirements' });
     const confirmation = failing.confirm(space, live);
     confirmationsChanged(store, { project: space.id, diagram: erd.id, time: NOW });
