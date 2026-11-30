@@ -523,6 +523,30 @@ test('NEXUS interactions in Chromium', async (t) => {
     await delay(1000);
     const devices = server.views().filter(item => item.path.startsWith(domain)).map(item => item.device);
     assert.ok(devices.some(id => id !== previousDevice), 'duplicated tabs report separately');
+    server.openWorkshop();
+    await open(domain + '?d=' + server.diagram, '.stk');
+    await page.click('.stk');
+    await delay(300);
+    const device = server.views().find(item => item.path.includes('?d=') && item.visible).device;
+    await page.click('nav.steps a[href="' + domain + '"]');
+    await delay(700);
+    const workshopView = server.views().find(item => item.device === device);
+    assert.equal(workshopView.path, domain);
+    assert.equal(workshopView.diagram, null);
+    assert.equal(workshopView.selection, null);
+    server.closeWorkshop();
+    await open(domain, '.stk');
+    await page.click('.stk');
+    await delay(300);
+    const sameAddressDevice = server.views().find(item => item.path === domain && item.visible).device;
+    server.openWorkshop();
+    await read("document.dispatchEvent(new Event('visibilitychange'))");
+    await delay(800);
+    const changed = server.views().find(item => item.device === sameAddressDevice);
+    assert.equal(changed.diagram, null);
+    assert.equal(changed.selection, null);
+
+
 
   });
 });

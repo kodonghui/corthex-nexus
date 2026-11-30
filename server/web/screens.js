@@ -38,6 +38,7 @@ import { changesBody, changesSkeleton, changesTags } from './changes-page.js';
 import { CONFIRM_WORDS } from './confirm.js';
 import { changesHref, diagramApi, HOME_HREF, isDiagramId, isThreadId, pictureHref, projectApi, projectHref, PROJECTS_HREF, stageHref, TODO_HREF } from './address.js';
 import { h } from './dom.js';
+import { reportPicture, reportSelection } from './current-view.js';
 import { emptyStageGuidance } from './guidance.js';
 import { projectBody, projectDescription, projectSkeleton } from './project.js';
 import { projectsBody, projectsSkeleton } from './projects.js';
@@ -203,9 +204,13 @@ export const SCREENS = Object.freeze({
     // stage; otherwise the workbench's pictures (workbench.js). On stage 01 with no workshop open, 워크숍 열기 comes first.
     render: (ctx) => {
       if (ctx.address.view === 'picture') return [sharedPicture(ctx)];
-      if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).body : workshopMissing(ctx);
+      if (workshopShown(ctx)) {
+        reportPicture(null); reportSelection(null);
+        return workshopMode(ctx) ? workshopView(ctx).body : workshopMissing(ctx);
+      }
       const open = openPart(ctx);
       if (ctx.data.diagram === undefined || ctx.data.diagram === null) {
+        reportPicture(null); reportSelection(null);
         return [open, h('div', { class: 'empty' }, h('h2', {}, '아직 보낸 것이 없어요.'), h('p', {}, emptyStageGuidance(ctx.address.stage)))];
       }
       return [open, ...workbenchOf(ctx, stageRow(ctx.data.project, ctx.address)).body];
@@ -244,7 +249,11 @@ export const SCREENS = Object.freeze({
     check: stageGone,
     gone: (code, address) => (code === 'diagram_not_found' ? { sub: DIAGRAM_GONE_SUB, link: { text: '프로젝트로', href: projectHref(address.project) } } : null),
     panelSkeleton: changesSkeleton,
-    render: (ctx) => ctx.data.diagram ? [sharedPicture(ctx, true)] : [],
+    render: (ctx) => {
+      if (ctx.data.diagram) return [sharedPicture(ctx, true)];
+      reportPicture(null); reportSelection(null);
+      return [];
+    },
     panel: changesBody,
     viewerDetails: (ctx, meta, panel) => stageViewers.get(ctx.shell).viewer.comparison(meta, panel),
   },

@@ -28,8 +28,8 @@ function place() {
 function addressChanged() {
   const next = place();
   const samePlace = ['path', 'panel', 'part', 'view', 'preview'].every(key => next[key] === currentPlace[key]);
-  const sameDiagram = next.diagram === currentPlace.diagram || (picture &&
-    [next.diagram, currentPlace.diagram].every(id => id === null || id === picture.diagram));
+  const sameDiagram = next.diagram === currentPlace.diagram ||
+    (picture && currentPlace.diagram === null && next.diagram === picture.diagram);
   if (!samePlace || !sameDiagram) { selection = null; picture = null; }
   currentPlace = next;
   report();
@@ -39,7 +39,9 @@ function report() {
   timer = setTimeout(send, 100);
 }
 export function reportSelection(value) {
-  selection = typeof value === 'string' ? value.slice(0, 200) : null;
+  const next = typeof value === 'string' ? value.slice(0, 200) : null;
+  if (selection === next) return;
+  selection = next;
   if (started) report();
 }
 export function reportPicture(diagram) {

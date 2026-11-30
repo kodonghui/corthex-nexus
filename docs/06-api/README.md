@@ -18,10 +18,10 @@ The process allows 120 requests per minute per valid connector credential and 12
 
 | Connector tool | Arguments and result |
 | --- | --- |
-| `get_current_view` | Optional `after`; recent tab views with their age, visibility, screen, project, stage, drawing and selection. Follow `next_after` to continue in stable tab-ID order. |
+| `get_current_view` | Optional `after`; recent tab views with their age, visibility, screen, project, stage, drawing and selection. Follow `next_after` to continue in stable tab-ID order. `most_recent_visible` is the most recently reported visible tab, not proof of user focus; a displayed diagram can differ from a stale address. |
 | `list_projects` | Optional `offset`; project summaries and `next_offset`. |
 | `get_project` | `project`, optional stage `offset` and `diagram_offset`; one stage and its diagrams. Follow both returned continuation offsets; a new stage starts its diagram offset at zero. |
-| `get_picture` | `project`, `diagram`, optional `offset` and `element_offset`; drawing and paged elements including relationships; use `pin_drawing` for a new pin, which identifies the last successfully drawn version. For an oversized element, concatenate `element_fragment` strings using `next_element_offset` until it is null, then parse the joined JSON and follow `next_offset`. |
+| `get_picture` | `project`, `diagram`, optional `offset` and `element_offset`; drawing and paged elements including relationships; use `pin_drawing` for a new pin, which identifies the last successfully drawn version; null means pins are unavailable. Pins are supported on DDD boards and mockups. For an oversized element, concatenate `element_fragment` strings using `next_element_offset` until it is null, then parse the joined JSON and follow `next_offset`. |
 | `get_document` | `project` and either `stage` to list paths or `path` to read text; optional `offset` continues the list or text; text offsets count UTF-16 code units and never split a character. |
 | `list_pins` | `project`, `diagram`, optional `offset`; paged pins. |
 | `add_pin` | `project`, `diagram`, `drawing`, `x`, `y`, `note`, optional `screen`, and `idempotency_key`. Use `nw_` and 12 characters from `0123456789abcdefghjkmnpqrstvwxyz`; retry the same write with the same key. A stale drawing is refused. |

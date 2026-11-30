@@ -176,6 +176,7 @@ function build(ctx, row) {
   state.discussion = isThreadId(ctx.address.thread);
   state.phone = ctx.shell.isPhone();
   if (state.selected !== null && !(diagram.elements ?? []).some((element) => element.key === state.selected)) { state.selected = null; reportSelection(null); }
+  reportSelection(state.selected);
   state.model = overlayModel(diagram);
   state.names = new Map((diagram.elements ?? []).map((element) => [element.key, shownName(element)]));
   // A failed move's retry must survive a workbench rebuild and unrelated thread messages.

@@ -18,10 +18,10 @@
 
 | 커넥터 도구 | 입력과 결과 |
 | --- | --- |
-| `get_current_view` | 선택 입력 `after`로 최근 탭의 화면과 경과 시간, 표시 여부, 프로젝트, 단계, 그리기와 선택 요소를 나누어 받고, 탭 식별자 순서의 `next_after`로 이어 읽어요. |
+| `get_current_view` | 선택 입력 `after`로 최근 탭의 화면과 경과 시간, 표시 여부, 프로젝트, 단계, 그리기와 선택 요소를 나누어 받고, 탭 식별자 순서의 `next_after`로 이어 읽어요. `most_recent_visible`은 가장 최근에 보고된 보이는 탭이며 사용자의 실제 초점을 보장하지 않아요. 오래된 주소와 실제 표시된 그림이 다를 수 있어요. |
 | `list_projects` | 선택 입력 `offset`으로 프로젝트 요약과 다음 `next_offset`을 받아요. |
 | `get_project` | `project`, 선택 입력 단계 `offset`과 `diagram_offset`으로 단계 하나와 그 그림을 읽어요. 반환된 두 이어 읽기 값을 함께 따르며 새 단계의 그림 위치는 0부터 시작해요. |
-| `get_picture` | `project`, `diagram`, 선택 입력 `offset`과 `element_offset`으로 그리기와 요소·관계를 나누어 읽어요. 새 핀에는 마지막으로 성공한 그리기인 `pin_drawing`을 넣어요. 요소 하나가 너무 크면 `next_element_offset`이 null이 될 때까지 `element_fragment`를 이어 붙여 JSON으로 읽고 `next_offset`을 따라가요. |
+| `get_picture` | `project`, `diagram`, 선택 입력 `offset`과 `element_offset`으로 그리기와 요소·관계를 나누어 읽어요. 새 핀에는 마지막으로 성공한 그리기인 `pin_drawing`을 넣어요. 값이 null이면 핀을 남길 수 없어요. 핀은 DDD 보드와 목업에서 지원해요. 요소 하나가 너무 크면 `next_element_offset`이 null이 될 때까지 `element_fragment`를 이어 붙여 JSON으로 읽고 `next_offset`을 따라가요. |
 | `get_document` | `project`와 문서 목록을 받을 `stage` 또는 본문을 읽을 `path`를 넣어요. 선택 입력 `offset`으로 목록이나 본문을 이어 읽어요. 본문 위치는 UTF-16 코드 단위로 세며 문자를 중간에서 자르지 않아요. |
 | `list_pins` | `project`, `diagram`, 선택 입력 `offset`으로 핀을 나누어 읽어요. |
 | `add_pin` | `project`, `diagram`, `drawing`, `x`, `y`, `note`, 선택 입력 `screen`, `idempotency_key`를 넣어요. 키는 `nw_`와 `0123456789abcdefghjkmnpqrstvwxyz` 중 12자로 만들고 같은 쓰기를 재시도할 때 재사용해요. 오래된 그리기는 거절해요. |

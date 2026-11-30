@@ -138,6 +138,12 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   assert.equal((await request('POST', '/mcp', { ...headers, host: 'wrong.example.test' }, rpc)).status, 403);
   assert.equal((await request('POST', '/mcp', { ...headers, origin: 'https://example.test' }, rpc)).status, 403);
   assert.equal((await request('POST', '/mcp', { ...headers, authorization: 'Bearer invalid' }, rpc)).status, 401);
+  const unsupported = data.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table' });
+  const unsupportedReply = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'get_picture', arguments: { project: 'demo', diagram: idOf('dg', unsupported.id) } } });
+  const unsupportedPicture = JSON.parse(unsupportedReply.json.result.content[0].text);
+  assert.equal(unsupportedPicture.pin_drawing, null);
+  const unsupportedPin = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 11, method: 'tools/call', params: { name: 'add_pin', arguments: { project: 'demo', diagram: idOf('dg', unsupported.id), drawing: idOf('dw', unsupported.drawing), x: 1, y: 1, note: 'pin', idempotency_key: newId('nw') } } });
+  assert.equal(JSON.parse(unsupportedPin.json.result.content[0].text).code, 'diagram_not_found');
   const projectPage = async (offset, diagram_offset) => {
     const response = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'get_project', arguments: { project: 'demo', offset, diagram_offset } } });
     assert.equal(response.status, 200);
@@ -149,6 +155,11 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   const stageLast = await projectPage(stageFirst.next_offset, stageFirst.next_diagram_offset);
   assert.equal(stageLast.stages[0].diagrams.length, 1);
   assert.deepEqual([stageLast.next_offset, stageLast.next_diagram_offset], [1, 0]);
+  const removed = data.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/removed', kind: 'ddd_board', removed: true });
+  data.thread(removed, { target: 'diagram' });
+  const removedReply = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 12, method: 'tools/call', params: { name: 'get_picture', arguments: { project: 'demo', diagram: idOf('dg', removed.id) } } });
+  assert.equal(JSON.parse(removedReply.json.result.content[0].text).pin_drawing, null);
+
   let elementOffset = 0;
   let elementJson = '';
   let pictureOffset = 0;
@@ -235,6 +246,7 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
     assert.notEqual(page.json.result.isError, true);
     assert.ok(page.text.length < 150_000);
     const data = JSON.parse(page.json.result.content[0].text);
+    assert.equal(data.most_recent_visible.device, first.device);
     data.views.forEach(view => devices.add(view.device));
     cursor = data.next_after;
     if (devices.size === 20) assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);

@@ -113,6 +113,12 @@ export async function startFixture({ folder, port = 0 } = {}) {
     thread: idOf('nc', 1),
     diagram: idOf('dg', 1),
     views: () => currentViews(db, Date.now),
+    openWorkshop: () => {
+      const project = db.prepare("SELECT id FROM project_spaces WHERE name = 'interaction-demo'").get();
+      const workshop = Number(db.prepare("INSERT INTO workshops (project_id, state, opened_at) VALUES (?, 'open', ?)").run(project.id, new Date().toISOString()).lastInsertRowid);
+      for (const step of ['0', '1', '1-b', '2', '3', '4', '5', '6', '7', '8', '9']) db.prepare('INSERT INTO workshop_steps (project_id, workshop_id, step) VALUES (?, ?, ?)').run(project.id, workshop, step);
+    },
+    closeWorkshop: () => db.prepare("UPDATE workshops SET state = 'closed', closed_at = ? WHERE state = 'open'").run(new Date().toISOString()),
     removeElement: (key) => db.prepare("DELETE FROM elements WHERE drawing_id = (SELECT max(id) FROM drawings WHERE diagram_id = 1 AND status = 'drawn') AND element_key = ?").run(key),
     close: async () => {
       const closed = new Promise((resolve) => server.close(resolve));

@@ -19,7 +19,7 @@ export function connectorCredentials(data, missed, shell) {
   const field = secret ? h('input', { id: 'connector-secret', class: 'field mono', value: secret, readonly: true, autocomplete: 'off' }) : null;
   return h('section', { class: 'group', 'aria-labelledby': 'connector-heading' },
     h('div', { class: 'gh' }, h('h2', { id: 'connector-heading' }, 'Claude 연결')),
-    h('p', { class: 'sec' }, 'Claude가 프로젝트와 그림을 읽고 핀을 남길 수 있어요. 그림을 확정하거나 확정을 취소할 수는 없어요.'),
+    h('p', { class: 'sec' }, 'Claude가 프로젝트와 그림을 읽을 수 있어요. 핀은 1단계 ‘도메인’ 그림과 9단계 ‘목업’ 화면 시안에 남길 수 있어요. 그림을 확정하거나 확정을 취소할 수는 없어요.'),
     page.issued ? h('div', { class: 'panel' },
       h('b', {}, '비밀값은 지금만 보여요'),
       secret ? [h('p', {}, 'Claude 연결 창에서 먼저 인증을 로그인 없음으로 고르세요. 다음으로 요청 헤더를 추가해 이름에는 Authorization을, 값에는 Bearer 다음에 한 칸 띄우고 비밀값을 넣으세요. Claude는 이 비밀값으로 연결해요. 이 페이지를 떠나면 비밀값을 다시 볼 수 없어요.'),
