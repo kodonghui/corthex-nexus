@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { startFixture } from '../browser/fixture.js';
 import { ROUTES } from '../src/routes.js';
+import { readDiagram } from '../src/diagram.js';
 import { isWrite } from '../src/writes.js';
 import { idOf } from '../src/ids.js';
 import { localGate, newId, startServer, testStore } from './support.js';
@@ -19,6 +20,11 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   });
   assert.equal(issue.status, 201);
   const { credential, secret } = await issue.json();
+  const duplicateName = await fetch(`${server.url}/api/connector-credentials`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': key() }, body: JSON.stringify({ name: ' test connector ' }),
+  });
+  assert.equal(duplicateName.status, 409);
+
   assert.match(credential.id, /^cc_/);
   assert.equal(Object.hasOwn(credential, 'last_used_at'), false);
   assert.equal(isWrite(ROUTES.find(route => route.action === 'recordCurrentView')), false);
@@ -69,6 +75,10 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   assert.equal(wrongType.status, 415);
   const tooLarge = await fetch(`${server.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: ' '.repeat(2_097_153) });
   assert.equal(tooLarge.status, 413);
+  const wrongCredentialFamily = await fetch(`${server.url}/api/credentials/${credential.id}/revoke`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
+  });
+  assert.equal(wrongCredentialFamily.status, 404);
   const get = await fetch(`${server.url}/mcp`, { headers: { authorization: `Bearer ${secret}`, accept: 'text/event-stream' } });
   assert.equal(get.status, 405);
   assert.equal(get.headers.get('allow'), 'POST');
@@ -87,11 +97,16 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   const space = data.project('demo');
   const diagram = data.diagram(space, { stage: '01-domain', kind: 'ddd_board' });
   for (let i = 0; i < 20; i += 1) data.diagram(space, { stage: '01-domain', sourceKey: `/pictures/domain-${i}`, kind: 'ddd_board' });
-  data.elements(diagram.drawing, [{ key: 'oversize', kind: 'event', name: '"'.repeat(80_000) }, { key: 'after', kind: 'event', name: 'after oversized element' }]);
+  data.elements(diagram.drawing, [{ key: 'oversize', kind: 'event', name: 'SENTINEL' }, { key: 'after', kind: 'event', name: 'after oversized element' }]);
+  const element = readDiagram(db, 'demo', idOf('dg', diagram.id)).elements.find(row => row.key === 'oversize');
+  const prefix = JSON.stringify(element).indexOf('SENTINEL');
+  const longName = 'a'.repeat((9_999 - prefix % 10_000 + 10_000) % 10_000) + '😀' + 'a'.repeat(19_998) + '😀' + '"'.repeat(80_000);
+  db.prepare('UPDATE elements SET name = ? WHERE drawing_id = ? AND element_key = ?').run(longName, diagram.drawing, 'oversize');
   const insertPin = db.prepare('INSERT INTO picture_pins (diagram_id, drawing_id, x, y, note, author, created_at) VALUES (?, ?, 0, 0, ?, ?, ?)');
   for (let i = 0; i < 30; i += 1) insertPin.run(diagram.id, diagram.drawing, '"'.repeat(2000), 'claude', new Date().toISOString());
   const source = '한글\n'.repeat(12_000);
   data.document(space, '/source/example.md', '02-prd', source);
+  data.document(space, 'docs/03-user-flow/example.md', '03-user-flow', 'A real source document');
   const recorder = recordTables(db);
   const local = localGate();
   let time = Date.now();
@@ -140,13 +155,19 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
     assert.ok(reply.text.length < 150_000);
     assert.notEqual(reply.json.result.isError, true);
     const part = JSON.parse(reply.json.result.content[0].text);
+    if (part.element_fragment !== undefined) assert.ok(part.element_fragment.isWellFormed());
     elementJson += part.element_fragment ?? '';
     elementOffset = part.next_element_offset ?? null;
     foundAfter ||= part.elements.some(element => element.key === 'after');
     pictureOffset = part.next_offset;
   } while (pictureOffset !== null);
-  assert.equal(JSON.parse(elementJson).name.length, 80_000);
+  assert.ok(JSON.parse(elementJson).name === longName);
   assert.equal(foundAfter, true);
+  const listed = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'demo', stage: '03-user-flow' } } });
+  const listedPath = JSON.parse(listed.json.result.content[0].text).paths[0];
+  assert.equal(listedPath, 'docs/03-user-flow/example.md');
+  const sourceReply = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'demo', path: listedPath } } });
+  assert.equal(JSON.parse(sourceReply.json.result.content[0].text).text, 'A real source document');
   let offset = 0;
   let joined = '';
   do {

@@ -1,8 +1,4 @@
-let device;
-try {
-  device = sessionStorage.getItem('nexus-view-device');
-  if (!device) { device = crypto.randomUUID(); sessionStorage.setItem('nexus-view-device', device); }
-} catch { device = crypto.randomUUID(); }
+const device = crypto.randomUUID();
 let selection = null;
 let picture = null;
 let timer;
@@ -16,15 +12,16 @@ function path() {
   }
   return location.pathname + (safe.size ? `?${safe}` : '');
 }
+function send(visible = !document.hidden) {
+  fetch('/api/current-view', {
+    method: 'POST', credentials: 'same-origin', keepalive: true,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ device, path: path(), selection, picture, visible }),
+  }).catch(() => {});
+}
 function report() {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    fetch('/api/current-view', {
-      method: 'POST', credentials: 'same-origin', keepalive: true,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ device, path: path(), selection, picture, visible: !document.hidden }),
-    }).catch(() => {});
-  }, 100);
+  timer = setTimeout(send, 100);
 }
 export function reportSelection(value) {
   selection = typeof value === 'string' ? value.slice(0, 200) : null;
@@ -44,6 +41,7 @@ export function startCurrentView() {
     history[method] = function (...args) { const result = original.apply(this, args); selection = null; picture = null; report(); return result; };
   }
   addEventListener('popstate', () => { selection = null; picture = null; report(); });
+  addEventListener('pagehide', () => { clearTimeout(timer); send(false); });
   document.addEventListener('visibilitychange', report);
   setInterval(report, 30_000);
   report();

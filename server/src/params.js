@@ -27,7 +27,8 @@ export const FORMS = Object.freeze({
   confirmation_not_found: matching(ID('nk')),
   entry_not_found: matching(/^n[cdek]_[0-9a-hjkmnp-tv-z]{12}$/),
   diagram_not_found: matching(ID('dg')),
-  credential_not_found: matching(/^(?:ac|cc)_[0-9a-hjkmnp-tv-z]{12}$/),
+  credential_not_found: matching(ID('ac')),
+  connector_credential_not_found: matching(ID('cc')),
   tool_link_not_found: matching(ID('tl')),
   note_not_found: matching(ID('sn')),
   note_link_not_found: matching(ID('sl')),
@@ -38,7 +39,7 @@ export const FORMS = Object.freeze({
 // one is. checks are [name, code] pairs, which the router builds from the route's path and params.
 export function malformedParameter(checks, params) {
   for (const [name, code] of checks) {
-    if (!FORMS[code](params[name])) return code;
+    if (!FORMS[code](params[name])) return code === 'connector_credential_not_found' ? 'credential_not_found' : code;
   }
   return null;
 }

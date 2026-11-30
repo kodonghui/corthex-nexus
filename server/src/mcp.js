@@ -1,4 +1,4 @@
-import { checkConnector } from './connector-credentials.js';
+import { checkConnector, connectorIsActive } from './connector-credentials.js';
 import { currentViews } from './current-view.js';
 import { readDiagram } from './diagram.js';
 import { requestKeyOf } from './keys.js';
@@ -53,9 +53,11 @@ function pageRows(rows, offset, limit, make, elementOffset = null) {
     if (offset >= rows.length) throw new Error('element not found');
     const serialized = JSON.stringify(rows[offset]);
     if (position >= serialized.length) throw new Error('invalid element offset');
-    const next = position + 10_000 < serialized.length ? position + 10_000 : null;
+    let end = Math.min(position + 30_000, serialized.length);
+    if (end < serialized.length && serialized.charCodeAt(end - 1) >= 0xD800 && serialized.charCodeAt(end - 1) <= 0xDBFF && serialized.charCodeAt(end) >= 0xDC00 && serialized.charCodeAt(end) <= 0xDFFF) end -= 1;
+    const next = end < serialized.length ? end : null;
     return { ...make([], next === null ? (offset + 1 < rows.length ? offset + 1 : null) : offset),
-      element_fragment: serialized.slice(position, position + 10_000), next_element_offset: next };
+      element_fragment: serialized.slice(position, end), next_element_offset: next };
   }
   if (elementOffset !== null && elementOffset > 0) return fragment(elementOffset);
   let low = 0;
@@ -118,7 +120,7 @@ export function createMcp({ store, settings, now, write, log }) {
         return { paths: found.slice(0, 20).map(row => row.path), next_offset: found.length > 20 ? offset + 20 : null };
       }
       if (args.stage !== undefined) throw new Error('choose a stage or a path');
-      if (typeof args.path !== 'string' || !args.path.startsWith('/') || args.path.length > 1000) throw new Error('invalid document path');
+      if (typeof args.path !== 'string' || args.path.length === 0 || args.path.length > 1000) throw new Error('invalid document path');
       const row = store.prepare(`SELECT b.body FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE p.name = ? AND f.path = ?`).get(project, args.path);
       if (!row) throw new Error('document not found');
       const chars = [];
@@ -140,7 +142,7 @@ export function createMcp({ store, settings, now, write, log }) {
     const body = { action: 'add', drawing: args.drawing, x: args.x, y: args.y, screen: args.screen ?? null, note: args.note };
     const result = await write(route, { store, params, body, caller: `connector:${credential.id}`, now }, {
       pathname: `/mcp/add_pin/${project}/${diagram}`, key, bytes: Buffer.from(JSON.stringify(body)),
-      recheck: () => { if (!checkConnector(store, credential.authorization)) throw new Error('credential revoked'); },
+      recheck: () => { if (!connectorIsActive(store, credential.id)) throw new Error('credential revoked'); },
     });
     return JSON.parse(result.text);
   }
@@ -162,7 +164,6 @@ export function createMcp({ store, settings, now, write, log }) {
       const credential = checkConnector(store, request.headers.authorization);
       if (limited(credential ? `credential:${credential.id}` : 'invalid')) { code = 'rate_limited'; refuse(429, { error: code }); return; }
       if (!credential) { code = 'unauthorized'; refuse(401, { error: code }); return; }
-      credential.authorization = request.headers.authorization;
       const version = request.headers['mcp-protocol-version'];
       if (version !== undefined && !PROTOCOLS.includes(version)) { code = 'unsupported_version'; refuse(400, { error: code }); return; }
       if (request.method !== 'POST') { code = 'method_not_allowed'; refuse(405, { error: code }); return; }

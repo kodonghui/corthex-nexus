@@ -10921,16 +10921,16 @@ components:
       name: credential
       in: path
       required: true
-      description: An agent credential; connector IDs and other unknown IDs get 404.
+      description: An agent credential. A value in another form gets the 404 of what it names.
       schema:
-        $ref: "#/components/schemas/CredentialPathId"
+        $ref: "#/components/schemas/CredentialId"
     connectorCredential:
       name: credential
       in: path
       required: true
-      description: A connector credential; agent IDs and other unknown IDs get 404.
+      description: A connector credential. A value in another form gets 404.
       schema:
-        $ref: "#/components/schemas/CredentialPathId"
+        $ref: "#/components/schemas/ConnectorCredentialId"
     link:
       name: link
       in: path
@@ -13340,10 +13340,6 @@ components:
               type: integer
               minimum: 0
               maximum: 1000000
-    CredentialPathId:
-      type: string
-      maxLength: 15
-      pattern: "^(ac|cc)_[0-9a-hjkmnp-tv-z]{12}$"
     ConnectorCredentialId:
       type: string
       maxLength: 15

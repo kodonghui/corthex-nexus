@@ -510,5 +510,11 @@ test('NEXUS interactions in Chromium', async (t) => {
     await read("document.dispatchEvent(new Event('visibilitychange'))");
     await delay(750);
     assert.equal(server.views().find(item => item.path.startsWith(domain)).selection, null);
+    const previousDevice = server.views().find(item => item.path.startsWith(domain)).device;
+    await read("window.open(location.href, '_blank'); true");
+    await delay(1000);
+    const devices = server.views().filter(item => item.path.startsWith(domain)).map(item => item.device);
+    assert.ok(devices.some(id => id !== previousDevice), 'duplicated tabs report separately');
+
   });
 });
