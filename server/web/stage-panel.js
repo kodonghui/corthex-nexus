@@ -13,9 +13,11 @@ export function stageGrid(project, shell) {
   }
   const panel = h('dialog', { class: 'stage-panel', 'aria-label': '단계 보기' });
   const cells = new Map();
+  const triggers = new Map();
   const updatedRows = new WeakMap();
   let opener = null;
   let active = null;
+  let activeId = null;
   let arrival = 0;
   let viewer = null;
   const editing = (node) => node?.isContentEditable ||
@@ -35,16 +37,34 @@ export function stageGrid(project, shell) {
     // A browser can close a native modal without a cancellable request.
     if (active !== null && !panel.open) hide();
   });
-  panel.addEventListener('click', (event) => {
-    if (event.target !== panel || panel.getAttribute('aria-modal') !== 'true') return;
+  function backdrop(event) {
+    if (event.target !== panel || panel.getAttribute('aria-modal') !== 'true') return false;
     const box = panel.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) hide();
+    return event.clientX < box.left || event.clientX >= box.right || event.clientY < box.top || event.clientY >= box.bottom;
+  }
+  let downOnBackdrop = false;
+  panel.addEventListener('pointerdown', (event) => { downOnBackdrop = event.button === 0 && backdrop(event); });
+  panel.addEventListener('click', (event) => {
+    if (downOnBackdrop && backdrop(event)) hide();
+    downOnBackdrop = false;
   });
 
   function hide() {
+    shell.goStagePanel(null);
+  }
+
+  function showRoute(selection, trigger) {
+    const row = selection ? groups.get(selection.part)?.find((item) => item.stage === selection.stage) : null;
+    if (row) {
+      const { diagram } = selection;
+      const id = diagram && row.diagrams.some((item) => item.id === diagram) ? diagram : firstPicture(row)?.id ?? null;
+      if (row !== active || id !== activeId) show(row, id, trigger ?? triggers.get(row));
+      return;
+    }
+    if (!active) return;
     const restore = opener;
     end();
-    restore?.focus();
+    restore?.focus({ preventScroll: true });
     if (shell.fresh('project') && shell.fresh('project') !== project) shell.redraw();
   }
 
@@ -52,6 +72,8 @@ export function stageGrid(project, shell) {
     if (active === null) return;
     arrival += 1;
     active = null;
+    activeId = null;
+    downOnBackdrop = false;
     viewer?.end();
     viewer = null;
     panel.close?.();
@@ -66,6 +88,7 @@ export function stageGrid(project, shell) {
   async function show(row, id, trigger) {
     const previouslyOpen = active !== null;
     active = row;
+    activeId = id;
     if (trigger) opener = trigger;
     const ticket = ++arrival;
     viewer?.end();
@@ -74,7 +97,7 @@ export function stageGrid(project, shell) {
     shell.setStageCrumb?.({ text: `${stage.number} ${stage.name}`, close: hide, project: project.title });
     if (!previouslyOpen) shell.setStagePanel?.(panel, end);
     if (!previouslyOpen) globalThis.addEventListener?.('keydown', escape);
-    fill(panel, h('div', { class: 'review-panel-loading' }, h('h1', { tabindex: '-1' }, stage.name),
+    fill(panel, h('div', { class: 'review-panel-loading' }, h('h1', { tabindex: '-1' }, stage.title),
       h('button', { class: 'btn review-control', type: 'button', on: { click: hide } }, '닫기'),
       h('p', { role: 'status' }, '불러오는 중이에요.')));
     panel.scrollTop = 0;
@@ -93,7 +116,7 @@ export function stageGrid(project, shell) {
     }
     viewer = pictureViewer({
       project: project.name, row, diagram, shell, onClose: hide, workshopOpen: project.workshop?.state === 'open',
-      onPick: (pick) => show(row, pick), onRefresh: () => show(row, id),
+      onPick: (pick) => select(row, pick, opener), onRefresh: () => show(row, id),
       onChange(updated) {
         const state = updated.confirmation.state;
         const summary = row.diagrams.find((each) => each.id === updated.id);
@@ -145,16 +168,22 @@ export function stageGrid(project, shell) {
       if (other !== part && other !== '') mainGroups.set(other, rows);
     }
   }
+  function select(row, diagram, trigger) {
+    shell.goStagePanel({ stage: row.stage, part: row.part, diagram }, trigger);
+  }
+
   function stageLink(row, className, ...text) {
     const chosen = firstPicture(row);
     const workshopOnly = !chosen && row.stage === '01-domain' && project.workshop?.state === 'open';
     const href = workshopOnly ? stageHref(project.name, row.part, row.stage) : pictureHref(project.name, row.part, row.stage, chosen?.id);
-    return h('a', { class: className, href, 'data-stage': row.stage, on: { click: (event) => {
+    const link = h('a', { class: className, href, 'data-stage': row.stage, on: { click: (event) => {
       if (!plainClick(event)) return;
       if (workshopOnly) return;
       event.preventDefault();
-      show(row, chosen?.id ?? null, event.currentTarget);
+      select(row, chosen?.id ?? null, event.currentTarget);
     } } }, ...text);
+    if (className.startsWith('review-stage')) triggers.set(row, link);
+    return link;
   }
 
   const boards = [...mainGroups.values()].flat().filter((row) =>
@@ -177,5 +206,5 @@ export function stageGrid(project, shell) {
       decisions.set(row, label);
       return stageLink(row, 'review-summary-link', row.stage === '01-domain' ? 'DDD 보드 ' : '목업 ', label);
     })) : null;
-  return { project, nodes: [summary, ...sections], open: () => active !== null, end };
+  return { project, nodes: [summary, ...sections], open: () => active !== null, showRoute, end };
 }

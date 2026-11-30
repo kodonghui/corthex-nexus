@@ -10,8 +10,8 @@ The maintainer chose the panel, gestures, text behavior and route layout on 2026
 | 04 Specification | The viewer uses the zoom and fit contract (SPEC-053). The plain wheel moves the canvas, a drag over background pans, and Meta with wheel has the same effect as Ctrl. Preview controls still use the isolated mockup (SPEC-009). |
 | 05 Data | The diagram, positions and pin tables retain their contracts. The canvas maps display coordinates back to the original drawing when saving a pin or moving an element. |
 | 06 API | Existing operations and the mockup sandbox policy are retained. Browser previews request presentation helpers in the sandboxed response. |
-| 07 Sitemap | The standalone picture has an enlarged preview variant. Conversation and comparison deep links are retained (SCR-145, SCR-146). |
-| 08 Screens | The live right panel pushes content on desktop and opens a modal on narrow windows. The header closes from anywhere in the panel. The old detail routes use the project shell. |
+| 07 Sitemap | The standalone picture has an enlarged preview variant. Conversation and comparison deep links are retained (SCR-145, SCR-146). The project address now names the open stage panel (SCR-144), and browser Back closes it. |
+| 08 Screens | The live right panel pushes content on desktop and opens a modal on narrow windows. The header closes from anywhere in the panel. Where a half-width panel leaves too little room for the project, use a modal with a dismissible backdrop. The thread route shows the selected discussion in the first viewport of the shared picture layout. |
 | 09 Mockup | The device layout keeps its own width. Fit and 100% controls, a visible scroll position and an enlarged preview are available in the implemented, interactive mockup. |
 | 10 Work | One PR keeps the regression baseline and the implementation in separate commits so the changes can be reviewed together. |
 | 11 Implementation | Both viewers share wheel zoom and canvas drag. The comparison renders the same read-only picture beside its change list. |

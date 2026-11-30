@@ -1570,7 +1570,8 @@ describe('SCR-145 pictures', () => {
     for (const [which, check] of Object.entries(cases)) {
       const page = await openStage(which);
       try {
-        assert.deepEqual(texts(page, 'h1'), [DIAGRAMS[which][1] === 'user_flow' ? FLOWS[0].name : DIAGRAMS[which][2]], which);
+        const localized = { board: 'DDD 보드', table: '제품 요구사항', erd: '데이터 관계도', sitemap: '사이트맵', mockup: '목업' };
+        assert.deepEqual(texts(page, 'h1'), [localized[which] ?? DIAGRAMS[which][2]], which);
         check(pictureBox(page));
         assert.doesNotMatch(page.app.all('main')[0].textContent, /\bdg_[0-9a-z]{12}\b/, which);
       } finally {
@@ -2384,7 +2385,7 @@ describe('SCR-145 against the server', () => {
   const failureShows = (page) => assert.deepEqual([texts(page, 'b'), texts(page, 'button').includes('다시 시도')], [[message('internal')], true]);
 
   test('every stage draws from the server by names, and a move is sent and kept (API-274 200)', async () => {
-    const titles = { '01-domain': 'DDD board', '05-erd': 'ERD', '07-sitemap': 'Sitemap', '09-mockup': 'nexus-mockup.html' };
+    const titles = { '01-domain': 'DDD 보드', '02-prd': '제품 요구사항', '05-erd': '데이터 관계도', '07-sitemap': '사이트맵', '09-mockup': '목업' };
     for (const stage of ['01-domain', '02-prd', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states', '09-mockup']) {
       const answer = responses.note('getDiagram', await good.send({ path: diagramRead(stage), headers: owner() }));
       assert.equal(answer.status, 200, stage);
@@ -2417,7 +2418,7 @@ describe('SCR-145 against the server', () => {
 
   test('every response API-264 lists leads SCR-145 to the state its definition gives', async () => {
     const cases = casesOf('getProject', [
-      { status: 200, who: 'owner', shows: (page) => assert.deepEqual(texts(page, 'h1'), ['DDD board']) },
+      { status: 200, who: 'owner', shows: (page) => assert.deepEqual(texts(page, 'h1'), ['DDD 보드']) },
       { status: 401, code: 'unauthenticated', who: 'nobody', shows: permissionShows('unauthenticated', ['새로 고침']) },
       { status: 403, code: 'not_owner', who: 'someone', shows: permissionShows('not_owner') },
       { status: 403, code: 'owner_only', who: 'agent', shows: permissionShows('owner_only') },

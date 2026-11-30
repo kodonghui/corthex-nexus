@@ -1,7 +1,7 @@
 {
  "about": "The pinned hub's stage-07 picture of docs/07-sitemap/nexus.yaml, as its sitemap.py makes it, and the SHA-256 of the file. tests/test_sitemap_picture.py checks it against the pinned hub and says how to make it again.",
  "source": "docs/07-sitemap/nexus.yaml",
- "sha256": "5515bea9067aee38acac1bb57a55520b64b197712dc36e0e6c18912210e4a52a",
+ "sha256": "bbf2bb1d22a27fe3cbc793899fcbd9e15bfb643edc24273d882dbf13011b71f1",
  "part": "nexus",
  "checks": [],
  "picture": {
@@ -85,7 +85,7 @@
     ],
     "context": "CTX-037",
     "removed": false,
-    "where": "docs/07-sitemap/nexus.yaml:29",
+    "where": "docs/07-sitemap/nexus.yaml:30",
     "terms": [
      "TERM-222"
     ],
@@ -103,7 +103,7 @@
     ],
     "context": "CTX-039",
     "removed": false,
-    "where": "docs/07-sitemap/nexus.yaml:38",
+    "where": "docs/07-sitemap/nexus.yaml:39",
     "terms": [
      "TERM-224"
     ],

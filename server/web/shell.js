@@ -6,8 +6,9 @@
 // draws nothing of a project until a read answered it. It keeps nothing an API answered (see storage.js).
 
 import { reviewText } from './review-text.js';
+import { viewerHeading } from './review-viewer.js';
 import { pendingActions } from './pending-actions.js';
-import { parseAddress, HOME_HREF, PROJECTS_HREF, projectHref, stageHref, TODO_HREF } from './address.js';
+import { parseAddress, HOME_HREF, isThreadId, pictureHref, PROJECTS_HREF, projectHref, projectPanelHref, stageHref, TODO_HREF } from './address.js';
 import { isRetryableOutcome, probe, read, write } from './api.js';
 import { fill, h, icon } from './dom.js';
 import { MESSAGES } from './messages.js';
@@ -110,6 +111,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   let finishAfterPointer = false;
   let pointerTimer = null;
   let closeStagePanel = null;
+  let showStageRoute = null;
   // Whether a part's read again failed and the part kept what it showed, so the read time shows (states.js readTag).
   let partStale = false;
   // How the address was last reached: 'open' (the page opened, or the browser went back or forward to it), 'switch'
@@ -125,6 +127,12 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
 
   const shell = {
     setStageCrumb: (stage) => header.stage(stage),
+    setStageRoute: (show) => {
+      if (showStageRoute === show) return;
+      showStageRoute = show;
+      queueMicrotask(() => { if (!ended && showStageRoute === show) show(address.panel ?? null); });
+    },
+    goStagePanel,
     setStagePanel: (panel, close) => {
       closeStagePanel = close;
       fill(panelHost, panel ?? []);
@@ -175,14 +183,21 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   const narrow = globalThis.matchMedia?.('(width < 840px)');
   function syncStageModal() {
     const panel = panelHost.querySelector('dialog');
-    const modal = Boolean(panel && narrow?.matches);
+    // Leave room for the project cards beside a half-width panel and the scrollbar.
+    const projectWidth = globalThis.innerWidth / 2 - header.sidebar.offsetWidth - 16;
+    const modal = Boolean(panel && (narrow?.matches || projectWidth < 400));
     const wasModal = panel?.getAttribute('aria-modal') === 'true';
     for (const region of [header.element, header.sidebar, pendingArea, noticeArea, view]) region.inert = modal;
     if (modal) {
+      if (!wasModal) {
+        const gutter = Math.max(0, globalThis.innerWidth - root.getBoundingClientRect().width);
+        root.setAttribute('data-stage-scrollbar', String(gutter));
+      }
       root.setAttribute('data-stage-modal', '');
       panel.setAttribute('aria-modal', 'true');
     } else {
       root.removeAttribute('data-stage-modal');
+      root.removeAttribute('data-stage-scrollbar');
       panel?.removeAttribute('aria-modal');
     }
     if (panel && (!panel.open || wasModal !== modal)) {
@@ -194,8 +209,8 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       if (panel.contains(focus)) focus.focus({ preventScroll: true });
     }
   }
-  narrow?.addEventListener?.('change', syncStageModal);
-  leaving.push(() => narrow?.removeEventListener?.('change', syncStageModal));
+  globalThis.addEventListener?.('resize', syncStageModal);
+  leaving.push(() => globalThis.removeEventListener?.('resize', syncStageModal));
   const reviewNotice = h('div');
   const reviewBody = h('div');
   const reviewMain = h('main', { class: 'review-full' }, reviewNotice, reviewBody);
@@ -375,6 +390,23 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     arrive(pathname, search, 'switch');
   }
 
+  function showPanelAt(panel, trigger) {
+    if (panel) address.panel = panel;
+    else delete address.panel;
+    showStageRoute?.(panel, trigger);
+  }
+
+  function goStagePanel(panel, trigger) {
+    if (!panel && !address.panel) return;
+    const history = globalThis.history;
+    const hash = globalThis.location.hash ?? '';
+    const href = (panel ? projectPanelHref(address.project, panel) : projectHref(address.project)) + hash;
+    if (panel && !address.panel) history.pushState({ stagePanel: true }, '', href);
+    else if (!panel && history.state?.stagePanel) history.back();
+    else history.replaceState(history.state, '', href);
+    showPanelAt(panel, trigger);
+  }
+
   // Loads the address the page is now at, reached as how says (see via). The browser going back or forward to another
   // page's address reloads the page.
   function arrive(pathname, search, how) {
@@ -384,6 +416,10 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (!samePlace(next)) {
       globalThis.location.reload();
       return;
+    }
+    if (next.screen === 'SCR-144') {
+      showPanelAt(next.panel ?? null);
+      if (showStageRoute || busy) return;
     }
     Object.assign(address, next);
     arrivals += 1;
@@ -498,6 +534,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (loading || failure !== null || gone !== null) {
       afterComposition = null;
       closeStagePanel?.();
+      showStageRoute = null;
       shell.setStagePanel(null, null);
       fill(reviewBody);
     }
@@ -518,6 +555,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     // What the screen draws from its data only once the data came; until then its fixed title, if it has one.
     const answered = !loading && failure === null;
     const picture = answered && screen.review?.(known);
+    const discussion = answered && address.screen === 'SCR-145' && isThreadId(address.thread) && known.data.diagram;
     if (answered && address.stage) {
       const stage = STAGES.find(({ id }) => id === address.stage);
       header.stage({ text: `${stage.number} ${stage.name}`, project: known.data.project?.title });
@@ -530,7 +568,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     document.title = title === null ? 'NEXUS' : `${title} · NEXUS`;
     tag = h('span', { class: 'tag gray', hidden: true });
     const top = [];
-    if (tabs) top.push(tabs);
+    if (tabs && !discussion) top.push(tabs);
     if (screen.crumb !== undefined && answered) top.push(crumbOf(screen.crumb(known)));
     else if (screen.crumb !== undefined && loading) top.push(h('span', { class: 'sk line w160', 'aria-hidden': 'true' }));
     // The title's own tags and buttons, such as the workshop's 열림 and 스티커 더하기, once the data came.
@@ -548,6 +586,17 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       fill(reviewNotice, warning);
       if (content.parentElement !== reviewBody) fill(reviewBody, content);
       if (reviewMain.parentElement !== view) fill(view, reviewMain);
+    } else if (discussion) {
+      const stage = STAGES.find(({ id }) => id === address.stage);
+      const back = pictureHref(address.project, address.part, address.stage, discussion.id);
+      const titleRow = viewerHeading(stage, title,
+        [h('a', { class: 'btn tertiary review-control', href: back }, '그림으로'), actions], 'h1', [tag, tags]);
+      const detail = h('aside', { class: 'panel-col discussion-detail', 'aria-label': '댓글과 답글' }, panel);
+      const workspace = h('section', { class: 'picture-viewer discussion-viewer', 'aria-label': title },
+        titleRow, crumbOf(screen.crumb(known)),
+        h('div', { class: 'review-content with-pins' }, detail, h('div', { class: 'review-media review-picture' }, body)));
+      fill(view, h('main', { class: 'review-full' }, workspace));
+      if (document.activeElement === document.body) titleRow.querySelector('h1')?.focus({ preventScroll: true });
     } else if (screen.layout === 'workbench') {
       const detail = h('aside', { class: 'panel-col', 'aria-label': screen.panelLabel ?? '작업 패널' }, panel);
       if (screen.panelLabel) {

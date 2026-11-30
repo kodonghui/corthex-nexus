@@ -181,7 +181,8 @@ export const SCREENS = Object.freeze({
       const { address, data } = ctx;
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).title : stageOf(address.stage).name;
       const diagram = data.diagram ?? chosenDiagram(stageRow(data.project, address), address.diagram);
-      return address.view === 'picture' && diagram ? reviewName(diagram) : diagram?.name || stageOf(address.stage).name;
+      return diagram ? reviewName(diagram, address.stage, { stripReferences: address.view === 'picture' || isThreadId(address.thread) })
+        : stageOf(address.stage).title;
     },
     description: (ctx) => {
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).description : null;

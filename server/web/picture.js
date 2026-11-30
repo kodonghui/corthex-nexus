@@ -23,6 +23,7 @@ import { endsOf, straight } from './relayout.js';
 // Room round each box for its ring, so that the foreignObject does not cut it.
 export const PAD = 6;
 const MARGIN = 16;
+const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 const GHOST = Object.freeze({ board: { width: 148, height: 80 }, other: { width: 168, height: 64 }, gap: 24, below: 48 });
 const HEAD = Object.freeze({ length: 9, half: 5 });
 
@@ -264,9 +265,19 @@ function stickyContent(view, element) {
   let cap = KIND_WORDS[element.kind];
   if (element.kind === 'command' && element.detail?.actor) cap = `${cap} · ${element.detail.actor}`;
   if (element.kind === 'hotspot' && element.status === 'answered') cap = `${cap} · ${WORDS.answered}`;
+  const names = nameWith(shownName(element), over);
+  const full = names[0].textContent;
+  let compact = null;
+  const letters = full.length > 32 ? [...graphemes.segment(full)].map(({ segment }) => segment) : [];
+  if (letters.length > 32) {
+    const prefix = letters.slice(0, 28).join('');
+    const boundary = prefix.lastIndexOf(' ');
+    const title = boundary >= 14 ? prefix.slice(0, boundary) : prefix;
+    compact = h('b', { class: 'sticky-short-name' }, `${title}…`);
+  }
   return [
     h('span', { class: 'cap' }, h('span', { class: 'cw' }, cap), aiBadge(over), stateChips(element), markChips(over)),
-    nameWith(shownName(element), over),
+    names, compact,
     whereLine(element),
   ];
 }

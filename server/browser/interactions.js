@@ -82,7 +82,8 @@ test('NEXUS interactions in Chromium', async (t) => {
   });
 
   await t.test('3. DDD text grows to fit and zooming out hides the detail', async () => {
-    await open(viewer(domain), '.stk .nm');
+    await open(viewer(domain), '.stk');
+    await page.click('[aria-label="원래 크기"]');
     assert.equal(await read("[...document.querySelectorAll('.stk .nm')].filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).length"), 0);
     const [x, y] = await page.point(board);
     await page.wheel(x, y, 720, 2);
@@ -158,7 +159,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     const named = (text) => read('[...document.querySelectorAll(".review-head a")].find(el => el.textContent === ' + JSON.stringify(text) + ')?.getAttribute("href")');
     const geometry = () => read("[...document.querySelectorAll('.nx > .hd, .project-sidebar, .nx > .view')].map(el => { const r = el.getBoundingClientRect(); return [r.left, r.top]; })");
     const main = await geometry();
-    const destinations = [await named('미해결 댓글과 답글 보기'), await named('그림 확정 이후 변경 내역 보기')];
+    const destinations = [await named('이 그림의 미해결 댓글과 답글 보기'), await named('그림 확정 이후 변경 내역 보기')];
     await open(thread, board);
     const threadShell = await geometry();
     await open(changes, '.page-part .empty, .page-part .group');
@@ -168,13 +169,13 @@ test('NEXUS interactions in Chromium', async (t) => {
   });
 
   await t.test('Walk 1. Zoomed-out hotspots show a short title and hide the full text', async () => {
-    await open(viewer(domain), '.stk .nm');
+    await open(viewer(domain), '.stk');
     const [x, y] = await page.point(board);
     await page.wheel(x, y, 800, 2);
     const summary = await read(`(() => {
       const card = [...document.querySelectorAll('.stk')].find(card => card.textContent.includes('핫스팟'));
       const visible = [...card.children].filter(el => el.getBoundingClientRect().height > 0);
-      return visible.map(el => el.textContent);
+      return visible.map(el => el.innerText);
     })()`);
     assert.equal(summary.length, 1);
     assert.ok([...summary[0]].length <= 32, 'hotspot shows a short title instead of its entire sentence');
@@ -187,10 +188,10 @@ test('NEXUS interactions in Chromium', async (t) => {
       await open(viewer(domain), board, width);
       await page.click('.review-head a[href*="thread="]');
       await page.until("location.search.includes('thread=')");
-      await delay(280);
+      await page.waitFor('.discussion-detail .cmt .tx');
       const result = await read(`(() => {
         const text = ${JSON.stringify(question)};
-        const comment = [...document.querySelectorAll('p')].find(el => el.textContent === text);
+        const comment = [...document.querySelectorAll('.cmt .tx')].find(el => el.textContent === text);
         const bounds = comment?.getBoundingClientRect();
         return [Boolean(document.querySelector('.picture-viewer .review-content .boardbox')),
           Boolean(bounds && bounds.top >= 0 && bounds.bottom <= innerHeight),
@@ -204,12 +205,15 @@ test('NEXUS interactions in Chromium', async (t) => {
     await openPanel(document, '.review-document');
     const linked = await read('location.pathname + location.search');
     assert.notEqual(linked, project);
+    await page.click(stage(domain));
+    await page.waitFor('.stage-panel ' + board);
+    assert.notEqual(await read('location.pathname + location.search'), linked);
     const { currentIndex, entries } = await page.send('Page.getNavigationHistory');
     await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id });
     await page.until("location.search === '' && !document.querySelector('.stage-panel[open]')");
     assert.equal(await read('location.pathname'), project);
     await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex].id });
-    await page.waitFor('.stage-panel .review-document');
+    await page.waitFor('.stage-panel ' + board);
     await open(linked, '.stage-panel .review-document');
     await page.click('.stage-panel button[aria-label="닫기"], .stage-panel .review-head-links button');
     await page.until("location.search === '' && !document.querySelector('.stage-panel[open]')");
@@ -222,19 +226,20 @@ test('NEXUS interactions in Chromium', async (t) => {
       const view = svg.viewBox.baseVal;
       const rect = svg.getBoundingClientRect();
       return { scale: rect.width / view.width, width: box.clientWidth, height: box.clientHeight,
-        pictureWidth: rect.width, pictureHeight: rect.height, x: box.scrollLeft, y: box.scrollTop,
+        pictureWidth: rect.width, pictureHeight: rect.height, onScreen: rect.bottom <= innerHeight,
         center: [(box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, (box.scrollTop + box.clientHeight / 2) / box.scrollHeight] };
     })()`);
-    for (const path of [domain, flow, erd]) {
-      await open(viewer(path), board);
+    for (const path of [viewer(domain), viewer(flow), viewer(erd), thread, changes]) {
+      await open(path, board);
       await delay(240);
       const initial = await dimensions();
       assert.ok(initial.pictureWidth <= initial.width && initial.pictureHeight <= initial.height, path + ' opens fitted');
+      if (path === viewer(domain) || path === thread) assert.ok(initial.onScreen, 'whole board is visible in the opening viewport');
       const [x, y] = await page.point(board);
       await page.wheel(x, y, 1400, 2);
       assert.equal((await dimensions()).scale, initial.scale, path + ' wheel floor');
-      assert.ok(await read("document.querySelector('[aria-label=축소]').disabled"), path + ' button floor');
-      await page.click('[aria-label="원래 크기"]');
+      assert.ok(await read("document.querySelector('[aria-label=축소], [aria-label=\"그림 축소\"]').disabled"), path + ' button floor');
+      await page.click('[aria-label="원래 크기"], .zoom-readable');
       const original = await dimensions();
       assert.ok(Math.abs(original.scale - 1) < 0.01 && original.center.every(value => value > 0.25 && value < 0.75), path + ' reset centers');
     }
@@ -251,8 +256,8 @@ test('NEXUS interactions in Chromium', async (t) => {
 
   await t.test('Walk 6. QA row headings keep grouped references and remove orphan separators', async () => {
     await openPanel(qa, '.review-document');
-    assert.deepEqual(await read("[...document.querySelectorAll('.review-document article > p:first-child')].slice(0, 2).map(el => el.textContent)"),
-      [qaReference, '업그레이드']);
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-document article > p:first-child')].slice(0, 4).map(el => el.textContent)"),
+      [qaReference, '업그레이드', '2회 실패', '20% 증가']);
   });
 
   await t.test('Walk 7. A 850px window uses a modal before the project column becomes too narrow', async () => {

@@ -20,7 +20,7 @@ export const erd = project + '/_/05-erd';
 export const mockup = project + '/_/09-mockup';
 export const qa = project + '/_/12-qa';
 export const question = '그림에서 사용자가 처음 누르는 곳은 어디인가요?';
-export const qaReference = 'TC-039·040·041·042';
+export const qaReference = 'REQ-071, SPEC-032·040·041·042';
 
 function populate(db) {
   const data = seed(db);
@@ -36,6 +36,8 @@ function populate(db) {
       key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
       name: stage === '12-qa' && index === 0 ? qaReference
         : stage === '12-qa' && index === 1 ? 'TC-042, 업그레이드'
+        : stage === '12-qa' && index === 2 ? 'TC-042 · 2회 실패'
+        : stage === '12-qa' && index === 3 ? 'REQ-071 – 20% 증가'
         : kind === 'ddd_board' || kind === 'item_table'
         ? 'A detailed description of a user action and its expected result '.repeat(4) + index
         : node + '_' + index,

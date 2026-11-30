@@ -25,6 +25,20 @@ export function fitZoom(width, height, availableWidth, availableHeight) {
   return clampZoom(Math.floor(Math.min(availableWidth / width, availableHeight / height) * 1000) / 1000);
 }
 
+export function canvasFit(box, size, height = box.offsetHeight) {
+  const { horizontalPadding, vertical } = boxMetrics(box);
+  const width = box.clientWidth - horizontalPadding;
+  if (width <= 0 || height <= vertical) return null;
+  const available = height - vertical;
+  const zoom = Math.min(1, fitZoom(size.width, size.height, width, available));
+  return { zoom, complete: size.width * zoom <= width && size.height * zoom <= available };
+}
+
+export function centerCanvas(box) {
+  box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+  box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+}
+
 // Keep the point beneath the pointer in the same place in the viewport after a scale change.
 export function zoomScroll(scroll, pointer, oldScale, newScale) {
   return Math.max(0, (scroll + pointer) * newScale / oldScale - pointer);

@@ -140,7 +140,7 @@ export function threadsPart(state, element) {
   drawAdd(state);
   return [
     element !== null && element.status === 'unreadable' ? h('p', { class: 'sec' }, THREAD_WORDS.unreadable) : null,
-    t.boxes.list, t.boxes.shown, t.boxes.add,
+    ...(isThreadId(state.ctx.address.thread) ? [t.boxes.shown, t.boxes.list] : [t.boxes.list, t.boxes.shown]), t.boxes.add,
   ];
 }
 

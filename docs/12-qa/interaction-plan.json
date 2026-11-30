@@ -56,6 +56,9 @@
         },
         {
           "wait_for": ".stage-panel .picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ],
       "expect": [
@@ -94,6 +97,24 @@
       ]
     },
     {
+      "name": "SCR-144 linked QA panel",
+      "path": "/p/interaction-demo?panel=12-qa",
+      "do": [
+        {
+          "wait_for": ".stage-panel .review-document"
+        }
+      ],
+      "expect": [
+        {
+          "panel": ".stage-panel"
+        },
+        {
+          "pinned": ".stage-panel .review-head-links button",
+          "in": ".stage-panel"
+        }
+      ]
+    },
+    {
       "name": "SCR-145 user flow panel",
       "path": "/p/interaction-demo",
       "do": [
@@ -105,6 +126,9 @@
         },
         {
           "wait_for": ".stage-panel .picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ],
       "expect": [
@@ -130,6 +154,9 @@
         },
         {
           "wait_for": ".stage-panel .picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ],
       "expect": [
@@ -176,6 +203,9 @@
       "do": [
         {
           "wait_for": ".picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ],
       "expect": [
@@ -201,6 +231,9 @@
       "do": [
         {
           "wait_for": ".picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ],
       "expect": [
@@ -217,6 +250,9 @@
       "do": [
         {
           "wait_for": ".picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ],
       "expect": [
@@ -272,6 +308,9 @@
       "do": [
         {
           "wait_for": ".boardbox:has(svg.pic)"
+        },
+        {
+          "click": ".zoom-controls .zoom-readable"
         }
       ],
       "expect": [
@@ -287,7 +326,10 @@
       "path": "/p/interaction-demo/_/01-domain?d=dg_000000000001&thread=nc_000000000001",
       "do": [
         {
-          "wait_for": ".boardbox:has(svg.pic)"
+          "wait_for": ".discussion-detail .cmt"
+        },
+        {
+          "click": ".zoom-controls .zoom-readable"
         }
       ],
       "expect": [
@@ -304,6 +346,9 @@
       "do": [
         {
           "hover": ".page-part .empty, .page-part .group"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ]
     }

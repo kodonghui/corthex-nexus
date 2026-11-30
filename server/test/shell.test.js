@@ -490,7 +490,7 @@ describe('the shell', () => {
     // A stage with nothing sent: the tab opens it like any other, to SCR-145#empty.
     const empty = await open('/p/reading-club/_/02-prd');
     try {
-      assert.deepEqual(texts(empty, 'h1'), ['PRD']);
+      assert.deepEqual(texts(empty, 'h1'), ['제품 요구사항']);
       // The body's empty state, and on a PC the work panel's (TASK-461): nothing to confirm, no AI proposal.
       assert.deepEqual(texts(empty, 'h2'), ['아직 보낸 것이 없어요.', '이 그림', 'AI 제안']);
       assert.ok(texts(empty, 'p').some((text) => text.includes('지금 쓰는 AI 대화창')));
@@ -546,12 +546,11 @@ describe('the shell', () => {
     const well = await open('/p/reading-club/_/01-domain', { search: '?thread=nc_0000000000a1', answers: { ...FINE, [thread]: problem(404, 'thread_not_found') } });
     try {
       // A thread's ID is the workbench's to read (TASK-459): the panel holds only its own sections, and no note of the
-      // shell's comes before them. Those shown are 이 그림 (TASK-461) and AI 제안 (TASK-460) on a PC, and the Selected
-      // one, with the whole diagram's threads.
+      // shell's comes before them. The Selected discussion precedes 이 그림 (TASK-461) and AI 제안 (TASK-460).
       assert.ok(well.calls.includes(thread));
       assert.deepEqual(well.app.all('aside')[0].children.map((child) => child.tagName), ['SECTION', 'SECTION', 'SECTION']);
       assert.deepEqual(well.app.all('aside')[0].children.filter((child) => child.shown)
-        .map((child) => child.getAttribute('aria-label')), ['이 그림', 'AI 제안', '고른 요소']);
+        .map((child) => child.getAttribute('aria-label')), ['고른 요소', '이 그림', 'AI 제안']);
     } finally {
       well.close();
     }

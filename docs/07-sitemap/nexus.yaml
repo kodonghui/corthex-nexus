@@ -21,6 +21,7 @@
     - id: SCR-144
       name: Project
       path: /p/{project}
+      query: "?panel={stage} opens the stage panel. Optional part and d select its part and picture."
       access: the owner, signed in through the gate
       status: active
       flows: [FL-002, FL-006, FL-010, FL-013]
