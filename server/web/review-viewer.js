@@ -5,7 +5,7 @@ import { CONFIRM_WORDS, reviewKind } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { pictureOf, refreshBoardFonts } from './picture.js';
+import { pictureOf, refreshBoardFonts, updateContextHeads } from './picture.js';
 import { placement } from './relayout.js';
 import { cleanReviewTree, documentReferences, documentText, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
@@ -306,6 +306,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     svg.setAttribute('height', size.height * zoom);
     if (zoom < 0.64) svg.setAttribute('data-title-only', '');
     else svg.removeAttribute('data-title-only');
+    updateContextHeads(svg, zoom);
     if (fit || center) centerCanvas(box);
     else { box.scrollLeft = left; box.scrollTop = top; }
     drawMarkers();
@@ -377,6 +378,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     view = next;
     fill(pictureSlot, next.svg ? nodes : canvas);
     if (next.svg) {
+      updateContextHeads(next.svg, zoom);
       sizeObserver?.observe(next.box, { box: 'border-box' });
       refit();
       if (initial && !sizeObserver) queueMicrotask(refit);
