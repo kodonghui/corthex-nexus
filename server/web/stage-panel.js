@@ -18,7 +18,8 @@ export function stageGrid(project, shell) {
   let active = null;
   let arrival = 0;
   let viewer = null;
-  const editing = (node) => node?.isContentEditable || node?.closest?.('textarea, input, select');
+  const editing = (node) => node?.isContentEditable ||
+    node?.closest?.('textarea, select, input:not([type]), input:is([type="text"], [type="search"], [type="password"], [type="email"], [type="tel"], [type="url"], [type="number"])');
   const escape = (event) => {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || panel.querySelector('dialog[open]')) return;
     if (event.key === 'Escape' && !editing(event.target)) {
@@ -29,6 +30,10 @@ export function stageGrid(project, shell) {
   panel.addEventListener('cancel', (event) => {
     event.preventDefault();
     if (!editing(document.activeElement)) hide();
+  });
+  panel.addEventListener('close', () => {
+    // A browser can close a native modal without a cancellable request.
+    if (active !== null && !panel.open) hide();
   });
   panel.addEventListener('click', (event) => {
     if (event.target !== panel || panel.getAttribute('aria-modal') !== 'true') return;

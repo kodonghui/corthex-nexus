@@ -51,6 +51,7 @@ export function dragCanvas(box) {
     if (event.clientX >= rect.left + box.clientLeft + box.clientWidth ||
         event.clientY >= rect.top + box.clientTop + box.clientHeight) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
+    box.setAttribute('data-canvas-pointer', '');
     // Capture only after movement so a click can still place a pin.
   });
   box.addEventListener('pointermove', (event) => {
@@ -68,6 +69,7 @@ export function dragCanvas(box) {
   });
   const stop = () => {
     drag = null;
+    box.removeAttribute('data-canvas-pointer');
     box.removeAttribute('data-panning');
   };
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) box.addEventListener(event, stop);

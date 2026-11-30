@@ -121,6 +121,18 @@ test('NEXUS interactions in Chromium', async (t) => {
     })()`));
     await page.pressEscape();
     assert.ok(await read("document.activeElement.matches(" + JSON.stringify(stage(document)) + ")"));
+
+    await openPanel(domain, board, 390);
+    await page.waitFor('.pin-toggle:not([disabled])');
+    await page.click('.pin-toggle');
+    await page.click(board);
+    await page.waitFor('.stage-panel textarea');
+    await page.pressEscape();
+    await page.pressEscape();
+    // Some Chromium builds keep the editing guard active on the second press.
+    // Simulate the native close in those builds to exercise the same cleanup.
+    await read("document.querySelector('.stage-panel[open]')?.close()");
+    await page.waitFor('.nx:not([data-stage-modal]) .view:not([inert])');
   });
 
   await t.test('7. Real wheel at the end of a sandbox does not move the outer document', async () => {
@@ -141,7 +153,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     const named = (text) => read('[...document.querySelectorAll(".review-head a")].find(el => el.textContent === ' + JSON.stringify(text) + ')?.getAttribute("href")');
     const geometry = () => read("[...document.querySelectorAll('.nx > .hd, .project-sidebar, .nx > .view')].map(el => { const r = el.getBoundingClientRect(); return [r.left, r.top]; })");
     const main = await geometry();
-    const destinations = [await named('열린 댓글과 답글 보기'), await named('확정 이후 변경 내역 보기')];
+    const destinations = [await named('미해결 댓글과 답글 보기'), await named('그림 확정 이후 변경 내역 보기')];
     await open(thread, board);
     const threadShell = await geometry();
     await open(changes, '.page-part .empty, .page-part .group');

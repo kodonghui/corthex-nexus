@@ -28,7 +28,7 @@ import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { chooser, PAD, pictureOf, shownName, STICKIES, tagWord, WORDS } from './picture.js';
+import { chooser, PAD, pictureOf, refreshBoardFonts, shownName, STICKIES, tagWord, WORDS } from './picture.js';
 import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
@@ -229,26 +229,10 @@ function build(ctx, row) {
       h('p', { class: 'sec' }, WORKBENCH_WORDS.noProposals)));
   }
   drawPicture(state);
-  if (diagram.kind === 'ddd_board' && document.fonts?.status === 'loading') {
-    const refresh = () => {
-      if (!state.live() || state.ctx !== ctx || !state.pictureBox.isConnected) return;
-      if (state.dragNode || state.pinching) {
-        const watch = new AbortController();
-        const finish = () => {
-          watch.abort();
-          requestAnimationFrame(refresh);
-        };
-        for (const event of ['pointerup', 'pointercancel', 'lostpointercapture', 'touchend', 'touchcancel']) {
-          state.pictureBox.addEventListener(event, finish, { capture: true, signal: watch.signal });
-        }
-        return;
-      }
-      if (state.view.nodes.get(state.selected) === document.activeElement) state.focus = state.selected;
-      drawPicture(state);
-    };
-    document.fonts.ready.then(refresh);
-  }
-  body.push(legendOf(diagram, state.model));
+  const pictureBox = state.pictureBox;
+  refreshBoardFonts(() => state.view, () => drawPicture(state),
+    () => state.live() && state.pictureBox === pictureBox,
+    () => Boolean(state.dragNode || state.pinching));
   if (state.phone) body.push(h('div', { class: 'nt info', role: 'status' }, h('div', { class: 'b' }, h('span', {}, WORKBENCH_WORDS.phone))));
   panel.push(state.selectedBox);
   drawSelected(state);

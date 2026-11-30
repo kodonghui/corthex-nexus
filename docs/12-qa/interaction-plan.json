@@ -303,7 +303,7 @@
       "path": "/p/interaction-demo/_/01-domain/changes?d=dg_000000000001",
       "do": [
         {
-          "wait_for": ".page-part .empty, .page-part .group"
+          "hover": ".page-part .empty, .page-part .group"
         }
       ]
     }

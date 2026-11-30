@@ -275,6 +275,45 @@ function stickyContent(view, element) {
 // projection keeps old pin coordinates and saved positions tied to the same logical drawing.
 const boardSizes = new WeakMap();
 
+// Web-font metrics can change wrapping. Keep the logical viewport and keyboard
+// position through the one redraw, and let an in-progress gesture finish first.
+export function refreshBoardFonts(getView, redraw, live, busy = () => false) {
+  const first = getView();
+  if (first?.diagram.kind !== 'ddd_board' || !first.svg || document.fonts?.status !== 'loading') return;
+  const refresh = () => {
+    const view = getView();
+    if (!live() || !view?.box.isConnected) return;
+    if (busy() || view.box.hasAttribute('data-canvas-pointer')) {
+      const watch = new AbortController();
+      const finish = () => {
+        watch.abort();
+        requestAnimationFrame(refresh);
+      };
+      for (const event of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture', 'touchend', 'touchcancel']) {
+        view.box.addEventListener(event, finish, { capture: true, signal: watch.signal });
+      }
+      return;
+    }
+    const scale = Number(view.svg.getAttribute('width')) / view.size.width;
+    const x = view.origin.x + view.box.scrollLeft / scale;
+    const y = view.origin.y + view.box.scrollTop / scale;
+    const logicalY = view.unprojectY?.(y) ?? y;
+    const focus = document.activeElement;
+    const inside = view.box.contains(focus);
+    const key = inside ? [...view.nodes].find(([, node]) => node === focus)?.[0] : null;
+    const pin = inside && focus.classList.contains('review-marker') ? focus.getAttribute('aria-label') : null;
+    redraw();
+    const next = getView();
+    next.box.scrollLeft = (x - next.origin.x) * scale;
+    next.box.scrollTop = ((next.projectY?.(logicalY) ?? logicalY) - next.origin.y) * scale;
+    if (inside) {
+      const marker = pin ? [...next.box.querySelectorAll('.review-marker')].find((node) => node.getAttribute('aria-label') === pin) : null;
+      (next.nodes.get(key) ?? marker ?? next.box).focus({ preventScroll: true });
+    }
+  };
+  document.fonts.ready.then(refresh);
+}
+
 function expandBoard(view) {
   const { diagram, place } = view;
   if (!document.body?.getBoundingClientRect) return place;

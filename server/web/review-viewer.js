@@ -4,7 +4,7 @@ import { reviewKind } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { pictureOf } from './picture.js';
+import { pictureOf, refreshBoardFonts } from './picture.js';
 import { placement } from './relayout.js';
 import { cleanReviewTree, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
@@ -98,10 +98,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       h('div', {}, h('p', { class: 'review-overline' }, `${stage.number} ${stage.name}`), h(comparison ? 'h2' : 'h1', { tabindex: '-1' }, title)),
       h('div', { class: 'review-head-links' },
         discussion ? h('a', { class: 'btn tertiary review-control',
-          href: stageHref(project, row.part, row.stage, { diagram: diagram.id, thread: discussion.id }) }, '열린 댓글과 답글 보기') : null,
+          href: stageHref(project, row.part, row.stage, { diagram: diagram.id, thread: discussion.id }) }, '미해결 댓글과 답글 보기') : null,
         hasChanges && !comparison ? h('a', { class: 'btn tertiary review-control',
           href: changesHref(project, row.part, row.stage, { diagram: diagram.id }) },
-        diagram.since_confirmation ? '확정 이후 변경 내역 보기' : '반영 대기 변경 내역 보기') : null,
+        diagram.since_confirmation ? '그림 확정 이후 변경 내역 보기' : '반영 대기 변경 내역 보기') : null,
         row.stage === '01-domain' && workshopOpen ? h('a', { class: 'btn tertiary review-control', href: stageHref(project, row.part, row.stage) }, '도메인 워크숍') : null,
         onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null, close)),
     row.diagrams?.length > 1 ? h('nav', { class: 'review-variants', 'aria-label': '이 단계의 그림' },
@@ -296,19 +296,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       next.box.scrollLeft = Math.max(0, location.x - next.origin.x - 24);
       next.box.scrollTop = Math.max(0, location.y - next.origin.y - 28);
     });
-    if (initial && next.svg && display.kind === 'ddd_board' && document.fonts?.status === 'loading') {
-      document.fonts.ready.then(() => {
-        if (ended || view !== next) return;
-        const x = next.box.scrollLeft / zoom + next.origin.x;
-        const y = next.box.scrollTop / zoom + next.origin.y;
-        const logicalY = next.unprojectY?.(y) ?? y;
-        const wasFocused = document.activeElement === next.box;
-        drawPicture();
-        view.box.scrollLeft = (x - view.origin.x) * zoom;
-        view.box.scrollTop = ((view.projectY?.(logicalY) ?? logicalY) - view.origin.y) * zoom;
-        if (wasFocused) view.box.focus({ preventScroll: true });
-      });
-    }
+    if (initial) refreshBoardFonts(() => view, drawPicture, () => !ended);
     drawMarkers();
     drawControls();
   }
