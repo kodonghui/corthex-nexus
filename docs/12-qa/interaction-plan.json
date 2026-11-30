@@ -110,7 +110,7 @@
           "panel": ".stage-panel"
         },
         {
-          "pinned": ".stage-panel .review-head-links button",
+          "pinned": ".stage-panel .review-close",
           "in": ".stage-panel"
         }
       ]
