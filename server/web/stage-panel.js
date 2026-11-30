@@ -18,16 +18,17 @@ export function stageGrid(project, shell) {
   let active = null;
   let arrival = 0;
   let viewer = null;
+  const editing = (node) => node?.isContentEditable || node?.closest?.('textarea, input, select');
   const escape = (event) => {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || panel.querySelector('dialog[open]')) return;
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !editing(event.target)) {
       event.preventDefault();
       hide();
     }
   };
   panel.addEventListener('cancel', (event) => {
     event.preventDefault();
-    hide();
+    if (!editing(document.activeElement)) hide();
   });
   panel.addEventListener('click', (event) => {
     if (event.target !== panel || panel.getAttribute('aria-modal') !== 'true') return;

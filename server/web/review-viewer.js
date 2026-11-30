@@ -106,7 +106,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null, close)),
     row.diagrams?.length > 1 ? h('nav', { class: 'review-variants', 'aria-label': '이 단계의 그림' },
       row.diagrams.map((other) => h('a', {
-        class: 'btn tertiary review-control', href: pictureHref(project, row.part, row.stage, other.id),
+        class: 'btn tertiary review-control',
+        href: comparison ? changesHref(project, row.part, row.stage, { diagram: other.id }) : pictureHref(project, row.part, row.stage, other.id),
         'aria-current': other.id === diagram?.id ? 'page' : null,
         on: { click: (event) => {
           if (!onPick || !plainClick(event)) return;
@@ -125,6 +126,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let current = diagram;
   let lastRead = diagram;
   const display = safePicture(diagram);
+  const model = overlayModel(display);
   let ended = false;
   let zoom = 1;
   let view = null;
@@ -249,7 +251,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       return;
     }
     const next = {
-      diagram: display, place: placement(display, new Map()), model: overlayModel(display),
+      diagram: display, place: placement(display, new Map()), model,
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
     };
     const nodes = pictureOf(next);
@@ -294,6 +296,19 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       next.box.scrollLeft = Math.max(0, location.x - next.origin.x - 24);
       next.box.scrollTop = Math.max(0, location.y - next.origin.y - 28);
     });
+    if (initial && next.svg && display.kind === 'ddd_board' && document.fonts?.status === 'loading') {
+      document.fonts.ready.then(() => {
+        if (ended || view !== next) return;
+        const x = next.box.scrollLeft / zoom + next.origin.x;
+        const y = next.box.scrollTop / zoom + next.origin.y;
+        const logicalY = next.unprojectY?.(y) ?? y;
+        const wasFocused = document.activeElement === next.box;
+        drawPicture();
+        view.box.scrollLeft = (x - view.origin.x) * zoom;
+        view.box.scrollTop = ((view.projectY?.(logicalY) ?? logicalY) - view.origin.y) * zoom;
+        if (wasFocused) view.box.focus({ preventScroll: true });
+      });
+    }
     drawMarkers();
     drawControls();
   }

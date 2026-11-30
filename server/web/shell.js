@@ -551,8 +551,14 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     } else if (screen.layout === 'workbench') {
       const detail = h('aside', { class: 'panel-col', 'aria-label': screen.panelLabel ?? '작업 패널' }, panel);
       if (screen.panelLabel) {
+        detail.setAttribute('id', 'comparison-detail');
+        detail.setAttribute('tabindex', '-1');
         fill(view, h('main', { class: 'comparison' }, h('div', { class: 'comparison-head' }, top),
-          h('div', { class: 'wb wb-comparison' }, detail, h('div', { class: 'board-col' }, body))));
+          answered ? h('button', { type: 'button', class: 'btn tertiary comparison-jump', on: { click: () => {
+            detail.focus({ preventScroll: true });
+            detail.scrollIntoView({ block: 'start' });
+          } } }, '변경 내역으로 이동') : null,
+          h('div', { class: 'wb wb-comparison' }, h('div', { class: 'board-col' }, body), detail)));
       } else {
         fill(view, h('div', { class: address.thread ? 'wb wb-thread' : 'wb' }, h('main', { class: 'board-col' }, top, body), detail));
       }

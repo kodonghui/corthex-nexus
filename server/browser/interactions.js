@@ -103,6 +103,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     await open(viewer(mockup), frame, 390);
     const [right, parent] = await read("(() => { const f = document.querySelector('iframe.mock'); return [f.getBoundingClientRect().right, f.closest('.frame-slot').getBoundingClientRect().right]; })()");
     assert.ok(right <= parent + 1);
+    await page.waitFor('.frame-scroll-position:not([hidden])');
     const start = await read("document.querySelector('.frame-scroll-position')?.value");
     const [x, y] = await page.point(frame);
     await page.wheel(x, y, 380);

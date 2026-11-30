@@ -278,13 +278,13 @@ const boardSizes = new WeakMap();
 function expandBoard(view) {
   const { diagram, place } = view;
   if (!document.body?.getBoundingClientRect) return place;
-  let sizing = boardSizes.get(diagram);
-  if (!sizing) {
-    const loading = document.fonts?.status === 'loading';
-    sizing = sizeBoard(view, loading);
-    if (!loading) boardSizes.set(diagram, sizing);
+  const loading = document.fonts?.status === 'loading';
+  let cached = boardSizes.get(diagram);
+  if (!cached || cached.model !== view.model || (cached.loading && !loading)) {
+    cached = { model: view.model, loading, sizing: sizeBoard(view, loading) };
+    boardSizes.set(diagram, cached);
   }
-  const { heights, project, unproject } = sizing;
+  const { heights, project, unproject } = cached.sizing;
   view.projectY = project;
   view.unprojectY = unproject;
   const point = (value) => ({ ...value, y: project(value.y) });
@@ -307,7 +307,7 @@ function sizeBoard(view, loading) {
   const { diagram } = view;
   const measure = s('svg', { class: 'sticky-measure', 'aria-hidden': 'true', width: 0, height: 0 });
   const cards = [];
-  for (const element of diagram.elements) {
+  for (const element of diagram.elements ?? []) {
     // Build the bands from the drawing so they stay put when the owner moves a card.
     const box = element.detail?.box;
     if (!box || !STICKIES.has(element.kind)) continue;

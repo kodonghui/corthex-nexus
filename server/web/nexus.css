@@ -561,6 +561,8 @@ html:has(.nx[data-stage-modal]){overflow:hidden}
 .review-stage-title,.review-stage-state,.review-head h1{min-width:0;overflow-wrap:anywhere}
 .view .tabs{align-self:stretch;max-width:100%}
 .comparison-head{display:grid;gap:12px;padding:24px 24px 0}
+.comparison-jump.btn{display:none}
+#comparison-detail{scroll-margin-block-start:calc(var(--shell-height) + 12px)}
 .boardbox{overscroll-behavior:contain}
 .boardbox:has(svg.pic){cursor:grab}
 .boardbox[data-panning]{cursor:grabbing;user-select:none}
@@ -621,11 +623,11 @@ html:has(.nx[data-stage-modal]){overflow:hidden}
 @media(width < 840px){
   .nx[data-stage-open] > .view{margin-inline-end:0}
   .stage-panel{inset:var(--shell-height) 12px 12px;width:auto;height:calc(100dvh - var(--shell-height) - 12px);border:1px solid var(--border-subtle-01);border-radius:12px}
+  .comparison-jump.btn{display:inline-flex;margin:12px 24px 0}
 }
 @media(width >= 840px){
   .wb-thread,.wb-comparison{align-items:flex-start}
-  .wb-thread{flex-direction:row}
-  .wb-comparison{flex-direction:row-reverse}
+  .wb-thread,.wb-comparison{flex-direction:row}
   :is(.wb-thread,.wb-comparison) .panel-col{flex:0 0 min(360px,42%);width:auto;min-width:0}
 }
 @media(max-width:671px){

@@ -8,9 +8,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 export async function browser(t) {
   const profile = mkdtempSync(join(tmpdir(), 'nexus-chromium-'));
   const chrome = spawn(process.env.CHROME_PATH || 'google-chrome', [
-    '--headless', '--no-sandbox', '--no-first-run', '--disable-background-networking',
-    '--remote-debugging-pipe', '--user-data-dir=' + profile,
-  ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+    '--headless', '--no-sandbox', '--no-first-run', '--disable-background-networking', '--disable-dev-shm-usage',
+    '--remote-debugging-pipe', '--user-data-dir=' + profile, 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
+  let diagnostics = '';
+  chrome.stderr.setEncoding('utf8').on('data', (chunk) => { diagnostics = (diagnostics + chunk).slice(-2400); });
   t.after(async () => {
     if (chrome.pid && chrome.exitCode === null && chrome.signalCode === null) {
       const ended = once(chrome, 'exit');
@@ -20,6 +22,7 @@ export async function browser(t) {
     rmSync(profile, { force: true, recursive: true });
   });
   const pending = new Map();
+  const frames = new Set();
   let serial = 0;
   let received = '';
   const fail = (error) => {
@@ -34,14 +37,17 @@ export async function browser(t) {
     const messages = received.split('\0');
     received = messages.pop();
     for (const message of messages) {
-      const { id, result, error } = JSON.parse(message);
+      const { id, result, error, method, params } = JSON.parse(message);
+      if (method === 'Target.attachedToTarget' && params.targetInfo.type === 'iframe') frames.add(params.sessionId);
+      if (method === 'Target.detachedFromTarget') frames.delete(params.sessionId);
       pending.get(id)?.(result, error && new Error(error.message));
     }
   });
   function call(method, params = {}, sessionId) {
     const id = ++serial;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reply(undefined, new Error(method + ' timed out')), 5000);
+      const limit = method === 'Target.createTarget' ? 15000 : 5000;
+      const timer = setTimeout(() => reply(undefined, new Error(method + ' timed out\n' + diagnostics)), limit);
       function reply(value, error) {
         clearTimeout(timer);
         pending.delete(id);
@@ -57,8 +63,8 @@ export async function browser(t) {
   const { targetId } = await call('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => call(method, params, sessionId);
-  const evaluate = async (expression, contextId) => {
-    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, contextId });
+  const evaluate = async (expression, contextId, session = sessionId) => {
+    const { result, exceptionDetails } = await call('Runtime.evaluate', { expression, returnByValue: true, contextId }, session);
     if (exceptionDetails) throw new Error(result.description ?? exceptionDetails.text);
     return result.value;
   };
@@ -76,6 +82,7 @@ export async function browser(t) {
     }
     throw new Error('Timed out: ' + probe);
   };
+  await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
   await send('Page.enable');
   return {
     evaluate, send, mouse,
@@ -96,6 +103,7 @@ export async function browser(t) {
       await mouse('mouseReleased', x, y, { button: 'left', clickCount: 1 });
     },
     async wheel(x, y, deltaY, modifiers = 0) {
+      await mouse('mouseMoved', x, y);
       await mouse('mouseWheel', x, y, { deltaX: 0, deltaY, modifiers });
       await delay(180);
     },
@@ -111,11 +119,24 @@ export async function browser(t) {
     },
     waitFor: (selector) => until(visible(selector)),
     async frame() {
-      const { frameTree } = await send('Page.getFrameTree');
-      const { executionContextId } = await send('Page.createIsolatedWorld', {
-        frameId: frameTree.childFrames[0].frame.id, worldName: 'qa',
-      });
-      return (expression) => evaluate(expression, executionContextId);
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        try {
+          const remote = [...frames].at(-1);
+          const { frameTree } = await send('Page.getFrameTree');
+          const child = frameTree.childFrames?.[0]?.frame;
+          let read;
+          if (remote) read = (expression) => evaluate(expression, undefined, remote);
+          else if (child) {
+            const { executionContextId } = await send('Page.createIsolatedWorld', { frameId: child.id, worldName: 'qa' });
+            read = (expression) => evaluate(expression, executionContextId);
+          }
+          if (await read?.("location.pathname.endsWith('/page') && document.readyState !== 'loading'")) return read;
+        } catch (error) {
+          if (!/context|session|frame/i.test(error.message)) throw error;
+        }
+        await delay(50);
+      }
+      throw new Error('Timed out waiting for the preview document');
     },
   };
 }
