@@ -10382,7 +10382,7 @@ paths:
               examples:
                 invalid:
                   value:
-                    error: request_failed
+                    error: unsupported_version
         "401":
           description: Missing or invalid connector credential
           content:
@@ -10433,6 +10433,16 @@ paths:
                 limited:
                   value:
                     error: rate_limited
+        "500":
+          description: Internal server failure; no implementation details are exposed
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                internal:
+                  value:
+                    error: internal
 components:
   x-corthex:
     errors:

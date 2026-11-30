@@ -308,3 +308,48 @@ test('a busy connector cannot spend another connector credential allowance', asy
   });
   assert.equal(wrongFamily.status, 404);
 });
+
+test('connector reports a credential-store outage as a server error without exposing it', async (t) => {
+  const db = testStore(t);
+  const store = new Proxy(db, { get(target, key) {
+    if (key === 'prepare') return sql => {
+      if (sql.includes('FROM connector_credentials')) throw new Error('private database failure');
+      return target.prepare(sql);
+    };
+    const value = Reflect.get(target, key, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  } });
+  const server = await startServer({ store, mcpHost: 'example.test' });
+  t.after(() => server.close());
+  const response = await server.send({ method: 'POST', path: '/mcp', headers: {
+    host: 'example.test', authorization: 'Bearer ' + randomBytes(32).toString('base64url'), 'content-type': 'application/json',
+  }, body: '{}' });
+  assert.equal(response.status, 500);
+  assert.equal(response.text.includes('private database failure'), false);
+  const logs = server.logText();
+  assert.equal(logs.includes('private database failure'), false);
+});
+
+test('connector distinguishes a tool outage from invalid arguments without exposing details', async (t) => {
+  const db = testStore(t);
+  let failQueries = false;
+  const store = new Proxy(db, { get(target, key) {
+    if (key === 'prepare') return sql => {
+      if (failQueries && sql.includes('FROM connector_credentials')) return { get: () => ({ id: 1, name: 'test', issued_at: '2026-01-01T00:00:00Z', revoked_at: null }) };
+      if (failQueries) throw new Error('private database failure');
+      return target.prepare(sql);
+    };
+    const value = Reflect.get(target, key, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  } });
+  const server = await startServer({ store, mcpHost: 'example.test' });
+  t.after(() => server.close());
+  failQueries = true;
+  const response = await server.send({ method: 'POST', path: '/mcp', headers: {
+    host: 'example.test', authorization: 'Bearer ' + randomBytes(32).toString('base64url'), 'content-type': 'application/json',
+  }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_projects', arguments: {} } }) });
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(response.json.result.content[0].text).code, 'internal');
+  assert.equal(response.text.includes('private database failure'), false);
+  assert.equal(server.logText().includes('private database failure'), false);
+});

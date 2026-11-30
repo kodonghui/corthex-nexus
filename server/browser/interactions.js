@@ -27,6 +27,33 @@ test('NEXUS interactions in Chromium', async (t) => {
     await delay(250);
   }
 
+  await t.test('The screen opens and reports a view without randomUUID support', async () => {
+    const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true });",
+    });
+    try {
+      await open(project, stage(domain));
+      await delay(500);
+      assert.ok(server.views().some(view => view.path === project));
+    } finally {
+      await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    }
+  });
+
+  await t.test('The screen still opens when secure random values are unavailable', async () => {
+    const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true }); Object.defineProperty(Crypto.prototype, 'getRandomValues', { value: undefined, configurable: true });",
+    });
+    try {
+      const count = server.views().length;
+      await open(project, stage(domain));
+      await delay(500);
+      assert.equal(server.views().length, count);
+    } finally {
+      await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    }
+  });
+
   await t.test('DDD contexts have distinct surfaces, readable boundaries and labels', async () => {
     await open(viewer(domain), '.pic-frame');
     for (const theme of ['light', 'dark']) {
