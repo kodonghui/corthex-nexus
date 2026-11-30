@@ -387,10 +387,11 @@ test('NEXUS interactions in Chromium', async (t) => {
     for (const path of [project + '?panel=12-qa', viewer(qa)]) {
       await open(path, '.review-document article');
       const titles = await read(`[...document.querySelectorAll('.review-document article > p:first-child')]
-        .slice(4, 9).map(p => p.textContent.trim())`);
+        .slice(4, 11).map(p => p.textContent.trim())`);
       assert.deepEqual(titles, [
         '상태 요약 · 현재값 카드 #200', '상태 요약 · 현재값 카드 #421',
         '서비스 현황 화면 · 상태 요약 #stale', 'API 응답 확인 #default', 'URI에서 #tab 조각 검사',
+        'GET /api/summary 응답 확인 #503', '검증 상태 확인 #skipped',
       ], path);
       assert.ok(await read(`(() => {
         const row = document.querySelectorAll('.review-document article')[4];

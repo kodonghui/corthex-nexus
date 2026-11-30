@@ -68,12 +68,18 @@ function safePicture(diagram) {
   };
 }
 
-function qaStatusSubjects(name, subjects) {
-  const reference = name.match(/^\s*((?:API|SCR)-\d+)\s*#/i)?.[1];
+function qaStatusHeading(name, subjects) {
+  const [, reference, kind] = name.match(/^\s*((API|SCR)-\d+)\s*#/) ?? [];
   const readable = subjects.filter(({ name }) => !QA_STATUS.test(name) && !API_ROUTE_NAME.test(name));
-  const specification = readable.filter(({ id }) => typeof id === 'string' && (id === reference || /^SPEC-\d+$/i.test(id)));
-  const selected = specification.length ? specification : readable;
-  return [...new Set(selected.map(({ name }) => name))].slice(0, 2);
+  const relevant = readable.filter(({ id }) => typeof id === 'string' && (id === reference || /^SPEC-\d+$/.test(id)));
+  const selected = [...new Set((relevant.length ? relevant : readable).map(({ name }) => name))].slice(0, 2);
+  if (selected.length) return { title: selected.join(' · '), subjects: selected };
+  if (kind === 'API') {
+    const route = subjects.find(({ id, name }) => id === reference && API_ROUTE_NAME.test(name))?.name;
+    if (route) return { title: route + ' 응답 확인', subjects: [route] };
+    return { title: 'API 응답 확인', subjects: [] };
+  }
+  return { title: kind === 'SCR' ? '화면 상태 확인' : '검증 상태 확인', subjects: [] };
 }
 
 function documentView(diagram, qa) {
@@ -86,11 +92,9 @@ function documentView(diagram, qa) {
       const subjects = [...new Set(named.map(({ name }) => name))];
       const heading = documentText(element.name);
       const status = qa && QA_STATUS.test(heading) ? heading : '';
-      const titleParts = status ? qaStatusSubjects(element.name, named) : [];
-      const title = status
-        ? titleParts.join(' · ') || (/^\s*API-\d/i.test(element.name) ? 'API 응답 확인' : '화면 상태 확인')
-        : heading || subjects[0] || '제목 없는 항목';
-      const description = subjects.filter((subject) => subject !== title && !titleParts.includes(subject));
+      const explained = status ? qaStatusHeading(element.name, named) : null;
+      const title = explained?.title ?? (heading || subjects[0] || '제목 없는 항목');
+      const description = subjects.filter((subject) => subject !== title && !explained?.subjects.includes(subject));
       const linkIds = links.map((link) => link?.id ?? link);
       const trace = [...new Set([element.trace_id, element.name, ...linkIds].flatMap(documentReferences))];
       return h('article', {}, h('p', {}, title, status ? h('span', { class: 'small' }, ' ', status) : null),

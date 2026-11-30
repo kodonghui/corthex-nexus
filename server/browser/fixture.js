@@ -33,6 +33,8 @@ const qaRows = [
   { name: 'SCR-001#stale', links: ['SCR-001', 'SPEC-001'] },
   { name: 'API-007#default' },
   { name: 'URI에서 #tab 조각 검사', links: ['SPEC-001'] },
+  { name: 'API-001#503', links: ['API-001'] },
+  { name: 'TC-042 #skipped' },
 ];
 
 function populate(db) {
