@@ -365,7 +365,13 @@ svg.pic foreignObject{overflow:visible}
 .plabel{display:flex;align-items:center;gap:6px;padding:0 8px;background:none;border:0;border-radius:var(--corthex-radius-box);color:var(--text-secondary);font:var(--corthex-type-label-01);font-weight:600;text-align:left;cursor:pointer}
 .plabel .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctx-head{display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--layer-01);border:1px dashed var(--border-strong-01);border-radius:var(--corthex-radius-box);color:var(--text-primary);font:600 1rem/1.2 var(--corthex-font-family-sans);letter-spacing:var(--corthex-type-label-01-letter-spacing);text-align:left;cursor:pointer}
-.ctx-head .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx-extender{position:absolute;top:0;left:0;visibility:hidden;pointer-events:none}
+.ctx-leader{stroke:var(--text-secondary);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.ctx-label .fo{padding:0;pointer-events:none}
+.ctx-label .fo>.ctx-head{width:max-content;max-width:220px;height:auto;min-height:28px;pointer-events:auto}
+.ctx-head .ctx-kind{white-space:nowrap}
+[data-title-only] .ctx-head .ctx-kind{display:none}
+.ctx-head .nm{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .fbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;background:none;border:0;border-radius:var(--corthex-radius-box);color:var(--text-primary);text-align:center;font:var(--corthex-type-body-compact-01);letter-spacing:var(--corthex-type-body-compact-01-letter-spacing);cursor:grab}
 .fbox.k-terminal{border-radius:var(--corthex-radius-pill)}
 .fbox .ln1{display:block;font-weight:600}

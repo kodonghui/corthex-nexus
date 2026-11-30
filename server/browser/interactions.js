@@ -53,6 +53,40 @@ test('NEXUS interactions in Chromium', async (t) => {
     }
   });
 
+  await t.test('Context names remain readable at fit and do not truncate at full size', async () => {
+    const label = '.ctx-head:has(.nm)';
+    const measure = () => read(`(() => [...document.querySelectorAll('.ctx-head .nm')].map(n => {
+      const r = n.getBoundingClientRect(), s = getComputedStyle(n);
+      return { text: n.textContent, left:r.left, right:r.right, top:r.top, bottom:r.bottom, visible: r.height, full: n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 3,
+        renderedFont: parseFloat(s.fontSize) * r.height / n.offsetHeight };
+    }))()`);
+    for (const width of [1440, 1024, 390]) {
+      await open(viewer(domain), label, width);
+      let names = await measure();
+      assert.ok(names.some(n => n.text.includes('접속 통제')));
+      assert.ok(names.every(n => n.full && n.renderedFont >= 12), `fit at ${width}: ${JSON.stringify(names)}`);
+      assert.ok(names.every((a, i) => names.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), `overlap at ${width}: ${JSON.stringify(names)}`);
+      await page.point('.ctx-label:last-of-type .ctx-head');
+      assert.ok(await read(`(() => { const box = document.querySelector('.boardbox:has(svg.pic)').getBoundingClientRect(); const r = [...document.querySelectorAll('.ctx-head')].at(-1).getBoundingClientRect(); return r.bottom <= box.bottom + 1 && r.right <= box.right + 1; })()`), `last heading reachable at ${width}`);
+      await page.click('[aria-label="원래 크기"]');
+      names = await measure();
+      assert.ok(names.every(n => n.full && n.renderedFont >= 12), `100% at ${width}: ${JSON.stringify(names)}`);
+      const [x, y] = await page.point(board);
+      await page.wheel(x, y, 360, 2);
+      names = await measure();
+      assert.ok(names.every(n => n.full && n.renderedFont >= 12), `wheel at ${width}: ${JSON.stringify(names)}`);
+    }
+    for (const path of [thread, changes]) {
+      await open(path, label, 390);
+      assert.ok((await measure()).every(n => n.full && n.renderedFont >= 12));
+    }
+    await openPanel(domain, label, 390);
+    assert.ok((await measure()).every(n => n.full && n.renderedFont >= 12));
+    await open(domain, '.ctx-head', 1440);
+    await page.click('.ctx-label:last-of-type .ctx-head');
+    assert.equal(await read("document.querySelector('.ctx-label:last-of-type .ctx-head').getAttribute('aria-pressed')"), 'true');
+  });
+
   await t.test('1. Wide panel pushes the project and narrow panel makes it inert', async () => {
     const geometry = () => read(`(() => {
       const content = document.querySelector('.nx > .view').getBoundingClientRect();

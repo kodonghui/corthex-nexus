@@ -28,7 +28,7 @@ import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { chooser, PAD, pictureOf, refreshBoardFonts, shownName, STICKIES, tagWord, WORDS } from './picture.js';
+import { chooser, PAD, pictureOf, refreshBoardFonts, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
 import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
@@ -567,6 +567,7 @@ function changeZoom(state, wanted, x, y, center = false) {
   svg.setAttribute('height', size.height * next);
   if (next < 0.64) svg.setAttribute('data-title-only', '');
   else svg.removeAttribute('data-title-only');
+  updateContextHeads(svg, next);
   if (center || next === state.fit) centerCanvas(box);
   else { box.scrollLeft = left; box.scrollTop = top; }
   updateZoomControls(state);

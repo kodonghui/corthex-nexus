@@ -63,7 +63,7 @@ function populate(db) {
       data.elements(diagram.drawing, [
         { key: 'context-a', kind: 'context', name: 'Context A', detail: { box: { x: 30, y: 1240, width: 360, height: 220 } } },
         { key: 'context-b', kind: 'context', status: 'removed', name: 'Context B', detail: { box: { x: 454, y: 1240, width: 360, height: 220 } } },
-        { key: 'context-i', kind: 'context', name: 'Context I', detail: { box: { x: 878, y: 1240, width: 360, height: 220 } } },
+        { key: 'context-i', kind: 'context', name: '접속 통제', detail: { box: { x: 878, y: 1240, width: 180, height: 220 } } },
       ]);
       const discussion = data.thread(diagram, { target: 'diagram', body: question });
       data.comment(discussion, { body: '첫 단계 카드에서 열 수 있어요.' });
