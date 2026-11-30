@@ -15,6 +15,7 @@
 
 import { isProjectName, PROJECTS_HREF, projectHref } from './address.js';
 import { newRequestKey, write } from './api.js';
+import { connectorCredentials } from './connector-credentials.js';
 import { h } from './dom.js';
 import { objectParticle } from './korean.js';
 import { STAGES } from './stages.js';
@@ -89,6 +90,7 @@ export function projectsBody({ data, shell }) {
     deletedNotice(page.deleted, projects),
     projectsPart(projects, shell.missed('projects'), shell),
     credentialsPart(data.credentials?.credentials ?? null, shell.missed('credentials'), page, shell),
+    connectorCredentials(data.connectorCredentials, shell.missed('connectorCredentials'), shell),
   ];
   const key = page.focus ?? (had === null ? null : `#${had}`);
   page.focus = null;

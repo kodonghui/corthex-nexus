@@ -27,6 +27,34 @@ test('NEXUS interactions in Chromium', async (t) => {
     await delay(250);
   }
 
+  await t.test('The screen opens and reports a view without randomUUID support', async () => {
+    const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true });",
+    });
+    try {
+      await open(project, stage(domain));
+      await delay(500);
+      assert.ok(server.views().some(view => view.path === project));
+    } finally {
+      await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    }
+  });
+
+  await t.test('The screen still opens when secure random values are unavailable', async () => {
+    const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true }); Object.defineProperty(Crypto.prototype, 'getRandomValues', { value: undefined, configurable: true }); const originalFetch = window.fetch; window.viewPosts = 0; window.fetch = (...args) => { if (args[0] === '/api/current-view') window.viewPosts++; return originalFetch(...args); };",
+    });
+    try {
+      const count = server.views().length;
+      await open(project, stage(domain));
+      await delay(500);
+      assert.equal(server.views().length, count);
+      assert.equal(await read('window.viewPosts'), 0);
+    } finally {
+      await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    }
+  });
+
   await t.test('DDD contexts have distinct surfaces, readable boundaries and labels', async () => {
     await open(viewer(domain), '.pic-frame');
     for (const theme of ['light', 'dark']) {
@@ -491,5 +519,64 @@ test('NEXUS interactions in Chromium', async (t) => {
       return { lines: range.getClientRects().length, aligned: text.top < button.bottom && text.bottom > button.top };
     })()`);
     assert.deepEqual(header, { lines: 1, aligned: true });
+  });
+
+  await t.test('Current view follows the displayed drawing and selected element', async () => {
+    await open(domain, '.stk');
+    await page.click('.stk');
+    await delay(500);
+    const view = server.views().find(item => item.path.startsWith(domain));
+    assert.ok(view);
+    assert.equal(view.screen, 'SCR-145');
+    assert.equal(view.project, 'interaction-demo');
+    assert.equal(view.stage, '01-domain');
+    assert.equal(view.diagram, server.diagram);
+    assert.match(view.drawing, /^dw_/);
+    assert.equal(view.selection, 'node-0');
+    assert.equal(view.visible, true);
+    await read("history.replaceState(null, '', location.pathname + '?thread=' + " + JSON.stringify(server.thread) + ")");
+    await delay(250);
+    assert.equal(server.views().find(item => item.path.includes('thread=')).selection, 'node-0');
+    await read("history.replaceState(null, '', location.pathname + '?d=' + " + JSON.stringify(server.diagram) + "+ '&thread=' + " + JSON.stringify(server.thread) + ")");
+    await delay(250);
+    assert.equal(server.views().find(item => item.path.includes('d=')).selection, 'node-0');
+
+
+    server.removeElement('node-0');
+    await read("document.dispatchEvent(new Event('visibilitychange'))");
+    await delay(750);
+    assert.equal(server.views().find(item => item.path.startsWith(domain)).selection, null);
+    const previousDevice = server.views().find(item => item.path.startsWith(domain)).device;
+    await read("window.duplicateView = window.open(location.href, '_blank'); true");
+    await delay(1000);
+    const devices = server.views().filter(item => item.path.startsWith(domain)).map(item => item.device);
+    assert.ok(devices.some(id => id !== previousDevice), 'duplicated tabs report separately');
+    await read('window.duplicateView.close(); true');
+    await page.send('Page.bringToFront');
+    server.openWorkshop();
+    await open(domain + '?d=' + server.diagram, '.stk');
+    await page.click('.stk');
+    await delay(300);
+    const device = server.views().find(item => item.path.includes('?d=') && item.visible).device;
+    await page.click('nav.steps a[href="' + domain + '"]');
+    await delay(700);
+    const workshopView = server.views().find(item => item.device === device);
+    assert.equal(workshopView.path, domain);
+    assert.equal(workshopView.diagram, null);
+    assert.equal(workshopView.selection, null);
+    server.closeWorkshop();
+    await open(domain, '.stk');
+    await page.click('.stk');
+    await delay(300);
+    const sameAddressDevice = server.views().find(item => item.path === domain && item.visible).device;
+    server.openWorkshop();
+    await read("document.dispatchEvent(new Event('visibilitychange'))");
+    await delay(800);
+    const changed = server.views().find(item => item.device === sameAddressDevice);
+    assert.equal(changed.diagram, null);
+    assert.equal(changed.selection, null);
+
+
+
   });
 });

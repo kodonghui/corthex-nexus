@@ -93,6 +93,13 @@
    "message": "docs/03-user-flow/FL-013-link-a-notion-page-or-jira-project.md: document belongs to no declared part",
    "by": "scan",
    "stage": "03-user-flow"
+  },
+  {
+   "rule": "part-unknown",
+   "level": "info",
+   "message": "docs/03-user-flow/FL-014-connect-claude.md: document belongs to no declared part",
+   "by": "scan",
+   "stage": "03-user-flow"
   }
  ],
  "left_out": [],
@@ -237,6 +244,17 @@
     "key": "docs/03-user-flow/FL-013-link-a-notion-page-or-jira-project.md",
     "source": {
      "text": "# FL-013 Link a Notion page or a Jira project\n\n[한국어](FL-013-link-a-notion-page-or-jira-project.ko.md)\n\nGoal: The owner links another tool to a project or a stage and sees its status beside the stage, read only.\n\nServes: REQ-058, REQ-059, REQ-060, REQ-061\n\n```mermaid\nflowchart TD\n  A([\"Owner adds a link to a<br/>project or stage<br/>REQ-058\"])\n  B{\"Can the tool be read now?<br/>REQ-061\"}\n  C[\"Show the status read from<br/>it, never writing<br/>REQ-058, REQ-060\"]\n  D[\"Show the last known status<br/>and its time<br/>REQ-061\"]\n  E{\"Owner removes the link?<br/>REQ-059\"}\n  F[\"Drop the link<br/>REQ-059\"]\n  Z([\"End\"])\n  A e1@--> B\n  B e2@-->|yes| C\n  B e3@-->|no| D\n  C e4@--> E\n  D e5@--> E\n  E e6@-->|yes| F\n  E e7@-->|no| Z\n  F e8@--> Z\n  %% legend: below\n  classDef term fill:#e7f5ff,stroke:#1c7ed6,color:#212529\n  classDef proc fill:#f8f9fa,stroke:#495057,color:#212529\n  classDef decide fill:#f3f0ff,stroke:#7048e8,color:#212529\n  classDef gap fill:#f1f3f5,stroke:#adb5bd,stroke-dasharray:2 3,color:#495057\n  classDef pass stroke:#868e96,stroke-width:1.5px\n  class A,Z term\n  class C,D,F proc\n  class B,E decide\n  class e1,e2,e3,e4,e5,e6,e7,e8 pass\n```\n\n| Shape | Means |\n| --- | --- |\n| Rounded box | Where the flow starts or ends |\n| Rectangle | A step |\n| Diamond | A decision; each branch is labelled |\n\n## Failure paths\n\n- Show the last known status and its time (REQ-061)\n"
+    }
+   }
+  },
+  {
+   "sha256": "4684db0ec13e71b9574a04da7ae0e5deef595750d1bf1f6d59829c62c8e305c3",
+   "picture": {
+    "part": "",
+    "stage": "03-user-flow",
+    "key": "docs/03-user-flow/FL-014-connect-claude.md",
+    "source": {
+     "text": "# FL-014 Connect Claude\n\n[한국어](FL-014-connect-claude.ko.md)\n\nGoal: The owner connects Claude to read and leave pins, then can revoke access.\n\nServes: REQ-066, REQ-085, REQ-086, REQ-087\n\nThe owner issues a connector credential and enters its secret once in Claude. Claude can read and pin; confirmation and cancellation are unavailable.\n\n```mermaid\nflowchart TD\n  A([\"Owner issues credential<br/>REQ-085\"])\n  B[\"Show secret once<br/>REQ-085\"]\n  C[\"Claude reads or pins<br/>REQ-086\"]\n  D{\"Owner revokes?<br/>REQ-085\"}\n  E[\"Refuse later requests<br/>REQ-066\"]\n  Z([\"End\"])\n  A e1@--> B\n  B e2@--> C\n  C e3@--> D\n  D e4@-->|yes| E\n  D e5@-->|no| Z\n  E e6@--> Z\n  %% legend: below\n  classDef term fill:#e7f5ff,stroke:#1c7ed6,color:#212529\n  classDef proc fill:#f8f9fa,stroke:#495057,color:#212529\n  classDef decide fill:#f3f0ff,stroke:#7048e8,color:#212529\n  classDef gap fill:#f1f3f5,stroke:#adb5bd,stroke-dasharray:2 3,color:#495057\n  classDef pass stroke:#868e96,stroke-width:1.5px\n  class A,Z term\n  class B,C,E proc\n  class D decide\n  class e1,e2,e3,e4,e5,e6 pass\n```\n\n| Shape | Means |\n| --- | --- |\n| Rounded box | Start or end |\n| Rectangle | A step |\n| Diamond | A decision; branches are labelled |\n\nFailure paths: invalid or revoked credentials are refused; a stale picture must be read again before adding a pin.\n"
     }
    }
   }

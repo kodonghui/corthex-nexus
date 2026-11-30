@@ -212,3 +212,5 @@ Item 240 makes no schema change. The ten-second undo is held by the client; conf
 ## Picture pins
 
 The picture pin table holds the original drawing, coordinates, screen label when present, note and author. Fix and close times remain on that row. Both drawing and diagram deletion cascade to pins. The migration closes obsolete owner confirmation to-dos while preserving confirmation history.
+
+Connector credentials (TBL-174) are separate from agent credentials and store only the digest. Current view reports are transient memory, not database rows; pin retries use the existing request-key store with a connector-specific actor.

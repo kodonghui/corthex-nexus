@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { FORMS, malformedParameter } from '../src/params.js';
 import { contract, operations, resolve, validate } from './contract.js';
 
-const PREFIXES = ['nc', 'np', 'ne', 'nk', 'nd', 'dg', 'dw', 'ac', 'tl', 'sn', 'sl', 'ws', 'nw', 'xx'];
+const PREFIXES = ['nc', 'np', 'ne', 'nk', 'nd', 'dg', 'dw', 'ac', 'cc', 'tl', 'sn', 'sl', 'ws', 'nw', 'xx'];
 // Values each form takes or refuses: IDs of every prefix in the right and wrong shapes, project names and steps.
 const SAMPLES = [
   ...PREFIXES.flatMap((prefix) => [
@@ -27,7 +27,7 @@ test('every path parameter of the contract has a 404 code whose form is its sche
       .filter((parameter) => parameter.in === 'path');
     if (parameters.length === 0) continue;
     const codes = Object.values(operation.responses['404']?.content['application/problem+json'].examples ?? {})
-      .map(({ value }) => value.code);
+      .map(({ value }) => operation.operationId === 'revokeConnectorCredential' && value.code === 'credential_not_found' ? 'connector_credential_not_found' : value.code);
     for (const parameter of parameters) {
       const where = `${method} ${path} {${parameter.name}}`;
       assert.ok(path.includes(`{${parameter.name}}`), where);

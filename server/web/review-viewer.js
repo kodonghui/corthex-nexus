@@ -1,5 +1,6 @@
 import { changesHref, diagramApi, pictureHref, projectApi, stageHref } from './address.js';
 import { isRetryableOutcome, newRequestKey } from './api.js';
+import { reportPicture } from './current-view.js';
 import { CHANGE_WORDS } from './changes.js';
 import { CONFIRM_WORDS, reviewKind } from './confirm.js';
 import { fill, h, s } from './dom.js';
@@ -122,6 +123,7 @@ function variantNames(row) {
 }
 
 export function pictureViewer({ project, row, diagram, shell, onClose, onChange = noop, onPick, onRefresh = () => shell.reload(), workshopOpen = false, comparison = false, large = false }) {
+  reportPicture(diagram);
   const target = pictureHref(project, row.part, row.stage, diagram?.id);
   const stage = stageOf(row.stage);
   const labels = variantNames(row);

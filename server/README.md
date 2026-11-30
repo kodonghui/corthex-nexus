@@ -26,6 +26,7 @@ The values in angle brackets are placeholders; the real ones stay in the server'
 | --- | --- | --- |
 | `NEXUS_HOST` | `127.0.0.1` | The address the server listens on: an IP address or `localhost`. The gate's tunnel reaches the server on the same machine. |
 | `NEXUS_PORT` | `8787` | The port, 0 to 65535. With 0 the system chooses a free port, which the start line names. |
+| `NEXUS_MCP_HOST` | empty | Exact lowercase host name accepted by the connector endpoint; when empty, the endpoint refuses requests. Set it to the deployment host without a scheme, port or path. |
 | `NEXUS_DATA_DIR` | none | The absolute path of the folder that holds the store. A new install creates the folder, readable by its owner only; the store file is always readable by its owner only, whatever the folder allows. |
 | `NEXUS_BACKUP_DIR` | none | The absolute path of the folder that holds the daily backups (see [Daily backup](#daily-backup)). The first backup creates it, readable by its owner only. |
 | `NEXUS_BACKUP_TIME` | `03:00` | When the day's backup runs, as `HH:MM` in UTC. The default is an example; the deploy (TASK-464) sets the real time. |

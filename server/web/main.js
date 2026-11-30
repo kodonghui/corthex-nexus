@@ -3,6 +3,8 @@
 import { parseAddress } from './address.js';
 import { MISSING, SCREENS } from './screens.js';
 import { startShell } from './shell.js';
+import { startCurrentView } from './current-view.js';
 
 const address = parseAddress(globalThis.location.pathname, globalThis.location.search);
 startShell(document.getElementById('app'), address === null ? MISSING : SCREENS[address.screen], address ?? {});
+startCurrentView();

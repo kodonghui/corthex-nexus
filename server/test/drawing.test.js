@@ -28,7 +28,7 @@ const FLOW = 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md';
 const SCREEN = 'docs/08-screens/SCR-143.md';
 // What this repository's snapshot draws (see test/snapshots.test.js).
 const DIAGRAMS_02 = 12;
-const DIAGRAMS_03 = 28;
+const DIAGRAMS_03 = 29;
 // The stages the hub read that have no items, which draw empty item tables in 0.3, where 08 and 09 show pictures.
 const EMPTY_03 = ['12-qa', '13-presentation'];
 
@@ -168,7 +168,7 @@ describe('drawing a snapshot', () => {
     // The ERD's tables, keyed by their trace IDs; the mockup's tokens, keyed by their names.
     const erd = elements(drawings(diagram(name, '/pictures/05-erd/nexus').id)[0].id);
     const tables = pictureOf(snapshot, '05-erd').source.tables;
-    assert.equal(erd.length, 28);
+    assert.equal(erd.length, 29);
     assert.deepEqual(erd.map((row) => [row.element_key, row.trace_id, row.kind, row.name, row.parent_key, row.status]),
       tables.map((table) => [table.id, table.id, 'table', table.name, null, null]));
     assert.deepEqual(JSON.parse(erd[0].detail), { where: tables[0].where });
@@ -190,7 +190,7 @@ describe('drawing a snapshot', () => {
     ]);
     const flows = elements(drawings(diagram(name, '/items/03-user-flow').id)[0].id);
     assert.deepEqual(flows.map((row) => row.element_key), snapshot.items.filter((item) => item.stage === '03-user-flow').map((item) => item.id));
-    assert.equal(flows.length, 13);
+    assert.equal(flows.length, 14);
   });
 
   test('a stage the hub read that has no items draws an empty item table; one it did not read has none (SPEC-005)', async () => {
@@ -327,7 +327,7 @@ describe('drawing a snapshot', () => {
     test('a 0.2 snapshot keeps the pictures of stages 03, 08 and 09 as last drawn, and draws no item table for them', async () => {
       const first = repositorySnapshot(FORMAT_03, { name, commit: a });
       keys = files(first);
-      assert.equal(keys.length, 19);
+      assert.equal(keys.length, 20);
       assert.equal((await push(first)).status, 201);
       const answer = await push(repositorySnapshot(FORMAT_02, { name, commit: b, replaces: a }));
       assert.deepEqual([answer.json.diagrams, answer.json.failures], [counted({ unchanged: DIAGRAMS_03 }), []]);
@@ -473,8 +473,8 @@ describe('drawing a snapshot', () => {
       clock.now = START + 6000;
       const snapshot = repositorySnapshot(FORMAT_03, { name, commit: a });
       const answer = await push(snapshot);
-      assert.deepEqual([answer.json.same_commit, answer.json.diagrams], [true, counted({ drawn: 19, unchanged: DIAGRAMS_02 - 3, removed: 3 })]);
-      // The tables of 03, 08 and 09 make way: 03's with its 13 rows, and the empty ones of 08 and 09.
+      assert.deepEqual([answer.json.same_commit, answer.json.diagrams], [true, counted({ drawn: 20, unchanged: DIAGRAMS_02 - 3, removed: 3 })]);
+      // The tables of 03, 08 and 09 make way: 03's with its 14 rows, and the empty ones of 08 and 09.
       for (const stage of ['03-user-flow', '08-screen-states', '09-mockup']) assert.equal(diagram(name, `/items/${stage}`).removed_at, at(clock.now));
       // The files are drawn from the revision they complete.
       for (const picture of snapshot.pictures.filter((each) => KEYED.has(each.stage))) {
@@ -509,7 +509,7 @@ describe('drawing a snapshot', () => {
       assert.deepEqual([first.json.diagrams, first.json.failures], [counted({ drawn: DIAGRAMS_02 - 1, failed: 1 }), expected]);
       const answer = await push(newer);
       assert.deepEqual([answer.json.same_commit, answer.json.diagrams, answer.json.failures],
-        [true, counted({ drawn: 19, unchanged: DIAGRAMS_02 - 4, failed: 1, removed: 3 }), expected]);
+        [true, counted({ drawn: 20, unchanged: DIAGRAMS_02 - 4, failed: 1, removed: 3 }), expected]);
       assert.deepEqual(drawings(diagram(failing, '/pictures/05-erd/nexus').id).map((drawing) => drawing.status), ['failed']);
     });
   });

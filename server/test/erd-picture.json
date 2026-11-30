@@ -1,7 +1,7 @@
 {
  "about": "The pinned hub's stage-05 picture of db/nexus.sql, as its erd.py makes it, and the SHA-256 of the file. tests/test_erd_picture.py checks it against the pinned hub and says how to make it again.",
  "source": "db/nexus.sql",
- "sha256": "cf6e1fa77e9eed1800b34fde2965155833e61bf9cf3a117068e0b3ff80090e82",
+ "sha256": "83c52e3e465af7ffba15b40619a5807125bac3afe27a74bc4bad071bb094ed11",
  "part": "nexus",
  "checks": [],
  "picture": {
@@ -2667,6 +2667,66 @@
     ],
     "where": "db/nexus.sql:557",
     "terms": []
+   },
+   {
+    "id": "TBL-174",
+    "name": "connector_credentials",
+    "context": "CTX-043",
+    "removed": false,
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER",
+      "null": false,
+      "where": "db/nexus.sql:584"
+     },
+     {
+      "name": "name",
+      "type": "TEXT",
+      "null": false,
+      "where": "db/nexus.sql:585"
+     },
+     {
+      "name": "secret_digest",
+      "type": "TEXT",
+      "null": false,
+      "where": "db/nexus.sql:586"
+     },
+     {
+      "name": "issued_at",
+      "type": "TEXT",
+      "null": false,
+      "where": "db/nexus.sql:587"
+     },
+     {
+      "name": "revoked_at",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:588"
+     }
+    ],
+    "primary_key": [
+     "id"
+    ],
+    "unique": [
+     {
+      "columns": [
+       "name"
+      ],
+      "partial": false
+     },
+     {
+      "columns": [
+       "secret_digest"
+      ],
+      "partial": false
+     }
+    ],
+    "foreign_keys": [],
+    "where": "db/nexus.sql:581",
+    "terms": [
+     "TERM-227"
+    ]
    }
   ],
   "without_table": [

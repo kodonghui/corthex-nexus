@@ -9446,5 +9446,344 @@
     }
    }
   ]
+ },
+ "docs/03-user-flow/FL-014-connect-claude.md": {
+  "name": "FL-014 Connect Claude",
+  "elements": [
+   {
+    "key": "A",
+    "kind": "terminal",
+    "name": "Owner issues credential",
+    "parent": null,
+    "detail": {
+     "id": "A",
+     "lines": [
+      "Owner issues credential"
+     ],
+     "ids": [
+      "REQ-085"
+     ],
+     "marks": [],
+     "lane": null,
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:13",
+     "box": {
+      "x": 32,
+      "y": 0,
+      "width": 222,
+      "height": 64
+     }
+    }
+   },
+   {
+    "key": "B",
+    "kind": "step",
+    "name": "Show secret once",
+    "parent": null,
+    "detail": {
+     "id": "B",
+     "lines": [
+      "Show secret once"
+     ],
+     "ids": [
+      "REQ-085"
+     ],
+     "marks": [],
+     "lane": null,
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:14",
+     "box": {
+      "x": 73,
+      "y": 112,
+      "width": 140,
+      "height": 64
+     }
+    }
+   },
+   {
+    "key": "C",
+    "kind": "step",
+    "name": "Claude reads or pins",
+    "parent": null,
+    "detail": {
+     "id": "C",
+     "lines": [
+      "Claude reads or pins"
+     ],
+     "ids": [
+      "REQ-086"
+     ],
+     "marks": [],
+     "lane": null,
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:15",
+     "box": {
+      "x": 59,
+      "y": 224,
+      "width": 168,
+      "height": 64
+     }
+    }
+   },
+   {
+    "key": "D",
+    "kind": "decision",
+    "name": "Owner revokes?",
+    "parent": null,
+    "detail": {
+     "id": "D",
+     "lines": [
+      "Owner revokes?"
+     ],
+     "ids": [
+      "REQ-085"
+     ],
+     "marks": [],
+     "lane": null,
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:16",
+     "box": {
+      "x": 16.5,
+      "y": 336,
+      "width": 253,
+      "height": 127
+     }
+    }
+   },
+   {
+    "key": "E",
+    "kind": "step",
+    "name": "Refuse later requests",
+    "parent": null,
+    "detail": {
+     "id": "E",
+     "lines": [
+      "Refuse later requests"
+     ],
+     "ids": [
+      "REQ-066"
+     ],
+     "marks": [],
+     "lane": null,
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:17",
+     "box": {
+      "x": 0,
+      "y": 531,
+      "width": 176,
+      "height": 64
+     }
+    }
+   },
+   {
+    "key": "Z",
+    "kind": "terminal",
+    "name": "End",
+    "parent": null,
+    "detail": {
+     "id": "Z",
+     "lines": [
+      "End"
+     ],
+     "ids": [],
+     "marks": [],
+     "lane": null,
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:18",
+     "box": {
+      "x": 92,
+      "y": 643,
+      "width": 102,
+      "height": 44
+     }
+    }
+   },
+   {
+    "key": "A->B",
+    "kind": "arrow",
+    "name": "",
+    "parent": "A",
+    "detail": {
+     "id": "e1",
+     "from": "A",
+     "to": "B",
+     "label": "",
+     "line": "pass",
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:19",
+     "points": [
+      {
+       "x": 143,
+       "y": 64
+      },
+      {
+       "x": 143,
+       "y": 112
+      }
+     ],
+     "label_box": null
+    }
+   },
+   {
+    "key": "B->C",
+    "kind": "arrow",
+    "name": "",
+    "parent": "B",
+    "detail": {
+     "id": "e2",
+     "from": "B",
+     "to": "C",
+     "label": "",
+     "line": "pass",
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:20",
+     "points": [
+      {
+       "x": 143,
+       "y": 176
+      },
+      {
+       "x": 143,
+       "y": 224
+      }
+     ],
+     "label_box": null
+    }
+   },
+   {
+    "key": "C->D",
+    "kind": "arrow",
+    "name": "",
+    "parent": "C",
+    "detail": {
+     "id": "e3",
+     "from": "C",
+     "to": "D",
+     "label": "",
+     "line": "pass",
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:21",
+     "points": [
+      {
+       "x": 143,
+       "y": 288
+      },
+      {
+       "x": 143,
+       "y": 336
+      }
+     ],
+     "label_box": null
+    }
+   },
+   {
+    "key": "D->E",
+    "kind": "arrow",
+    "name": "yes",
+    "parent": "D",
+    "detail": {
+     "id": "e4",
+     "from": "D",
+     "to": "E",
+     "label": "yes",
+     "line": "pass",
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:22",
+     "points": [
+      {
+       "x": 100.83,
+       "y": 463
+      },
+      {
+       "x": 100.83,
+       "y": 475
+      },
+      {
+       "x": 88,
+       "y": 475
+      },
+      {
+       "x": 88,
+       "y": 531
+      }
+     ],
+     "label_box": {
+      "x": 94,
+      "y": 487,
+      "width": 30,
+      "height": 20
+     }
+    }
+   },
+   {
+    "key": "D->Z",
+    "kind": "arrow",
+    "name": "no",
+    "parent": "D",
+    "detail": {
+     "id": "e5",
+     "from": "D",
+     "to": "Z",
+     "label": "no",
+     "line": "pass",
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:23",
+     "points": [
+      {
+       "x": 185.17,
+       "y": 463
+      },
+      {
+       "x": 185.17,
+       "y": 475
+      },
+      {
+       "x": 198,
+       "y": 475
+      },
+      {
+       "x": 198,
+       "y": 631
+      },
+      {
+       "x": 160,
+       "y": 631
+      },
+      {
+       "x": 160,
+       "y": 643
+      }
+     ],
+     "label_box": {
+      "x": 204,
+      "y": 487,
+      "width": 23,
+      "height": 20
+     }
+    }
+   },
+   {
+    "key": "E->Z",
+    "kind": "arrow",
+    "name": "",
+    "parent": "E",
+    "detail": {
+     "id": "e6",
+     "from": "E",
+     "to": "Z",
+     "label": "",
+     "line": "pass",
+     "where": "docs/03-user-flow/FL-014-connect-claude.md:24",
+     "points": [
+      {
+       "x": 88,
+       "y": 595
+      },
+      {
+       "x": 88,
+       "y": 631
+      },
+      {
+       "x": 126,
+       "y": 631
+      },
+      {
+       "x": 126,
+       "y": 643
+      }
+     ],
+     "label_box": null
+    }
+   }
+  ]
  }
 }

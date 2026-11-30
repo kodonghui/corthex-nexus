@@ -16,7 +16,7 @@
       path: /p
       access: the owner, signed in through the gate
       status: active
-      flows: [FL-001, FL-002, FL-009, FL-010]
+      flows: [FL-001, FL-002, FL-009, FL-010, FL-014]
       terms: [CTX-037, TERM-223]
     - id: SCR-144
       name: Project

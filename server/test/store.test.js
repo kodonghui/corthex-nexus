@@ -111,9 +111,9 @@ describe('the store of a new install', () => {
 
     const built = shapeOf(db);
     assert.deepEqual(built, shapeOf(schema));
-    // The schema's 28 tables, TBL-146 to TBL-173, were compared, each with its trace ID in db/nexus.sql.
+    // The schema's 29 tables, TBL-146 to TBL-174, were compared, each with its trace ID in db/nexus.sql.
     const traced = [...readFileSync(SCHEMA, 'utf8').matchAll(/^-- TBL-(\d{3}) (\w+) /gm)];
-    assert.deepEqual(traced.map((match) => Number(match[1])), Array.from({ length: 28 }, (_, index) => 146 + index));
+    assert.deepEqual(traced.map((match) => Number(match[1])), Array.from({ length: 29 }, (_, index) => 146 + index));
     assert.deepEqual(Object.keys(built.columns).sort(), traced.map((match) => match[2]).sort());
 
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');

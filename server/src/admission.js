@@ -14,6 +14,7 @@ import { Problem } from './problem.js';
 // The operations of api/openapi.yaml by their x-corthex family. test/admission.test.js checks both lists against the
 // contract.
 export const OWNER_ACTIONS = Object.freeze([
+  'listConnectorCredentials', 'issueConnectorCredential', 'revokeConnectorCredential', 'recordCurrentView',
   'acceptProposal', 'addNote', 'addToolLink', 'cancelConfirmation', 'cancelDirectEdit', 'changeNote', 'closeThread',
   'listPicturePins', 'changeOwnerPin', 'confirmDiagram', 'confirmStep', 'connectNotes', 'deleteProject', 'getDiagram', 'getMockupPage', 'getOwnerTodo',
   'getProject', 'getRemovalPreview', 'getThread', 'getWorkshop', 'importMiroBoard', 'issueCredential',

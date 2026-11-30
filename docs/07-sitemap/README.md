@@ -29,7 +29,7 @@ The tree gives the main destinations. Project settings also links to each projec
 | ID | Screen | Path | Who can see it | Flows | Read model |
 | --- | --- | --- | --- | --- | --- |
 | SCR-142 | Projects and to-do | `/` | the owner, signed in through the gate | FL-001, FL-002, FL-003, FL-006, FL-007, FL-008, FL-011 | CTX-041, TERM-225 |
-| SCR-143 | ↳ Projects | `/p` | the owner, signed in through the gate | FL-001, FL-002, FL-009, FL-010 | CTX-037, TERM-223 |
+| SCR-143 | ↳ Projects | `/p` | the owner, signed in through the gate | FL-001, FL-002, FL-009, FL-010, FL-014 | CTX-037, TERM-223 |
 | SCR-144 | ↳ Project | `/p/{project}` | the owner, signed in through the gate | FL-002, FL-006, FL-010, FL-013 | CTX-037, TERM-223 |
 | SCR-145 | ↳ ↳ Stage workbench | `/p/{project}/{part}/{stage}` | the owner, signed in through the gate | FL-001, FL-002, FL-003, FL-004, FL-005, FL-006, FL-007, FL-008, FL-012, FL-013 | CTX-037, TERM-222 |
 | SCR-146 | ↳ ↳ ↳ Changes since the last confirmation | `/p/{project}/{part}/{stage}/changes` | the owner, signed in through the gate | FL-002, FL-004, FL-006 | CTX-039, TERM-224 |
@@ -111,6 +111,7 @@ Every flow step that shows the owner something has a screen. The letters are the
 | FL-012 | A, B, C, E, F, I, M, N | SCR-145 |
 | FL-013 | A, E, F | SCR-144 |
 | FL-013 | C, D | SCR-144, SCR-145 |
+| FL-014 | A, B, D | SCR-143 |
 
 Steps that show nothing on a page: what agents send, claim and report, and the answers they get, among them the refusals R1 to R3 of FL-001 and FL-007, R1 and R3 of FL-003, R2 of FL-006 and R1 of FL-010 and FL-012, the release of an idle claim (FL-005 R1) and the refusal of a revoked credential (FL-009 F); storing a credential's digest (FL-009 C); and the backup jobs and restore rehearsal (FL-011). A decision box takes the screen of the step it leads to.
 
