@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { document, domain, erd, flow, mockup, project, startFixture } from './fixture.js';
+import { document, domain, erd, flow, mockup, project, qa, qaReference, question, startFixture } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -165,5 +165,132 @@ test('NEXUS interactions in Chromium', async (t) => {
     const changesShell = await geometry();
     assert.ok(await read("Boolean(document.querySelector('.page-part'))"), 'changes content renders');
     assert.deepEqual({ destinations, threadShell, changesShell }, { destinations: [thread, changes], threadShell: main, changesShell: main });
+  });
+
+  await t.test('Walk 1. Zoomed-out hotspots show a short title and hide the full text', async () => {
+    await open(viewer(domain), '.stk .nm');
+    const [x, y] = await page.point(board);
+    await page.wheel(x, y, 800, 2);
+    const summary = await read(`(() => {
+      const card = [...document.querySelectorAll('.stk')].find(card => card.textContent.includes('핫스팟'));
+      const visible = [...card.children].filter(el => el.getBoundingClientRect().height > 0);
+      return visible.map(el => el.textContent);
+    })()`);
+    assert.equal(summary.length, 1);
+    assert.ok([...summary[0]].length <= 32, 'hotspot shows a short title instead of its entire sentence');
+    await page.click('[aria-label="원래 크기"]');
+    assert.ok(await read("[...document.querySelectorAll('.stk')].some(card => card.textContent.includes('핫스팟') && [...card.children].some(el => el.getBoundingClientRect().height > 0 && el.textContent.length > 100))"));
+  });
+
+  await t.test('Walk 2. The comments link opens the same viewer with the comments immediately visible', async () => {
+    for (const width of [1440, 390]) {
+      await open(viewer(domain), board, width);
+      await page.click('.review-head a[href*="thread="]');
+      await page.until("location.search.includes('thread=')");
+      await delay(280);
+      const result = await read(`(() => {
+        const text = ${JSON.stringify(question)};
+        const comment = [...document.querySelectorAll('p')].find(el => el.textContent === text);
+        const bounds = comment?.getBoundingClientRect();
+        return [Boolean(document.querySelector('.picture-viewer .review-content .boardbox')),
+          Boolean(bounds && bounds.top >= 0 && bounds.bottom <= innerHeight),
+          Boolean(document.querySelector('.tabs'))];
+      })()`);
+      assert.deepEqual(result, [true, true, false], `${width}px first viewport`);
+    }
+  });
+
+  await t.test('Walk 3. Panel opening is linkable and browser Back and Forward restore its state', async () => {
+    await openPanel(document, '.review-document');
+    const linked = await read('location.pathname + location.search');
+    assert.notEqual(linked, project);
+    const { currentIndex, entries } = await page.send('Page.getNavigationHistory');
+    await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id });
+    await page.until("location.search === '' && !document.querySelector('.stage-panel[open]')");
+    assert.equal(await read('location.pathname'), project);
+    await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex].id });
+    await page.waitFor('.stage-panel .review-document');
+    await open(linked, '.stage-panel .review-document');
+    await page.click('.stage-panel button[aria-label="닫기"], .stage-panel .review-head-links button');
+    await page.until("location.search === '' && !document.querySelector('.stage-panel[open]')");
+  });
+
+  await t.test('Walk 4. Pictures open fitted and zoom out stops at fit without losing the center at 100%', async () => {
+    const dimensions = () => read(`(() => {
+      const box = document.querySelector(${JSON.stringify(board)});
+      const svg = box.querySelector('svg.pic');
+      const view = svg.viewBox.baseVal;
+      const rect = svg.getBoundingClientRect();
+      return { scale: rect.width / view.width, width: box.clientWidth, height: box.clientHeight,
+        pictureWidth: rect.width, pictureHeight: rect.height, x: box.scrollLeft, y: box.scrollTop,
+        center: [(box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, (box.scrollTop + box.clientHeight / 2) / box.scrollHeight] };
+    })()`);
+    for (const path of [domain, flow, erd]) {
+      await open(viewer(path), board);
+      await delay(240);
+      const initial = await dimensions();
+      assert.ok(initial.pictureWidth <= initial.width && initial.pictureHeight <= initial.height, path + ' opens fitted');
+      const [x, y] = await page.point(board);
+      await page.wheel(x, y, 1400, 2);
+      assert.equal((await dimensions()).scale, initial.scale, path + ' wheel floor');
+      assert.ok(await read("document.querySelector('[aria-label=축소]').disabled"), path + ' button floor');
+      await page.click('[aria-label="원래 크기"]');
+      const original = await dimensions();
+      assert.ok(Math.abs(original.scale - 1) < 0.01 && original.center.every(value => value > 0.25 && value < 0.75), path + ' reset centers');
+    }
+  });
+
+  await t.test('Walk 5. Stage headings use Korean display names for generated document titles', async () => {
+    for (const path of [document, qa]) {
+      await openPanel(path, '.review-document');
+      assert.match(await read("document.querySelector('.stage-panel h1').textContent"), /[가-힣]/);
+    }
+    await open(thread, board);
+    assert.match(await read("document.querySelector('main h1, .board-col h1').textContent"), /[가-힣]/);
+  });
+
+  await t.test('Walk 6. QA row headings keep grouped references and remove orphan separators', async () => {
+    await openPanel(qa, '.review-document');
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-document article > p:first-child')].slice(0, 2).map(el => el.textContent)"),
+      [qaReference, '업그레이드']);
+  });
+
+  await t.test('Walk 7. A 850px window uses a modal before the project column becomes too narrow', async () => {
+    await openPanel(domain, board, 850);
+    assert.ok(await read("document.querySelector('.stage-panel').matches(':modal') && document.querySelector('.nx > .view').offsetWidth >= 400"));
+  });
+
+  await t.test('Walk 8. Clicking the actual narrow backdrop dismisses the panel', async () => {
+    await openPanel(document, '.review-document', 390);
+    const x = 380;
+    const y = 830;
+    await page.mouse('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
+    await page.mouse('mouseReleased', x, y, { button: 'left', clickCount: 1 });
+    await delay(220);
+    assert.ok(await read("!document.querySelector('.stage-panel[open]') && document.activeElement.matches(" + JSON.stringify(stage(document)) + ')'));
+  });
+
+  await t.test('Walk 9. Picture and changes use one confirmation label', async () => {
+    const label = () => read("[...document.querySelectorAll('main button, .wb button')].find(el => /확정하고/.test(el.textContent))?.textContent");
+    await open(viewer(mockup), frame);
+    const pictureLabel = await label();
+    await open(mockup + '/changes', '.panel-col');
+    await page.until("[...document.querySelectorAll('.panel-col button')].some(el => /확정하고/.test(el.textContent))");
+    assert.ok(pictureLabel);
+    assert.equal(await label(), pictureLabel);
+  });
+
+  await t.test('Walk 10. Breadcrumb text and separators share the same line', async () => {
+    for (const path of [project, thread, changes]) {
+      await open(path, '.crumb a');
+      const heights = await read(`(() => {
+        return [...document.querySelectorAll('.crumb > :is(a, span)')].slice(0, 2).map(node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getBoundingClientRect().top;
+        });
+      })()`);
+      assert.ok(Math.abs(heights[0] - heights[1]) <= 1, path);
+    }
   });
 });

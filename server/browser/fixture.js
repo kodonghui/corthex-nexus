@@ -18,6 +18,9 @@ export const document = project + '/_/02-prd';
 export const flow = project + '/_/03-user-flow';
 export const erd = project + '/_/05-erd';
 export const mockup = project + '/_/09-mockup';
+export const qa = project + '/_/12-qa';
+export const question = '그림에서 사용자가 처음 누르는 곳은 어디인가요?';
+export const qaReference = 'TC-039·040·041·042';
 
 function populate(db) {
   const data = seed(db);
@@ -25,13 +28,15 @@ function populate(db) {
   for (const [stage, kind, node] of [
     ['01-domain', 'ddd_board', 'event'], ['02-prd', 'item_table', 'row'],
     ['03-user-flow', 'user_flow', 'step'], ['05-erd', 'erd', 'table'],
-    ['09-mockup', 'mockup', 'token'],
+    ['09-mockup', 'mockup', 'token'], ['12-qa', 'item_table', 'row'],
   ]) {
     const sourceKey = '/pictures/' + stage;
-    const diagram = data.diagram(space, { stage, kind, sourceKey, name: stage });
+    const diagram = data.diagram(space, { stage, kind, sourceKey, name: kind === 'item_table' ? 'Item table' : stage });
     data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
-      key: 'node-' + index, kind: node,
-      name: kind === 'ddd_board' || kind === 'item_table'
+      key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
+      name: stage === '12-qa' && index === 0 ? qaReference
+        : stage === '12-qa' && index === 1 ? 'TC-042, 업그레이드'
+        : kind === 'ddd_board' || kind === 'item_table'
         ? 'A detailed description of a user action and its expected result '.repeat(4) + index
         : node + '_' + index,
       detail: { box: {
@@ -41,7 +46,8 @@ function populate(db) {
       } },
     })));
     if (kind === 'ddd_board') {
-      data.thread(diagram, { target: 'diagram' });
+      const discussion = data.thread(diagram, { target: 'diagram', body: question });
+      data.comment(discussion, { body: '첫 단계 카드에서 열 수 있어요.' });
       data.confirm(space, diagram);
       data.snapshot(space, { title: 'Interaction demo' });
       const newDrawing = data.drawing(space, diagram.id);
