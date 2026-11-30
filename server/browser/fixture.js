@@ -23,6 +23,17 @@ export const question = '그림에서 사용자가 처음 누르는 곳은 어�
 export const qaReference = 'REQ-071, SPEC-032·040·041·042';
 export const qaTitle = '읽기 전용 요청만';
 export const projectTitle = '단계별 그림과 문서를 확인하는 긴 이름의 검증 프로젝트';
+const qaRows = [
+  { name: qaReference, links: ['SPEC-032', 'SPEC-040'] },
+  { name: 'TC-042, 업그레이드', links: ['SPEC-040'] },
+  { name: 'TC-042 · 2회 실패' },
+  { name: 'REQ-071 – 20% 증가' },
+  { name: 'API-001#200 (SPEC-001·SPEC-002)', links: ['API-001', 'BUG-001', 'SPEC-001', 'SPEC-002'] },
+  { name: 'API-001#421 (SPEC-001·SPEC-002)', links: ['API-001', 'SPEC-001', 'SPEC-002'] },
+  { name: 'SCR-001#stale', links: ['SCR-001', 'SPEC-001'] },
+  { name: 'API-007#default' },
+  { name: 'URI에서 #tab 조각 검사', links: ['SPEC-001'] },
+];
 
 function populate(db) {
   const data = seed(db);
@@ -36,15 +47,11 @@ function populate(db) {
     const diagram = data.diagram(space, { stage, kind, sourceKey, name: kind === 'item_table' ? 'Item table' : stage });
     data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
       key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
-      name: stage === '12-qa' && index === 0 ? qaReference
-        : stage === '12-qa' && index === 1 ? 'TC-042, 업그레이드'
-        : stage === '12-qa' && index === 2 ? 'TC-042 · 2회 실패'
-        : stage === '12-qa' && index === 3 ? 'REQ-071 – 20% 증가'
-        : kind === 'ddd_board' || kind === 'item_table'
-        ? 'A detailed description of a user action and its expected result '.repeat(4) + index
-        : node + '_' + index,
-      detail: { ...(stage === '12-qa' && index === 0 ? { links: ['SPEC-032', 'SPEC-040'] }
-        : stage === '12-qa' && index === 1 ? { links: ['SPEC-040'] } : {}), box: {
+      name: (stage === '12-qa' ? qaRows[index]?.name : undefined)
+        ?? (kind === 'ddd_board' || kind === 'item_table'
+          ? 'A detailed description of a user action and its expected result '.repeat(4) + index
+          : node + '_' + index),
+      detail: { links: stage === '12-qa' ? qaRows[index]?.links : undefined, box: {
         // Leave background space where a reader can drag without moving an editable card.
         x: 30 + 220 * (index % 8) + (index % 8 && kind === 'ddd_board' ? 375 : 0),
         y: 30 + 230 * Math.floor(index / 8), width: 148, height: 80,
@@ -63,9 +70,14 @@ function populate(db) {
       '<!doctype html><meta name="viewport" content="width=device-width"><title>Mockup</title><main style="height:3000px">Preview</main>');
   }
   data.document(space, '/items/04-functional-spec', '04-functional-spec', JSON.stringify([
+    { id: 'SPEC-001', title: '상태 요약' },
+    { id: 'SPEC-002', title: '현재값 카드' },
     { id: 'SPEC-032', title: qaTitle },
     { id: 'SPEC-040', title: '차단 · REQ-012 · 검사 (SPEC-001 · SPEC-002)' },
   ]));
+  data.document(space, '/items/06-api', '06-api', JSON.stringify([{ id: 'API-001', title: 'GET /api/summary' }]));
+  data.document(space, '/items/07-sitemap', '07-sitemap', JSON.stringify([{ id: 'SCR-001', title: '서비스 현황 화면' }]));
+  data.document(space, '/items/12-qa', '12-qa', JSON.stringify([{ id: 'BUG-001', title: '예전 응답 혼입' }]));
 }
 
 export async function startFixture({ folder, port = 0 } = {}) {

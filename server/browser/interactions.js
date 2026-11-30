@@ -382,4 +382,47 @@ test('NEXUS interactions in Chromium', async (t) => {
       else position = result;
     }
   });
+
+  await t.test('Final walk 1. QA uses named subjects for status-only titles and retains the status marker', async () => {
+    for (const path of [project + '?panel=12-qa', viewer(qa)]) {
+      await open(path, '.review-document article');
+      const titles = await read(`[...document.querySelectorAll('.review-document article > p:first-child')]
+        .slice(4, 9).map(p => p.textContent.trim())`);
+      assert.deepEqual(titles, [
+        '상태 요약 · 현재값 카드 #200', '상태 요약 · 현재값 카드 #421',
+        '서비스 현황 화면 · 상태 요약 #stale', 'API 응답 확인 #default', 'URI에서 #tab 조각 검사',
+      ], path);
+      assert.ok(await read(`(() => {
+        const row = document.querySelectorAll('.review-document article')[4];
+        return row.querySelector('details').textContent.includes('API-001') &&
+          row.querySelector('p.small').textContent.includes('GET /api/summary') &&
+          !row.querySelector('p.small').textContent.includes('상태 요약');
+      })()`));
+    }
+  });
+
+  await t.test('Final walk 2. The 390px header keeps the stage breadcrumb on one visible line', async () => {
+    await open(thread, board, 390);
+    const stageCrumb = await read(`(() => {
+      const crumb = document.querySelector('.header-stage-crumb');
+      const range = document.createRange();
+      range.selectNodeContents(crumb);
+      return { lines: range.getClientRects().length, clipped: crumb.scrollWidth > crumb.clientWidth + 1 };
+    })()`);
+    assert.deepEqual(stageCrumb, { lines: 1, clipped: false });
+  });
+
+  await t.test('Final walk 3. The 1024px panel keeps its title and Close on one line', async () => {
+    await openPanel(domain, board, 1024);
+    const header = await read(`(() => {
+      const title = document.querySelector('.stage-panel h1');
+      const close = [...document.querySelectorAll('.stage-panel .review-head button')].find(button => button.textContent === '닫기');
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const text = range.getBoundingClientRect();
+      const button = close.getBoundingClientRect();
+      return { lines: range.getClientRects().length, aligned: text.top < button.bottom && text.bottom > button.top };
+    })()`);
+    assert.deepEqual(header, { lines: 1, aligned: true });
+  });
 });
