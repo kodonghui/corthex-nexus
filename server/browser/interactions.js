@@ -27,6 +27,29 @@ test('NEXUS interactions in Chromium', async (t) => {
     await delay(250);
   }
 
+  await t.test('DDD contexts have distinct surfaces, readable boundaries and labels', async () => {
+    await open(viewer(domain), '.pic-frame');
+    const frames = await read(`(() => {
+      const color = value => (value.match(/[0-9.]+/g) || []).slice(0, 3).map(Number);
+      const lum = rgb => rgb.map(x => x / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((v, x, i) => v + x * [0.2126, 0.7152, 0.0722][i], 0);
+      const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      return [...document.querySelectorAll('.pic-frame')].map(el => {
+        const s = getComputedStyle(el); const fill = color(s.fill), stroke = color(s.stroke);
+        return { fill: s.fill, strokeWidth: parseFloat(s.strokeWidth), surfaceContrast: contrast(fill, stroke), canvasContrast: contrast([255,255,255], stroke) };
+      });
+    })()`);
+    assert.ok(frames.length >= 2);
+    assert.notEqual(frames[0].fill, frames[1].fill);
+    assert.ok(frames.every(f => f.strokeWidth >= 2 && f.surfaceContrast >= 3 && f.canvasContrast >= 3));
+    assert.ok(await read("[...document.querySelectorAll('.ctx-head')].some(el => el.textContent.includes('Context A'))"));
+    for (const path of [thread, changes]) {
+      await open(path, '.pic-frame');
+      assert.ok(await read("getComputedStyle(document.querySelector('.pic-frame')).fill !== 'none'"));
+    }
+    await read("document.documentElement.dataset.theme = 'dark'");
+    assert.ok(await read("getComputedStyle(document.querySelector('.pic-frame')).stroke === 'rgb(198, 198, 198)'"));
+  });
+
   await t.test('1. Wide panel pushes the project and narrow panel makes it inert', async () => {
     const geometry = () => read(`(() => {
       const content = document.querySelector('.nx > .view').getBoundingClientRect();

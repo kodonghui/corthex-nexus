@@ -135,9 +135,10 @@ function svgPicture(view) {
   const height = Math.max(1, bounds.height + 2 * MARGIN);
   // A moved box is painted after the others, so that where it lies over one it shows whole (relayout.js's 'over').
   const layers = { back: [], lines: [], boxes: [], moved: [], over: [] };
+  let contextIndex = 0;
   for (const element of diagram.elements ?? []) {
     if (LANES.has(element.kind)) laneOf(rendered, element, layers);
-    else if (FRAMES.has(element.kind)) frameOf(rendered, element, layers);
+    else if (FRAMES.has(element.kind)) frameOf(rendered, element, layers, contextIndex++);
     else if (STICKIES.has(element.kind)) boxOf(rendered, element, layers, stickyContent(view, element), `stk k-${element.kind}${element.status === 'answered' ? ' answered' : ''}`);
     else if (element.kind === 'table') boxOf(rendered, element, layers, tableContent(view, element), 'pbox tbl');
     else if (element.kind === 'screen') boxOf(rendered, element, layers, screenContent(view, element), 'pbox scr');
@@ -426,11 +427,11 @@ function laneOf(view, element, layers) {
 }
 
 // A context's frame, headed by "경계 컨텍스트 · name" as the mockup heads it; the head is chosen.
-function frameOf(view, element, layers) {
+function frameOf(view, element, layers, index) {
   const box = view.place.boxes.get(element.key);
   if (box === undefined) return;
   const over = view.model.marks.get(element.key);
-  layers.back.push(s('rect', { class: `pic-frame${element.status === 'removed' ? ' removed' : ''}`, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
+  layers.back.push(s('rect', { class: `pic-frame context-tone-${index % 4}${element.status === 'removed' ? ' removed' : ''}`, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
   const head = { x: box.x + 8, y: box.y + 4, width: Math.max(1, box.width - 16), height: 28 };
   const name = over?.rename ? over.rename.name : shownName(element);
   layers.boxes.push(boxed(head, chooser(view, element, 'ctx-head', [

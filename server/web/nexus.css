@@ -364,7 +364,7 @@ svg.pic foreignObject{overflow:visible}
 .ghost.waiting{border-style:solid;border-color:var(--tag-border-teal)}
 .plabel{display:flex;align-items:center;gap:6px;padding:0 8px;background:none;border:0;border-radius:var(--corthex-radius-box);color:var(--text-secondary);font:var(--corthex-type-label-01);font-weight:600;text-align:left;cursor:pointer}
 .plabel .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ctx-head{display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--layer-01);border:1px dashed var(--border-strong-01);border-radius:var(--corthex-radius-box);color:var(--text-secondary);font:var(--corthex-type-label-01);text-align:left;cursor:pointer}
+.ctx-head{display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--layer-01);border:1px dashed var(--border-strong-01);border-radius:var(--corthex-radius-box);color:var(--text-primary);font:600 16px/1.2 sans-serif;text-align:left;cursor:pointer}
 .ctx-head .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;background:none;border:0;border-radius:var(--corthex-radius-box);color:var(--text-primary);text-align:center;font:var(--corthex-type-body-compact-01);letter-spacing:var(--corthex-type-body-compact-01-letter-spacing);cursor:grab}
 .fbox.k-terminal{border-radius:var(--corthex-radius-pill)}
@@ -375,7 +375,14 @@ svg.pic foreignObject{overflow:visible}
 .pbox.waiting,.fbox.waiting,.plabel.waiting,.ctx-head.waiting,.spanel.waiting,.rowpick.waiting{box-shadow:0 0 0 2px var(--layer-01),0 0 0 4px var(--tag-border-teal)}
 .ov-prop{outline:2px dashed var(--corthex-ai-border);outline-offset:2px}
 .pic-lane{fill:var(--layer-02)}
-.pic-frame{fill:none;stroke:var(--border-subtle-01);stroke-width:1}
+.pic-frame{fill:#f1f4f8;stroke:#525252;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.pic-frame.context-tone-1{fill:#f6f3eb}
+.pic-frame.context-tone-2{fill:#edf5f2}
+.pic-frame.context-tone-3{fill:#f5f0f5}
+[data-theme="dark"] .pic-frame{fill:#292f37;stroke:#c6c6c6}
+[data-theme="dark"] .pic-frame.context-tone-1{fill:#36312a}
+[data-theme="dark"] .pic-frame.context-tone-2{fill:#29352f}
+[data-theme="dark"] .pic-frame.context-tone-3{fill:#352d35}
 .pic-frame.removed{stroke-opacity:.5}
 .pic-ln{fill:none;stroke:var(--text-secondary);stroke-width:1.5}
 .pic-ln.l-grade{stroke-dasharray:6 4}
