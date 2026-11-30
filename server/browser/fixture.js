@@ -21,10 +21,12 @@ export const mockup = project + '/_/09-mockup';
 export const qa = project + '/_/12-qa';
 export const question = '그림에서 사용자가 처음 누르는 곳은 어디인가요?';
 export const qaReference = 'REQ-071, SPEC-032·040·041·042';
+export const qaTitle = '읽기 전용 요청만';
+export const projectTitle = '단계별 그림과 문서를 확인하는 긴 이름의 검증 프로젝트';
 
 function populate(db) {
   const data = seed(db);
-  const space = data.project('interaction-demo', { title: 'Interaction demo' });
+  const space = data.project('interaction-demo', { title: projectTitle });
   for (const [stage, kind, node] of [
     ['01-domain', 'ddd_board', 'event'], ['02-prd', 'item_table', 'row'],
     ['03-user-flow', 'user_flow', 'step'], ['05-erd', 'erd', 'table'],
@@ -41,7 +43,8 @@ function populate(db) {
         : kind === 'ddd_board' || kind === 'item_table'
         ? 'A detailed description of a user action and its expected result '.repeat(4) + index
         : node + '_' + index,
-      detail: { box: {
+      detail: { ...(stage === '12-qa' && index === 0 ? { links: ['SPEC-032', 'SPEC-040'] }
+        : stage === '12-qa' && index === 1 ? { links: ['SPEC-040'] } : {}), box: {
         // Leave background space where a reader can drag without moving an editable card.
         x: 30 + 220 * (index % 8) + (index % 8 && kind === 'ddd_board' ? 375 : 0),
         y: 30 + 230 * Math.floor(index / 8), width: 148, height: 80,
@@ -51,7 +54,7 @@ function populate(db) {
       const discussion = data.thread(diagram, { target: 'diagram', body: question });
       data.comment(discussion, { body: '첫 단계 카드에서 열 수 있어요.' });
       data.confirm(space, diagram);
-      data.snapshot(space, { title: 'Interaction demo' });
+      data.snapshot(space, { title: projectTitle });
       const newDrawing = data.drawing(space, diagram.id);
       db.prepare(`INSERT INTO elements (drawing_id, element_key, trace_id, kind, name, parent_key, status, detail)
         SELECT ?, element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ?`).run(newDrawing, diagram.drawing);
@@ -59,6 +62,10 @@ function populate(db) {
     if (kind === 'mockup') data.document(space, sourceKey, stage,
       '<!doctype html><meta name="viewport" content="width=device-width"><title>Mockup</title><main style="height:3000px">Preview</main>');
   }
+  data.document(space, '/items/04-functional-spec', '04-functional-spec', JSON.stringify([
+    { id: 'SPEC-032', title: qaTitle },
+    { id: 'SPEC-040', title: '차단 · REQ-012 · 검사 (SPEC-001 · SPEC-002)' },
+  ]));
 }
 
 export async function startFixture({ folder, port = 0 } = {}) {

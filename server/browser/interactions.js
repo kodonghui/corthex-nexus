@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { document, domain, erd, flow, mockup, project, qa, qaReference, question, startFixture } from './fixture.js';
+import { document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -296,6 +296,86 @@ test('NEXUS interactions in Chromium', async (t) => {
         });
       })()`);
       assert.ok(Math.abs(heights[0] - heights[1]) <= 1, path);
+    }
+  });
+
+  await t.test('Re-walk 1. Panels push on desktop widths while stage cards remain readable', async () => {
+    for (const width of [1024, 1280, 1440]) {
+      await openPanel(domain, board, width);
+      const result = await read(`(() => {
+        const project = document.querySelector('.nx > .view').getBoundingClientRect();
+        const panel = document.querySelector('.stage-panel');
+        const drawer = panel.getBoundingClientRect();
+        const titles = [...document.querySelectorAll('.review-stage-title')];
+        return { modal: panel.matches(':modal'), project: project.width, panel: drawer.width,
+          overlap: project.right - drawer.left, labelsFit: titles.every(el => el.scrollWidth <= el.clientWidth + 1) };
+      })()`);
+      assert.ok(!result.modal && result.project >= 400 && result.panel <= width / 2 && result.overlap <= 1 && result.labelsFit,
+        `${width}px ${JSON.stringify(result)}`);
+    }
+    await openPanel(domain, board, 1023);
+    assert.ok(await read("document.querySelector('.stage-panel').matches(':modal')"));
+  });
+
+  await t.test('Re-walk 2. A QA row shows the subject and keeps identifiers in trace details', async () => {
+    await openPanel(qa, '.review-document');
+    const first = await read("document.querySelector('.review-document article > p').textContent");
+    assert.equal(first, qaTitle);
+    assert.ok(await read(`(() => {
+      const row = document.querySelector('.review-document article');
+      return row.querySelector('details')?.textContent.includes(${JSON.stringify(qaReference)}) &&
+        ! /·\\s*·|\\(\\s*·\\s*\\)/.test([...document.querySelectorAll('.review-document article p')].map(p => p.textContent).join(' '));
+    })()`));
+  });
+
+  await t.test('Re-walk 3. Both viewer surfaces explain what cancelling confirmation does', async () => {
+    const name = () => read("[...document.querySelectorAll('main button')].find(button => button.textContent.startsWith('확정 취소'))?.textContent");
+    await open(viewer(domain), board);
+    const picture = await name();
+    await open(changes, '.panel-col');
+    await page.until("[...document.querySelectorAll('main button')].some(button => button.textContent.startsWith('확정 취소'))");
+    assert.equal(picture, '확정 취소하고 다음 단계 멈추기');
+    assert.equal(await name(), picture);
+  });
+
+  await t.test('Re-walk 4. Back after switching a panel visits the previous open stage', async () => {
+    await openPanel(document, '.review-document');
+    const first = await read('location.search');
+    await page.click(stage(domain));
+    await page.waitFor('.stage-panel ' + board);
+    const { currentIndex, entries } = await page.send('Page.getNavigationHistory');
+    await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id });
+    await delay(250);
+    assert.equal(await read('location.search'), first);
+    await page.waitFor('.stage-panel .review-document');
+  });
+
+  await t.test('Re-walk 5. A phone reader can reveal the full project name from the header', async () => {
+    await open(viewer(domain), board, 390);
+    const trigger = '.header-project-name summary';
+    assert.ok(await read(`Boolean(document.querySelector(${JSON.stringify(trigger)})?.getBoundingClientRect().height)`));
+    await page.click(trigger);
+    assert.ok(await read(`(() => {
+      const name = document.querySelector('.header-project-name[open] a');
+      return name?.textContent === ${JSON.stringify(projectTitle)} && name.scrollWidth <= name.clientWidth + 1 && name.getBoundingClientRect().height > 0;
+    })()`));
+  });
+
+  await t.test('Re-walk 6. Picture, comments and changes put the same picture controls first', async () => {
+    let position;
+    for (const route of [viewer(domain), thread, changes]) {
+      await open(route, board);
+      const result = await read(`(() => {
+        const toolbar = document.querySelector('.review-tools');
+        const r = toolbar?.getBoundingClientRect();
+        return { controls: [...(toolbar?.querySelectorAll('button, output') ?? [])].slice(0, 5)
+            .map(el => el.getAttribute('aria-label') ?? el.textContent.trim()),
+          x: r?.left, y: r?.top, tabs: Boolean(document.querySelector('.tabs')) };
+      })()`);
+      assert.deepEqual(result.controls, ['축소', '그림 배율', '확대', '전체 보기', '원래 크기'], route);
+      assert.equal(result.tabs, false, route);
+      if (position) assert.ok(Math.abs(result.x - position.x) <= 1 && Math.abs(result.y - position.y) <= 4, route);
+      else position = result;
     }
   });
 });
