@@ -108,11 +108,11 @@ class UserFlowPicturesTest(unittest.TestCase):
 
     def test_each_picture_is_one_flow_file_whole(self):
         made = hub_pictures(pinned_hub())
-        # The 13 flows, one picture each, with no README and no Korean copy, and no file left out. A flow file's name
+        # The 14 flows, one picture each, with no README and no Korean copy, and no file left out. A flow file's name
         # names no part of the project's, so each is in no part, which the hub notes and nothing more.
-        self.assertEqual(len(made["pictures"]), 13)
+        self.assertEqual(len(made["pictures"]), 14)
         self.assertEqual(made["left_out"], [])
-        self.assertEqual([(check["rule"], check["level"]) for check in made["checks"]], [("part-unknown", "info")] * 13)
+        self.assertEqual([(check["rule"], check["level"]) for check in made["checks"]], [("part-unknown", "info")] * 14)
         for entry in made["pictures"]:
             key = entry["picture"]["key"]
             self.assertEqual(entry["picture"]["part"], "")

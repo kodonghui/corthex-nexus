@@ -2362,6 +2362,77 @@
    }
   },
   {
+   "key": "TBL-174",
+   "trace_id": "TBL-174",
+   "kind": "table",
+   "name": "connector_credentials",
+   "status": null,
+   "detail": {
+    "columns": [
+     {
+      "name": "id",
+      "type": "INTEGER",
+      "null": false,
+      "keys": [
+       "primary"
+      ]
+     },
+     {
+      "name": "name",
+      "type": "TEXT",
+      "null": false,
+      "keys": [
+       "unique"
+      ]
+     },
+     {
+      "name": "secret_digest",
+      "type": "TEXT",
+      "null": false,
+      "keys": [
+       "unique"
+      ]
+     },
+     {
+      "name": "issued_at",
+      "type": "TEXT",
+      "null": false,
+      "keys": []
+     },
+     {
+      "name": "revoked_at",
+      "type": "TEXT",
+      "null": true,
+      "keys": []
+     }
+    ],
+    "primary_key": [
+     "id"
+    ],
+    "unique": [
+     {
+      "columns": [
+       "name"
+      ],
+      "partial": false
+     },
+     {
+      "columns": [
+       "secret_digest"
+      ],
+      "partial": false
+     }
+    ],
+    "where": "db/nexus.sql:581",
+    "box": {
+     "x": 3477.5,
+     "y": 30,
+     "width": 204,
+     "height": 140
+    }
+   }
+  },
+  {
    "key": "TBL-147/line:created_by_credential",
    "kind": "line",
    "name": "created_by_credential",

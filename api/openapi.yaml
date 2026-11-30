@@ -9730,6 +9730,714 @@ paths:
                     detail: an unexpected error; the trace ID names it
                     code: internal
                     traceId: b5491065eaf40b1c
+  /api/connector-credentials:
+    get:
+      operationId: listConnectorCredentials
+      summary: List connector credentials
+      description: Names and times only; never a secret or a digest (rule 5).
+      tags: [owner]
+      x-corthex:
+        id: API-299
+        spec: [SPEC-057]
+        tables: [TBL-174]
+        release: Must
+        family: owner
+        omit:
+          "400": it takes no input but its path, and a malformed path value gets 404
+          "404": the path names no resource
+          "409": a read changes nothing, so it clashes with no state
+      security:
+        - ownerSignIn: []
+      responses:
+        "200":
+          description: The credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CredentialList"
+              examples:
+                credentials:
+                  value:
+                    credentials:
+                      - id: ac_4n6p8q0r2s4t
+                        name: laptop
+                        issued_at: "2026-11-23T01:00:00.000Z"
+                        revoked_at: null
+                        last_used_at: null
+        "401":
+          description: "Refused: no valid credential or sign-in"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                unauthenticated:
+                  value:
+                    title: Sign in to NEXUS
+                    status: 401
+                    detail: this request carries no valid sign-in
+                    code: unauthenticated
+                    traceId: cb2691bd5c5a7819
+        "403":
+          description: "Refused: this caller may not do this"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                owner-only:
+                  value:
+                    title: Only the owner can do this
+                    status: 403
+                    detail: an agent credential cannot do this; the owner does it in NEXUS
+                    code: owner_only
+                    traceId: "21d213d5d45ecb72"
+                not-owner:
+                  value:
+                    title: Only the owner can open NEXUS
+                    status: 403
+                    detail: this sign-in is not the owner's
+                    code: not_owner
+                    traceId: d91c11fcbe649376
+        default:
+          description: Any other error
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                internal:
+                  value:
+                    title: Something went wrong
+                    status: 500
+                    detail: an unexpected error; the trace ID names it
+                    code: internal
+                    traceId: "4d49fb3e2b4f84eb"
+    post:
+      operationId: issueConnectorCredential
+      summary: Issue a connector credential
+      description: "Creates a connector credential and shows its secret once; NEXUS stores only its digest. Send the secret as a Bearer token to the connector. A repeated issue returns secret null, so a lost first answer requires revocation and another credential."
+      tags: [owner]
+      x-corthex:
+        id: API-300
+        spec: [SPEC-057]
+        tables: [TBL-174]
+        release: Must
+        family: owner
+        omit:
+          "404": the path names no resource
+      security:
+        - ownerSignIn: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        description: At most 2097152 bytes.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewCredential"
+      responses:
+        "201":
+          description: Issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedCredential"
+              examples:
+                issued:
+                  value:
+                    credential:
+                      id: ac_4n6p8q0r2s4t
+                      name: laptop
+                      issued_at: "2026-11-23T01:00:00.000Z"
+                      revoked_at: null
+                      last_used_at: null
+                    secret: example-secret-shown-once-00000000000000000
+        "200":
+          description: Issued before
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedCredential"
+              examples:
+                repeat:
+                  value:
+                    credential:
+                      id: ac_4n6p8q0r2s4t
+                      name: laptop
+                      issued_at: "2026-11-23T01:00:00.000Z"
+                      revoked_at: null
+                      last_used_at: null
+                    secret: null
+                  summary: The same request again
+        "400":
+          description: "Refused: the request is not valid"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                invalid-request:
+                  value:
+                    title: The request is not valid
+                    status: 400
+                    detail: text must not be empty
+                    code: invalid_request
+                    traceId: "1e49b3baf344c467"
+                    field: text
+        "401":
+          description: "Refused: no valid credential or sign-in"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                unauthenticated:
+                  value:
+                    title: Sign in to NEXUS
+                    status: 401
+                    detail: this request carries no valid sign-in
+                    code: unauthenticated
+                    traceId: d3f63c05842dfe4b
+        "403":
+          description: "Refused: this caller may not do this"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                owner-only:
+                  value:
+                    title: Only the owner can do this
+                    status: 403
+                    detail: an agent credential cannot do this; the owner does it in NEXUS
+                    code: owner_only
+                    traceId: f1bb6076459271ea
+                not-owner:
+                  value:
+                    title: Only the owner can open NEXUS
+                    status: 403
+                    detail: this sign-in is not the owner's
+                    code: not_owner
+                    traceId: c3182eba0a25e3f0
+                cross-site:
+                  value:
+                    title: A request from another site
+                    status: 403
+                    detail: a request from another site cannot change NEXUS
+                    code: cross_site
+                    traceId: "7bf9955e41a8b8ac"
+        "409":
+          description: "Refused: it clashes with the current state"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                request-key-reused:
+                  value:
+                    title: The request key was used for another action
+                    status: 409
+                    detail: this request key was used for another action
+                    code: request_key_reused
+                    traceId: "3f3a5d6b8683bc1c"
+                name-taken:
+                  value:
+                    title: The name is in use
+                    status: 409
+                    detail: another credential has this name
+                    code: name_taken
+                    traceId: cb5f1980f7825b41
+        "413":
+          description: "Refused: too large"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                body-too-large:
+                  value:
+                    title: The request is too large
+                    status: 413
+                    detail: the body is over 2097152 bytes
+                    code: body_too_large
+                    traceId: "7775bfa00f209934"
+                    limit: 2097152
+        "415":
+          description: "Refused: not JSON"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                json-required:
+                  value:
+                    title: Send JSON
+                    status: 415
+                    detail: send the body as application/json
+                    code: json_required
+                    traceId: c243e637317d4404
+        default:
+          description: Any other error
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                internal:
+                  value:
+                    title: Something went wrong
+                    status: 500
+                    detail: an unexpected error; the trace ID names it
+                    code: internal
+                    traceId: "7dc3a83e528f02bc"
+  /api/connector-credentials/{credential}/revoke:
+    post:
+      operationId: revokeConnectorCredential
+      summary: Revoke a connector credential
+      description: "Marks the connector credential revoked; its next connector request receives 401. Revoked again: changed false."
+      tags: [owner]
+      x-corthex:
+        id: API-301
+        spec: [SPEC-057]
+        tables: [TBL-174]
+        release: Must
+        family: owner
+      security:
+        - ownerSignIn: []
+      parameters:
+        - $ref: "#/components/parameters/credential"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        description: At most 2097152 bytes.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Empty"
+      responses:
+        "200":
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevokeAnswer"
+              examples:
+                revoked:
+                  value:
+                    credential:
+                      id: ac_4n6p8q0r2s4t
+                      name: laptop
+                      issued_at: "2026-11-23T01:00:00.000Z"
+                      revoked_at: "2026-11-23T02:05:00.000Z"
+                      last_used_at: null
+                    changed: true
+                    claims_released: 0
+        "400":
+          description: "Refused: the request is not valid"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                invalid-request:
+                  value:
+                    title: The request is not valid
+                    status: 400
+                    detail: text must not be empty
+                    code: invalid_request
+                    traceId: "55ba5b28594811dd"
+                    field: text
+        "401":
+          description: "Refused: no valid credential or sign-in"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                unauthenticated:
+                  value:
+                    title: Sign in to NEXUS
+                    status: 401
+                    detail: this request carries no valid sign-in
+                    code: unauthenticated
+                    traceId: bc61102bee5fa1a3
+        "403":
+          description: "Refused: this caller may not do this"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                owner-only:
+                  value:
+                    title: Only the owner can do this
+                    status: 403
+                    detail: an agent credential cannot do this; the owner does it in NEXUS
+                    code: owner_only
+                    traceId: "462ac240125c13bf"
+                not-owner:
+                  value:
+                    title: Only the owner can open NEXUS
+                    status: 403
+                    detail: this sign-in is not the owner's
+                    code: not_owner
+                    traceId: "1cbe86ee67dcab0e"
+                cross-site:
+                  value:
+                    title: A request from another site
+                    status: 403
+                    detail: a request from another site cannot change NEXUS
+                    code: cross_site
+                    traceId: "13592b89f3c4d6f4"
+        "404":
+          description: Not found
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                credential-not-found:
+                  value:
+                    title: No such credential
+                    status: 404
+                    detail: no credential has this ID
+                    code: credential_not_found
+                    traceId: ca2716b77114a587
+        "409":
+          description: "Refused: it clashes with the current state"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                request-key-reused:
+                  value:
+                    title: The request key was used for another action
+                    status: 409
+                    detail: this request key was used for another action
+                    code: request_key_reused
+                    traceId: "6ae56cded1603bfb"
+        "413":
+          description: "Refused: too large"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                body-too-large:
+                  value:
+                    title: The request is too large
+                    status: 413
+                    detail: the body is over 2097152 bytes
+                    code: body_too_large
+                    traceId: d54462cc9663771e
+                    limit: 2097152
+        "415":
+          description: "Refused: not JSON"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                json-required:
+                  value:
+                    title: Send JSON
+                    status: 415
+                    detail: send the body as application/json
+                    code: json_required
+                    traceId: "7f249e8ab22a6376"
+        default:
+          description: Any other error
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                internal:
+                  value:
+                    title: Something went wrong
+                    status: 500
+                    detail: an unexpected error; the trace ID names it
+                    code: internal
+                    traceId: c0c0075875aa5c64
+  /api/current-view:
+    post:
+      operationId: recordCurrentView
+      summary: Record a current view in memory
+      description: "A transient report; it expires after 90 seconds and does not use a request key."
+      tags: [owner]
+      x-corthex:
+        id: API-302
+        spec: [SPEC-059]
+        tables: []
+        release: Must
+        family: owner
+        omit:
+          "404": the path names no resource
+          "409": no persistent write or request key
+      security:
+        - ownerSignIn: []
+      requestBody:
+        required: true
+        description: At most 2097152 bytes.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [device, path, selection, visible]
+              properties:
+                device:
+                  type: string
+                  minLength: 36
+                  maxLength: 36
+                  pattern: "^[0-9a-fA-F-]{36}$"
+                path:
+                  type: string
+                  maxLength: 1000
+                selection:
+                  type: [string, "null"]
+                  maxLength: 200
+                picture:
+                  type: [object, "null"]
+                  additionalProperties: false
+                  required: [diagram, drawing]
+                  properties:
+                    diagram:
+                      type: string
+                      maxLength: 15
+                    drawing:
+                      type: [string, "null"]
+                      maxLength: 15
+                visible:
+                  type: boolean
+      responses:
+        "200":
+          description: View received
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recorded]
+                properties:
+                  recorded:
+                    type: boolean
+              examples:
+                recorded:
+                  value:
+                    recorded: true
+        "400":
+          description: "Refused: the request is not valid"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                invalid-request:
+                  value:
+                    title: The request is not valid
+                    status: 400
+                    detail: text must not be empty
+                    code: invalid_request
+                    traceId: "1e49b3baf344c467"
+                    field: text
+        "401":
+          description: "Refused: no valid credential or sign-in"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                unauthenticated:
+                  value:
+                    title: Sign in to NEXUS
+                    status: 401
+                    detail: this request carries no valid sign-in
+                    code: unauthenticated
+                    traceId: d3f63c05842dfe4b
+        "403":
+          description: "Refused: this caller may not do this"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                owner-only:
+                  value:
+                    title: Only the owner can do this
+                    status: 403
+                    detail: an agent credential cannot do this; the owner does it in NEXUS
+                    code: owner_only
+                    traceId: f1bb6076459271ea
+                not-owner:
+                  value:
+                    title: Only the owner can open NEXUS
+                    status: 403
+                    detail: this sign-in is not the owner's
+                    code: not_owner
+                    traceId: c3182eba0a25e3f0
+                cross-site:
+                  value:
+                    title: A request from another site
+                    status: 403
+                    detail: a request from another site cannot change NEXUS
+                    code: cross_site
+                    traceId: "7bf9955e41a8b8ac"
+        "413":
+          description: "Refused: too large"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                body-too-large:
+                  value:
+                    title: The request is too large
+                    status: 413
+                    detail: the body is over 2097152 bytes
+                    code: body_too_large
+                    traceId: d54462cc9663771e
+                    limit: 2097152
+        "415":
+          description: "Refused: not JSON"
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                json-required:
+                  value:
+                    title: Send JSON
+                    status: 415
+                    detail: send the body as application/json
+                    code: json_required
+                    traceId: "7f249e8ab22a6376"
+        default:
+          description: Any other error
+          content:
+            "application/problem+json":
+              schema:
+                $ref: "#/components/schemas/Problem"
+              examples:
+                internal:
+                  value:
+                    title: Something went wrong
+                    status: 500
+                    detail: an unexpected error; the trace ID names it
+                    code: internal
+                    traceId: "7dc3a83e528f02bc"
+  /mcp:
+    post:
+      operationId: callConnector
+      summary: Call a stateless connector tool
+      x-corthex:
+        id: API-298
+        spec: [SPEC-058, SPEC-059]
+        tables: [TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-154, TBL-155, TBL-156, TBL-157, TBL-158, TBL-159, TBL-160, TBL-161, TBL-162, TBL-166, TBL-168, TBL-170, TBL-172, TBL-173, TBL-174]
+        release: Must
+        family: connector
+        omit:
+          "404": The endpoint names no resource.
+          "409": Pin idempotency conflicts are tool errors in JSON-RPC.
+          default: Transport errors are deliberately limited to generic JSON errors.
+      description: "JSON-RPC Streamable HTTP without a session. A connector credential is restricted to the seven read and pin tools; confirmation and cancellation are unavailable. Unsupported MCP-Protocol-Version headers receive 400; GET receives 405 because no server-initiated stream is offered."
+      security:
+        - connectorBearer: []
+      requestBody:
+        required: true
+        description: At most 2097152 bytes.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jsonrpc, method]
+              properties:
+                jsonrpc:
+                  type: string
+                  const: "2.0"
+                method:
+                  type: string
+                  maxLength: 100
+                id: {}
+                params:
+                  type: object
+      responses:
+        "200":
+          description: JSON-RPC response
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                ping:
+                  value:
+                    jsonrpc: "2.0"
+                    id: 1
+                    result: {}
+        "202":
+          description: Notification accepted
+        "400":
+          description: Invalid transport or JSON-RPC request
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                invalid:
+                  value:
+                    error: request_failed
+        "401":
+          description: Missing or invalid connector credential
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                invalid:
+                  value:
+                    error: unauthorized
+        "403":
+          description: Unapproved Host or browser Origin
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                forbidden:
+                  value:
+                    error: forbidden
+        "413":
+          description: Request body too large
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                too_large:
+                  value:
+                    error: body_too_large
+        "415":
+          description: JSON content type required
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                wrong_type:
+                  value:
+                    error: json_required
+        "429":
+          description: Rate limit reached
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                limited:
+                  value:
+                    error: rate_limited
 components:
   x-corthex:
     errors:
@@ -10114,6 +10822,10 @@ components:
       request_key_days: 7
       claim_minutes: 60
   securitySchemes:
+    connectorBearer:
+      type: http
+      scheme: bearer
+      description: Connector-only bearer credential.
     agentClientId:
       type: apiKey
       in: header

@@ -6,6 +6,8 @@ import { CLAIM_ROUTES } from './claims.js';
 import { COMMENT_ROUTES } from './comments.js';
 import { CONFIRMATION_ROUTES } from './confirmations.js';
 import { CREDENTIAL_ROUTES } from './credentials.js';
+import { CONNECTOR_CREDENTIAL_ROUTES } from './connector-credentials.js';
+import { CURRENT_VIEW_ROUTES } from './current-view.js';
 import { DIAGRAM_ROUTES } from './diagram.js';
 import { DIRECT_EDIT_ROUTES } from './direct-edits.js';
 import { MOCKUP_PAGE_ROUTES } from './mockup-page.js';
@@ -27,6 +29,8 @@ import { WORKSHOP_ROUTES } from './workshop.js';
 export const ROUTES = Object.freeze([
   // TASK-417: API-279, API-280 and API-281.
   ...CREDENTIAL_ROUTES,
+  ...CONNECTOR_CREDENTIAL_ROUTES,
+  ...CURRENT_VIEW_ROUTES,
   // TASK-418: API-242 and API-243.
   ...SNAPSHOT_ROUTES,
   // TASK-433: API-245.

@@ -27,27 +27,35 @@ const NO_TOOLS = { notion: null, jira: null };
 test('the defaults listen on loopback port 8787', () => {
   assert.deepEqual(
     readSettings(withGate({ NEXUS_DATA_DIR: DATA })),
-    { host: '127.0.0.1', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: '127.0.0.1', mcpHost: '', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
   assert.deepEqual(
     readSettings(withGate({ NEXUS_HOST: '', NEXUS_PORT: '', NEXUS_DATA_DIR: DATA })),
-    { host: '127.0.0.1', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: '127.0.0.1', mcpHost: '', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
 });
 
 test('the environment sets the host, the port and the data folder', () => {
   assert.deepEqual(
     readSettings(withGate({ NEXUS_HOST: '::1', NEXUS_PORT: '9000', NEXUS_DATA_DIR: DATA })),
-    { host: '::1', port: 9000, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: '::1', mcpHost: '', port: 9000, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
   assert.deepEqual(
     readSettings(withGate({ NEXUS_HOST: 'localhost', NEXUS_PORT: '0', NEXUS_DATA_DIR: DATA })),
-    { host: 'localhost', port: 0, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: 'localhost', mcpHost: '', port: 0, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
   // The folder is kept in its plain form.
   assert.equal(readSettings(withGate({ NEXUS_DATA_DIR: join(DATA, 'sub', '..') })).dataDirectory, DATA);
   assert.ok(Object.isFrozen(readSettings(withGate({ NEXUS_DATA_DIR: DATA }))));
   assert.ok(Object.isFrozen(readSettings(withGate({ NEXUS_DATA_DIR: DATA })).gate));
+});
+
+test('the connector host is optional and must be an exact hostname', () => {
+  const env = withGate({ NEXUS_DATA_DIR: DATA });
+  assert.equal(readSettings({ ...env, NEXUS_MCP_HOST: 'example.test' }).mcpHost, 'example.test');
+  for (const value of ['https://example.test', 'example.test:443', 'EXAMPLE.TEST', '127.0.0.1']) {
+    assert.throws(() => readSettings({ ...env, NEXUS_MCP_HOST: value }), error => error.setting === 'NEXUS_MCP_HOST');
+  }
 });
 
 test('the environment sets the backups\' folder and time, which the restore rehearsal reads too', () => {

@@ -101,7 +101,7 @@ function documentsOf(snapshot) {
 // stages 08, 09, 12 and 13, which the hub read and which have no items; in 0.3 the same pictures, the 19 picture files
 // of stages 03, 08 and 09, and the item tables of stages 02, 04, 06, 10, 12 and 13.
 const DIAGRAMS_02 = 12;
-const DIAGRAMS_03 = 28;
+const DIAGRAMS_03 = 29;
 
 // The answer of a push as the contract's PushAnswer, with the counts of what it drew: diagrams, laid over none.
 function pushAnswer({ project, revision, commit, replaced = null, created = false, sameCommit = false, refused = [], diagrams = {} }) {
@@ -225,11 +225,11 @@ describe('snapshot intake', () => {
     const documents = kept(name, 1);
     assert.deepEqual(documents, documentsOf(snapshot));
     const files = [...documents.keys()].filter((path) => !path.startsWith('/'));
-    // This repository's 13 flows, 5 screens and its mockup page, and no translation copy.
-    assert.equal(files.filter((path) => path.startsWith('docs/03-user-flow/FL-')).length, 13);
+    // This repository's 14 flows, 5 screens and its mockup page, and no translation copy.
+    assert.equal(files.filter((path) => path.startsWith('docs/03-user-flow/FL-')).length, 14);
     assert.equal(files.filter((path) => path.startsWith('docs/08-screens/SCR-')).length, 5);
     assert.ok(files.includes('design/mockup/nexus-mockup.html'));
-    assert.equal(files.length, 19);
+    assert.equal(files.length, 20);
     assert.equal(files.some((path) => path.includes('.ko.')), false);
     assert.equal(documents.get('docs/03-user-flow/FL-001-put-a-project-on-nexus.md').stage, '03-user-flow');
     assert.equal(documents.get('design/mockup/nexus-mockup.html').text, readFileSync(new URL('../../design/mockup/nexus-mockup.html', import.meta.url), 'utf8'));
@@ -304,7 +304,7 @@ describe('snapshot intake', () => {
       const answer = await push(snapshot);
       // It draws the 19 files of stages 03, 08 and 09, and the item tables of those stages make way for them (SPEC-005).
       assert.deepEqual([answer.status, answer.json], [200, pushAnswer({
-        project: name, revision: 2, commit: b, sameCommit: true, diagrams: { drawn: 19, unchanged: DIAGRAMS_02 - 3, removed: 3 },
+        project: name, revision: 2, commit: b, sameCommit: true, diagrams: { drawn: 20, unchanged: DIAGRAMS_02 - 3, removed: 3 },
       })]);
       const after = kept(name, 2);
       const added = [...after.keys()].filter((path) => !before.has(path)).sort();

@@ -93,6 +93,9 @@ The first development task is TASK-413, the server skeleton; questions 1 to 4 we
 | TASK-478 | Put question pins and the change tour on the picture | SPEC-017, SPEC-034, SPEC-054 | SCR-145, SCR-146, API-265, API-266, API-272 | TASK-477 | maintainer | M | Numbered pins open their threads, the change tour selects existing changed elements, and a PC can save the selected name without a shortcut; removed elements remain identifiable; every response API-265, API-266, API-272 lists has a passing test |
 | TASK-479 | Verify the combination and record the comparison | SPEC-019, SPEC-020, SPEC-029, SPEC-034, SPEC-042, SPEC-051 | SCR-142, SCR-145, SCR-146 | TASK-477, TASK-478 | maintainer | M | The local 1440 and 360 walks, error and concurrency regressions, click comparisons and required reviews are recorded before merge readiness |
 | TASK-480 | Project picture review, pins and cancellation | SPEC-029, SPEC-030, SPEC-035, SPEC-056 | SCR-144, SCR-145, API-245, API-264, API-275, API-276, API-293, API-295, API-296, API-297, TBL-173 | TASK-440, TASK-446, TASK-458 | maintainer | L | The project grid opens the shared viewer. Pin transitions, cancellation and three widths are tested. Every response API-245, API-264, API-275, API-276, API-293, API-295, API-296, API-297 lists has a passing test. |
+| TASK-481 | Manage connector credentials | SPEC-057 | SCR-143, TBL-174, API-299, API-300, API-301 | TASK-456 | maintainer | L | A separate credential is issued once and revoked by the owner; every response API-299, API-300, API-301 lists has a passing test. |
+| TASK-482 | Serve connector tools and current views | SPEC-058, SPEC-059 | API-298, API-302 | TASK-480, TASK-481 | maintainer | L | Read and pin calls are restricted to the connector family and current views expire in memory; every response API-298, API-302 lists has a passing test. |
+| TASK-483 | Verify the connector | SPEC-057, SPEC-058, SPEC-059 | SCR-143 | TASK-482 | maintainer | L | Authentication, all seven tools, idempotency, current views and screen interactions are tested before an independent walk. |
 
 ## 3. Open questions
 
@@ -174,3 +177,6 @@ The plan for the next iteration, iteration 1, is agreed, with the answers to que
 Passed on 2026-11-23 at commit 74708c9. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.
 
 Item 240: TASK-475 remains the historical completion record; TASK-476 to TASK-479 carry the new direction. The checkpoint delegate approved this treatment on 2026-11-28; the answer is in the project records.
+## Connector work (draft)
+
+The connector change needs a credential store and owner controls, an in-memory current-view feed, stateless MCP transport and its seven tools, followed by security, interaction and end-to-end checks. These tasks follow SPEC-057 to SPEC-059 and API-298 to API-302.

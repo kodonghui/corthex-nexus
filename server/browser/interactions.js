@@ -426,4 +426,19 @@ test('NEXUS interactions in Chromium', async (t) => {
     })()`);
     assert.deepEqual(header, { lines: 1, aligned: true });
   });
+
+  await t.test('Current view follows the displayed drawing and selected element', async () => {
+    await open(domain, '.stk');
+    await page.click('.stk');
+    await delay(500);
+    const view = server.views().find(item => item.path.startsWith(domain));
+    assert.ok(view);
+    assert.equal(view.screen, 'SCR-145');
+    assert.equal(view.project, 'interaction-demo');
+    assert.equal(view.stage, '01-domain');
+    assert.equal(view.diagram, server.diagram);
+    assert.match(view.drawing, /^dw_/);
+    assert.equal(view.selection, 'node-0');
+    assert.equal(view.visible, true);
+  });
 });

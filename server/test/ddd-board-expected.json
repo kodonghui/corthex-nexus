@@ -7,7 +7,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:62",
     "box": {
-     "x": 2534,
+     "x": 2620,
      "y": 0,
      "width": 1478,
      "height": 176
@@ -22,7 +22,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 48,
      "width": 148,
      "height": 80
@@ -37,7 +37,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 0,
      "width": 148,
      "height": 80
@@ -52,7 +52,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 96,
      "width": 148,
      "height": 80
@@ -67,7 +67,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 0,
      "width": 148,
      "height": 80
@@ -81,7 +81,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:63",
     "box": {
-     "x": 2534,
+     "x": 2620,
      "y": 192,
      "width": 1478,
      "height": 176
@@ -96,7 +96,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 192,
      "width": 148,
      "height": 80
@@ -111,7 +111,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 288,
      "width": 148,
      "height": 80
@@ -126,7 +126,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 192,
      "width": 148,
      "height": 80
@@ -141,7 +141,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 192,
      "width": 148,
      "height": 80
@@ -155,7 +155,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:64",
     "box": {
-     "x": 2534,
+     "x": 2620,
      "y": 384,
      "width": 1478,
      "height": 224
@@ -170,7 +170,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 480,
      "width": 148,
      "height": 80
@@ -185,7 +185,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 480,
      "width": 148,
      "height": 80
@@ -200,7 +200,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 432,
      "width": 148,
      "height": 80
@@ -215,7 +215,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 528,
      "width": 148,
      "height": 80
@@ -230,7 +230,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3348,
+     "x": 3434,
      "y": 384,
      "width": 148,
      "height": 80
@@ -245,7 +245,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3348,
+     "x": 3434,
      "y": 480,
      "width": 148,
      "height": 80
@@ -260,7 +260,7 @@
    "detail": {
     "place": 5,
     "box": {
-     "x": 3520,
+     "x": 3606,
      "y": 384,
      "width": 148,
      "height": 80
@@ -275,7 +275,7 @@
    "detail": {
     "place": 6,
     "box": {
-     "x": 3692,
+     "x": 3778,
      "y": 384,
      "width": 148,
      "height": 80
@@ -290,7 +290,7 @@
    "detail": {
     "place": 7,
     "box": {
-     "x": 3864,
+     "x": 3950,
      "y": 384,
      "width": 148,
      "height": 80
@@ -304,7 +304,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:65",
     "box": {
-     "x": 2534,
+     "x": 2620,
      "y": 624,
      "width": 1478,
      "height": 224
@@ -319,7 +319,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 672,
      "width": 148,
      "height": 80
@@ -334,7 +334,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 768,
      "width": 148,
      "height": 80
@@ -349,7 +349,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 624,
      "width": 148,
      "height": 80
@@ -364,7 +364,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 720,
      "width": 148,
      "height": 80
@@ -379,7 +379,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 624,
      "width": 148,
      "height": 80
@@ -393,7 +393,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:66",
     "box": {
-     "x": 2534,
+     "x": 2620,
      "y": 864,
      "width": 1478,
      "height": 176
@@ -408,7 +408,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 912,
      "width": 148,
      "height": 80
@@ -423,7 +423,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 912,
      "width": 148,
      "height": 80
@@ -438,7 +438,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 864,
      "width": 148,
      "height": 80
@@ -453,7 +453,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 960,
      "width": 148,
      "height": 80
@@ -467,7 +467,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:67",
     "box": {
-     "x": 2534,
+     "x": 2620,
      "y": 1056,
      "width": 1478,
      "height": 80
@@ -482,7 +482,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -497,7 +497,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -512,7 +512,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -527,7 +527,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3348,
+     "x": 3434,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -542,7 +542,7 @@
    "detail": {
     "place": 5,
     "box": {
-     "x": 3520,
+     "x": 3606,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -557,7 +557,7 @@
    "detail": {
     "place": 6,
     "box": {
-     "x": 3692,
+     "x": 3778,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -572,7 +572,7 @@
    "detail": {
     "place": 7,
     "box": {
-     "x": 3864,
+     "x": 3950,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -586,7 +586,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:68",
     "box": {
-     "x": 2534,
+     "x": 2620,
      "y": 1152,
      "width": 1478,
      "height": 80
@@ -601,7 +601,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2796,
+     "x": 2882,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -616,7 +616,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 2980,
+     "x": 3066,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -631,7 +631,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3164,
+     "x": 3250,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -646,7 +646,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3348,
+     "x": 3434,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -950,7 +950,7 @@
      "CTX-037",
      "CTX-041"
     ],
-    "where": "docs/01-domain/nexus.md:303",
+    "where": "docs/01-domain/nexus.md:305",
     "box": {
      "x": 1044,
      "y": 2040,
@@ -972,7 +972,7 @@
     "contexts": [
      "CTX-037"
     ],
-    "where": "docs/01-domain/nexus.md:306",
+    "where": "docs/01-domain/nexus.md:308",
     "box": {
      "x": 1216,
      "y": 2040,
@@ -995,7 +995,7 @@
      "CTX-037",
      "CTX-039"
     ],
-    "where": "docs/01-domain/nexus.md:311",
+    "where": "docs/01-domain/nexus.md:313",
     "box": {
      "x": 1388,
      "y": 2040,
@@ -1022,7 +1022,7 @@
      "CTX-041",
      "CTX-042"
     ],
-    "where": "docs/01-domain/nexus.md:312",
+    "where": "docs/01-domain/nexus.md:314",
     "box": {
      "x": 1560,
      "y": 2040,
@@ -1769,7 +1769,7 @@
     "contexts": [
      "CTX-038"
     ],
-    "where": "docs/01-domain/nexus.md:302",
+    "where": "docs/01-domain/nexus.md:304",
     "box": {
      "x": 2118,
      "y": 2682,
@@ -1791,7 +1791,7 @@
     "contexts": [
      "CTX-038"
     ],
-    "where": "docs/01-domain/nexus.md:305",
+    "where": "docs/01-domain/nexus.md:307",
     "box": {
      "x": 2290,
      "y": 2682,
@@ -1814,7 +1814,7 @@
      "CTX-038",
      "CTX-040"
     ],
-    "where": "docs/01-domain/nexus.md:310",
+    "where": "docs/01-domain/nexus.md:312",
     "box": {
      "x": 2462,
      "y": 2682,
@@ -1836,7 +1836,7 @@
     "contexts": [
      "CTX-038"
     ],
-    "where": "docs/01-domain/nexus.md:313",
+    "where": "docs/01-domain/nexus.md:315",
     "box": {
      "x": 2634,
      "y": 2682,
@@ -2143,7 +2143,7 @@
     "contexts": [
      "CTX-039"
     ],
-    "where": "docs/01-domain/nexus.md:301",
+    "where": "docs/01-domain/nexus.md:303",
     "box": {
      "x": 3698,
      "y": 2688,
@@ -2165,7 +2165,7 @@
     "contexts": [
      "CTX-039"
     ],
-    "where": "docs/01-domain/nexus.md:304",
+    "where": "docs/01-domain/nexus.md:306",
     "box": {
      "x": 3870,
      "y": 2688,
@@ -2187,7 +2187,7 @@
     "contexts": [
      "CTX-039"
     ],
-    "where": "docs/01-domain/nexus.md:308",
+    "where": "docs/01-domain/nexus.md:310",
     "box": {
      "x": 4042,
      "y": 2688,
@@ -2635,7 +2635,7 @@
     "contexts": [
      "CTX-040"
     ],
-    "where": "docs/01-domain/nexus.md:300",
+    "where": "docs/01-domain/nexus.md:302",
     "box": {
      "x": 5462,
      "y": 2046,
@@ -2658,7 +2658,7 @@
      "CTX-040",
      "CTX-039"
     ],
-    "where": "docs/01-domain/nexus.md:307",
+    "where": "docs/01-domain/nexus.md:309",
     "box": {
      "x": 5634,
      "y": 2046,
@@ -2977,13 +2977,13 @@
    "name": "Access",
    "detail": {
     "type": "generic",
-    "purpose": "check the owner's sign-in and the agents' credentials.",
+    "purpose": "check the owner's sign-in, agent credentials and Claude connector credentials.",
     "external": "sign-in gate (conformist)",
     "where": "docs/01-domain/nexus.md:230",
     "box": {
      "x": 6202,
      "y": 1846,
-     "width": 344,
+     "width": 516,
      "height": 448
     }
    }
@@ -3115,6 +3115,69 @@
    }
   },
   {
+   "key": "CTX-043/command:Issue or revoke connector credential/read_model:Project list",
+   "trace_id": "TERM-223",
+   "kind": "read_model",
+   "name": "Project list",
+   "parent": "CTX-043",
+   "detail": {
+    "where": "docs/01-domain/nexus.md:238",
+    "box": {
+     "x": 6558,
+     "y": 1890,
+     "width": 148,
+     "height": 80
+    }
+   }
+  },
+  {
+   "key": "CTX-043/command:Issue or revoke connector credential",
+   "kind": "command",
+   "name": "Issue or revoke connector credential",
+   "parent": "CTX-043",
+   "detail": {
+    "actor": "Owner (PC)",
+    "where": "docs/01-domain/nexus.md:238",
+    "box": {
+     "x": 6558,
+     "y": 1994,
+     "width": 148,
+     "height": 80
+    }
+   }
+  },
+  {
+   "key": "CTX-043/command:Issue or revoke connector credential/aggregate:Connector credential",
+   "trace_id": "TERM-227",
+   "kind": "aggregate",
+   "name": "Connector credential",
+   "parent": "CTX-043",
+   "detail": {
+    "where": "docs/01-domain/nexus.md:238",
+    "box": {
+     "x": 6558,
+     "y": 2098,
+     "width": 148,
+     "height": 80
+    }
+   }
+  },
+  {
+   "key": "CTX-043/command:Issue or revoke connector credential/event:Connector credential issued or revoked",
+   "kind": "event",
+   "name": "Connector credential issued or revoked",
+   "parent": "CTX-043",
+   "detail": {
+    "where": "docs/01-domain/nexus.md:238",
+    "box": {
+     "x": 6558,
+     "y": 2202,
+     "width": 148,
+     "height": 80
+    }
+   }
+  },
+  {
    "key": "external:Agent (corthex-hub)",
    "kind": "external",
    "name": "Agent (corthex-hub)",
@@ -3159,7 +3222,7 @@
    "name": "Every context",
    "detail": {
     "box": {
-     "x": 6300,
+     "x": 6386,
      "y": 1464,
      "width": 148,
      "height": 80
@@ -3177,7 +3240,7 @@
     "kind": "call",
     "why": "Send a snapshot",
     "data": "commit, stage documents",
-    "where": "docs/01-domain/nexus.md:248",
+    "where": "docs/01-domain/nexus.md:250",
     "points": [
      {
       "x": 3813.67,
@@ -3209,7 +3272,7 @@
     "kind": "event",
     "why": "Invalidate an unproved change to a confirmed diagram",
     "data": "Diagram drawn: diagram, document version",
-    "where": "docs/01-domain/nexus.md:249",
+    "where": "docs/01-domain/nexus.md:251",
     "points": [
      {
       "x": 1146.67,
@@ -3249,7 +3312,7 @@
     "kind": "event",
     "why": "Check whether a reflection pull request went in",
     "data": "Diagram drawn: commits it holds",
-    "where": "docs/01-domain/nexus.md:250",
+    "where": "docs/01-domain/nexus.md:252",
     "points": [
      {
       "x": 573.33,
@@ -3289,7 +3352,7 @@
     "kind": "event",
     "why": "Show the owner a drawn diagram to confirm",
     "data": "Diagram drawn",
-    "where": "docs/01-domain/nexus.md:251",
+    "where": "docs/01-domain/nexus.md:253",
     "points": [
      {
       "x": 286.67,
@@ -3329,7 +3392,7 @@
     "kind": "call",
     "why": "Attach comments and edits to elements",
     "data": "element trace ID, document version",
-    "where": "docs/01-domain/nexus.md:252",
+    "where": "docs/01-domain/nexus.md:254",
     "points": [
      {
       "x": 1504,
@@ -3361,7 +3424,7 @@
     "kind": "call",
     "why": "The document version of the diagram to confirm",
     "data": "diagram, document version",
-    "where": "docs/01-domain/nexus.md:253",
+    "where": "docs/01-domain/nexus.md:255",
     "points": [
      {
       "x": 3514,
@@ -3393,7 +3456,7 @@
     "kind": "event",
     "why": "Hand work to an agent, and AI proposals to the owner",
     "data": "Comment added, AI proposal posted, Proposal accepted, Element renamed, Line connected",
-    "where": "docs/01-domain/nexus.md:254",
+    "where": "docs/01-domain/nexus.md:256",
     "points": [
      {
       "x": 1504,
@@ -3425,7 +3488,7 @@
     "kind": "event",
     "why": "Hand over the confirmation record, and ask the owner to confirm again",
     "data": "Diagram confirmed, Confirmation invalidated",
-    "where": "docs/01-domain/nexus.md:255",
+    "where": "docs/01-domain/nexus.md:257",
     "points": [
      {
       "x": 3514,
@@ -3449,7 +3512,7 @@
     "kind": "event",
     "why": "Hand over writing the domain document",
     "data": "Step confirmed",
-    "where": "docs/01-domain/nexus.md:256",
+    "where": "docs/01-domain/nexus.md:258",
     "points": [
      {
       "x": 4762,
@@ -3489,7 +3552,7 @@
     "kind": "call",
     "why": "Read and claim to-dos",
     "data": "to-do list, claim",
-    "where": "docs/01-domain/nexus.md:257",
+    "where": "docs/01-domain/nexus.md:259",
     "points": [
      {
       "x": 3887.67,
@@ -3529,7 +3592,7 @@
     "kind": "call",
     "why": "Draw step drafts and report domain document updates",
     "data": "step, sticky notes, pull request address",
-    "where": "docs/01-domain/nexus.md:258",
+    "where": "docs/01-domain/nexus.md:260",
     "points": [
      {
       "x": 3912.33,
@@ -3561,7 +3624,7 @@
     "kind": "call",
     "why": "Report replies, AI proposals and reflection pull requests",
     "data": "comment, change set, pull request address",
-    "where": "docs/01-domain/nexus.md:259",
+    "where": "docs/01-domain/nexus.md:261",
     "points": [
      {
       "x": 3838.33,
@@ -3601,7 +3664,7 @@
     "kind": "call",
     "why": "Report the confirmation record",
     "data": "confirmation, pull request address",
-    "where": "docs/01-domain/nexus.md:260",
+    "where": "docs/01-domain/nexus.md:262",
     "points": [
      {
       "x": 3863,
@@ -3641,7 +3704,7 @@
     "kind": "call",
     "why": "Show status",
     "data": "link, status",
-    "where": "docs/01-domain/nexus.md:261",
+    "where": "docs/01-domain/nexus.md:263",
     "points": [
      {
       "x": 5998,
@@ -3665,7 +3728,7 @@
     "kind": "call",
     "why": "Import the earlier board",
     "data": "sticky note text, colour, position",
-    "where": "docs/01-domain/nexus.md:262",
+    "where": "docs/01-domain/nexus.md:264",
     "points": [
      {
       "x": 5278,
@@ -3689,22 +3752,22 @@
   {
    "key": "external:Every context/dependency:CTX-043 call",
    "kind": "dependency",
-   "name": "Check the owner and agents",
+   "name": "Check the owner, agents and connector",
    "parent": "external:Every context",
    "detail": {
     "from": "external:Every context",
     "to": "CTX-043",
     "kind": "call",
-    "why": "Check the owner and agents",
-    "data": "sign-in, agent credential",
-    "where": "docs/01-domain/nexus.md:263",
+    "why": "Check the owner, agents and connector",
+    "data": "sign-in, agent credential, connector credential",
+    "where": "docs/01-domain/nexus.md:265",
     "points": [
      {
-      "x": 6374,
+      "x": 6460,
       "y": 1544
      },
      {
-      "x": 6374,
+      "x": 6460,
       "y": 1846
      }
     ]
@@ -3716,7 +3779,7 @@
    "name": "Hotspots",
    "detail": {
     "box": {
-     "x": 3139,
+     "x": 3225,
      "y": 3648,
      "width": 268,
      "height": 80
@@ -3734,9 +3797,9 @@
     "state": "answered",
     "answer": "Later, not in the first version (the maintainer's answer of 2026-11-23)",
     "contexts": [],
-    "where": "docs/01-domain/nexus.md:309",
+    "where": "docs/01-domain/nexus.md:311",
     "box": {
-     "x": 3259,
+     "x": 3345,
      "y": 3648,
      "width": 148,
      "height": 80

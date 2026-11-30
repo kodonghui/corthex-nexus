@@ -5,7 +5,7 @@
  "documents": [
   {
    "path": "docs/01-domain/nexus.md",
-   "sha256": "1f6d82c7de071b442e0a38a9397740a45447526fe72a1862acc9fc657b77f213"
+   "sha256": "e09cd2625c8f7e71f07a9f9ef2782a489a95b986e189273ce980db9ac4800a70"
   }
  ],
  "checks": [],
@@ -414,7 +414,7 @@
     "id": "CTX-043",
     "name": "Access",
     "type": "generic",
-    "purpose": "check the owner's sign-in and the agents' credentials.",
+    "purpose": "check the owner's sign-in, agent credentials and Claude connector credentials.",
     "removed": false,
     "external": "sign-in gate (conformist)",
     "rows": [
@@ -439,6 +439,17 @@
        "Agent credential revoked"
       ],
       "where": "docs/01-domain/nexus.md:237"
+     },
+     {
+      "given_by": "Owner (PC)",
+      "policy": false,
+      "read_model": "Project list",
+      "command": "Issue or revoke connector credential",
+      "aggregate": "Connector credential",
+      "events": [
+       "Connector credential issued or revoked"
+      ],
+      "where": "docs/01-domain/nexus.md:238"
      }
     ],
     "where": "docs/01-domain/nexus.md:230"
@@ -514,6 +525,13 @@
     "removed": false,
     "where": "docs/01-domain/nexus.md:92",
     "term": "TERM-221"
+   },
+   {
+    "name": "Connector credential",
+    "context": "CTX-043",
+    "removed": false,
+    "where": "docs/01-domain/nexus.md:92",
+    "term": "TERM-227"
    }
   ],
   "read_models": [
@@ -616,7 +634,7 @@
     "kind": "call",
     "why": "Send a snapshot",
     "data": "commit, stage documents",
-    "where": "docs/01-domain/nexus.md:248"
+    "where": "docs/01-domain/nexus.md:250"
    },
    {
     "from": "CTX-037",
@@ -624,7 +642,7 @@
     "kind": "event",
     "why": "Invalidate an unproved change to a confirmed diagram",
     "data": "Diagram drawn: diagram, document version",
-    "where": "docs/01-domain/nexus.md:249"
+    "where": "docs/01-domain/nexus.md:251"
    },
    {
     "from": "CTX-037",
@@ -632,7 +650,7 @@
     "kind": "event",
     "why": "Check whether a reflection pull request went in",
     "data": "Diagram drawn: commits it holds",
-    "where": "docs/01-domain/nexus.md:250"
+    "where": "docs/01-domain/nexus.md:252"
    },
    {
     "from": "CTX-037",
@@ -640,7 +658,7 @@
     "kind": "event",
     "why": "Show the owner a drawn diagram to confirm",
     "data": "Diagram drawn",
-    "where": "docs/01-domain/nexus.md:251"
+    "where": "docs/01-domain/nexus.md:253"
    },
    {
     "from": "CTX-038",
@@ -648,7 +666,7 @@
     "kind": "call",
     "why": "Attach comments and edits to elements",
     "data": "element trace ID, document version",
-    "where": "docs/01-domain/nexus.md:252"
+    "where": "docs/01-domain/nexus.md:254"
    },
    {
     "from": "CTX-039",
@@ -656,7 +674,7 @@
     "kind": "call",
     "why": "The document version of the diagram to confirm",
     "data": "diagram, document version",
-    "where": "docs/01-domain/nexus.md:253"
+    "where": "docs/01-domain/nexus.md:255"
    },
    {
     "from": "CTX-038",
@@ -664,7 +682,7 @@
     "kind": "event",
     "why": "Hand work to an agent, and AI proposals to the owner",
     "data": "Comment added, AI proposal posted, Proposal accepted, Element renamed, Line connected",
-    "where": "docs/01-domain/nexus.md:254"
+    "where": "docs/01-domain/nexus.md:256"
    },
    {
     "from": "CTX-039",
@@ -672,7 +690,7 @@
     "kind": "event",
     "why": "Hand over the confirmation record, and ask the owner to confirm again",
     "data": "Diagram confirmed, Confirmation invalidated",
-    "where": "docs/01-domain/nexus.md:255"
+    "where": "docs/01-domain/nexus.md:257"
    },
    {
     "from": "CTX-040",
@@ -680,7 +698,7 @@
     "kind": "event",
     "why": "Hand over writing the domain document",
     "data": "Step confirmed",
-    "where": "docs/01-domain/nexus.md:256"
+    "where": "docs/01-domain/nexus.md:258"
    },
    {
     "from": "Agent (corthex-hub)",
@@ -688,7 +706,7 @@
     "kind": "call",
     "why": "Read and claim to-dos",
     "data": "to-do list, claim",
-    "where": "docs/01-domain/nexus.md:257"
+    "where": "docs/01-domain/nexus.md:259"
    },
    {
     "from": "Agent (corthex-hub)",
@@ -696,7 +714,7 @@
     "kind": "call",
     "why": "Draw step drafts and report domain document updates",
     "data": "step, sticky notes, pull request address",
-    "where": "docs/01-domain/nexus.md:258"
+    "where": "docs/01-domain/nexus.md:260"
    },
    {
     "from": "Agent (corthex-hub)",
@@ -704,7 +722,7 @@
     "kind": "call",
     "why": "Report replies, AI proposals and reflection pull requests",
     "data": "comment, change set, pull request address",
-    "where": "docs/01-domain/nexus.md:259"
+    "where": "docs/01-domain/nexus.md:261"
    },
    {
     "from": "Agent (corthex-hub)",
@@ -712,7 +730,7 @@
     "kind": "call",
     "why": "Report the confirmation record",
     "data": "confirmation, pull request address",
-    "where": "docs/01-domain/nexus.md:260"
+    "where": "docs/01-domain/nexus.md:262"
    },
    {
     "from": "CTX-042",
@@ -720,7 +738,7 @@
     "kind": "call",
     "why": "Show status",
     "data": "link, status",
-    "where": "docs/01-domain/nexus.md:261"
+    "where": "docs/01-domain/nexus.md:263"
    },
    {
     "from": "CTX-040",
@@ -728,15 +746,15 @@
     "kind": "call",
     "why": "Import the earlier board",
     "data": "sticky note text, colour, position",
-    "where": "docs/01-domain/nexus.md:262"
+    "where": "docs/01-domain/nexus.md:264"
    },
    {
     "from": "Every context",
     "to": "CTX-043",
     "kind": "call",
-    "why": "Check the owner and agents",
-    "data": "sign-in, agent credential",
-    "where": "docs/01-domain/nexus.md:263"
+    "why": "Check the owner, agents and connector",
+    "data": "sign-in, agent credential, connector credential",
+    "where": "docs/01-domain/nexus.md:265"
    }
   ],
   "hotspots": [
@@ -747,7 +765,7 @@
     ],
     "state": "answered",
     "answer": "The board, during a workshop (the maintainer's answer of 2026-11-23)",
-    "where": "docs/01-domain/nexus.md:300",
+    "where": "docs/01-domain/nexus.md:302",
     "number": 1
    },
    {
@@ -757,7 +775,7 @@
     ],
     "state": "answered",
     "answer": "Keep it only for verified records of already approved decisions; otherwise confirm again (item 242, 2026-11-27).",
-    "where": "docs/01-domain/nexus.md:301",
+    "where": "docs/01-domain/nexus.md:303",
     "number": 2
    },
    {
@@ -767,7 +785,7 @@
     ],
     "state": "answered",
     "answer": "Move them to the diagram's comments, marked as from a removed element (stage 02, REQ-033)",
-    "where": "docs/01-domain/nexus.md:302",
+    "where": "docs/01-domain/nexus.md:304",
     "number": 3
    },
    {
@@ -778,7 +796,7 @@
     ],
     "state": "answered",
     "answer": "Accept them as they are (stage 02, REQ-018)",
-    "where": "docs/01-domain/nexus.md:303",
+    "where": "docs/01-domain/nexus.md:305",
     "number": 4
    },
    {
@@ -788,7 +806,7 @@
     ],
     "state": "answered",
     "answer": "Yes: confirm and answer AI proposals after a second question; direct editing stays on a PC (stage 02, REQ-068). The earlier answer was no: view and comment only.",
-    "where": "docs/01-domain/nexus.md:304",
+    "where": "docs/01-domain/nexus.md:306",
     "number": 5
    },
    {
@@ -798,7 +816,7 @@
     ],
     "state": "answered",
     "answer": "Several together, per diagram (stage 02, REQ-032, a Should requirement after the first release; in the first release an agent may still link one pull request to several change sets, SPEC-024)",
-    "where": "docs/01-domain/nexus.md:305",
+    "where": "docs/01-domain/nexus.md:307",
     "number": 6
    },
    {
@@ -808,7 +826,7 @@
     ],
     "state": "answered",
     "answer": "In NEXUS (stage 02, REQ-015; stage 05 shows its table)",
-    "where": "docs/01-domain/nexus.md:306",
+    "where": "docs/01-domain/nexus.md:308",
     "number": 7
    },
    {
@@ -819,7 +837,7 @@
     ],
     "state": "answered",
     "answer": "No; they stay in the archive tag and the Git records (stage 02, REQ-019)",
-    "where": "docs/01-domain/nexus.md:307",
+    "where": "docs/01-domain/nexus.md:309",
     "number": 8
    },
    {
@@ -829,7 +847,7 @@
     ],
     "state": "answered, one open question",
     "answer": "A stage passes once every diagram and item table of it has a recorded confirmation; on the stage-01 board the step confirmations at steps 1-b, 7 and 9 do (stage 02, REQ-042, REQ-043). How REQ-042 reads for stage 01 while a workshop is open is an open question for the workshop release (requirements,…",
-    "where": "docs/01-domain/nexus.md:308",
+    "where": "docs/01-domain/nexus.md:310",
     "number": 9
    },
    {
@@ -837,7 +855,7 @@
     "contexts": [],
     "state": "answered",
     "answer": "Later, not in the first version (the maintainer's answer of 2026-11-23)",
-    "where": "docs/01-domain/nexus.md:309",
+    "where": "docs/01-domain/nexus.md:311",
     "number": 10
    },
    {
@@ -848,7 +866,7 @@
     ],
     "state": "answered",
     "answer": "Follows the redesign decision the maintainer approved on 2026-11-22: a free canvas on the stage-01 board",
-    "where": "docs/01-domain/nexus.md:310",
+    "where": "docs/01-domain/nexus.md:312",
     "number": 11
    },
    {
@@ -859,7 +877,7 @@
     ],
     "state": "reviewed in stage 02",
     "answer": "Carried into the requirements as written, which the stage-02 version freeze approved (REQ-001 to REQ-066)",
-    "where": "docs/01-domain/nexus.md:311",
+    "where": "docs/01-domain/nexus.md:313",
     "number": 12
    },
    {
@@ -874,7 +892,7 @@
     ],
     "state": "reviewed in stage 02",
     "answer": "Carried into the requirements as written, which the stage-02 version freeze approved (REQ-001 to REQ-066)",
-    "where": "docs/01-domain/nexus.md:312",
+    "where": "docs/01-domain/nexus.md:314",
     "number": 13
    },
    {
@@ -884,7 +902,7 @@
     ],
     "state": "answered",
     "answer": "Rejection alone leaves it open; a verified recorded decision without outstanding work resolves it and can be reopened (item 242, REQ-024, REQ-034)",
-    "where": "docs/01-domain/nexus.md:313",
+    "where": "docs/01-domain/nexus.md:315",
     "number": 14
    }
   ],

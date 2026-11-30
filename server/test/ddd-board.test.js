@@ -200,7 +200,7 @@ describe('the DDD board drawer', () => {
     assert.ok(bottomOf(frames) < lane.detail.box.y);
     frames.forEach((a, i) => frames.slice(i + 1).forEach((b) => assert.ok(apart(a, b))));
     assert.equal(ofKind(elements, 'table', 'left_out').length, 0);
-    assert.equal(elements.length, 216);
+    assert.equal(elements.length, 220);
   });
 
   test('the drawing is the same each time, and its elements keep their keys when the contexts and lanes move', () => {

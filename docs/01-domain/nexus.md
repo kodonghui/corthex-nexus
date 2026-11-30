@@ -89,7 +89,7 @@ Left out of the timeline: viewing a diagram, the to-do, the changes or a link's 
 | CTX-040 Workshop | supporting | Workshop board | `workshop` |
 | CTX-041 To-do | supporting | Claim | `todo` |
 | CTX-042 Tool link | generic | Tool link | `toollink` |
-| CTX-043 Access | generic | Agent credential | `access` |
+| CTX-043 Access | generic | Agent credential, Connector credential | `access` |
 
 The three core contexts are the three things NEXUS builds itself: diagrams linked to Git documents, comments with AI proposals, and confirmation. Canvas editing itself comes from an existing library.
 
@@ -100,7 +100,7 @@ The three core contexts are the three things NEXUS builds itself: diagrams linke
 | Publishing | Diagram | Takes over the project space and snapshots, and adds drawing and layout |
 | Review | Review | Taken over. Comments on the picture, AI proposals laid over it and direct edits become one change set |
 | Checkpoint governance | Confirmation | Taken over. A button per picture instead of one approval per stage |
-| Identity and ownership | Access (generic) | Reduced. Solo first, so only the owner's sign-in and agent credentials |
+| Identity and ownership | Access (generic) | Solo first: owner sign-in, agent credentials and a Claude connector credential limited to reading and pins |
 | Continuity | none | Dropped. v2 is archived and v3 starts anew |
 | Workshop | Workshop | Taken over. Adds the import of the earlier Miro board |
 | Tool links | Tool link | Taken over |
@@ -229,15 +229,17 @@ Purpose: attach Notion page and Jira project links to a project or a stage, and 
 
 ### CTX-043 Access
 
-Purpose: check the owner's sign-in and the agents' credentials.
+Purpose: check the owner's sign-in, agent credentials and Claude connector credentials.
 
 | Given by | Read model | Command | Aggregate | Events |
 | --- | --- | --- | --- | --- |
 | Owner (PC) | Project list | Issue agent credential | Agent credential | Agent credential issued |
 | Owner (PC) | Project list | Revoke agent credential | Agent credential | Agent credential revoked |
+| Owner (PC) | Project list | Issue or revoke connector credential | Connector credential | Connector credential issued or revoked |
 
 - Aggregate rules: Agent credential: an agent credential can never confirm (CORTHEX principle 5).
 - Aggregate rules: Agent credential: only the owner issues and revokes one, and a revoked credential is refused on its next request (inferred).
+- Aggregate rules: Connector credential: only the owner issues or revokes it; it permits only the designated read and pin tools on `/mcp`, never confirmation or cancellation of confirmation, and is refused elsewhere.
 - External systems: sign-in gate (conformist)
 - Links: every context calls Access on each request.
 
@@ -260,7 +262,7 @@ Purpose: check the owner's sign-in and the agents' credentials.
 | Agent (corthex-hub) | CTX-039 | call (sync) | open host service | Report the confirmation record | confirmation, pull request address |
 | CTX-042 | Notion, Jira | call (sync) | anticorruption layer | Show status | link, status |
 | CTX-040 | Miro | call (sync) | anticorruption layer | Import the earlier board | sticky note text, colour, position |
-| Every context | CTX-043 | call (sync) |  | Check the owner and agents | sign-in, agent credential |
+| Every context | CTX-043 | call (sync) |  | Check the owner, agents and connector | sign-in, agent credential, connector credential |
 
 ```mermaid
 flowchart LR
@@ -354,6 +356,7 @@ The Diagram context holds the document version in the middle: Review and Confirm
 | TERM-224 | Diff view | The screen that shows what changed in the document since the last confirmation (read model) | CTX-039 | `DiffView` | compare screen |
 | TERM-225 | Owner to-do | The first screen: diagrams to confirm and AI proposals and questions to answer (read model) | CTX-041 | `OwnerTodo` | inbox |
 | TERM-226 | Agent to-do | What agents are to handle: open comments, change sets to reflect, confirmations to record and domain documents to write (read model) | CTX-041 | `AgentTodo` | queue |
+| TERM-227 | Connector credential | A revocable Claude connector credential for the designated read and pin tools only; it cannot confirm or cancel confirmation | CTX-043 | `ConnectorCredential` | agent credential |
 
 The same word with two meanings is split on purpose: a stage is one of the thirteen CORTHEX stages, and a step is one of event storming's steps 0 to 9. A confirmation is about one diagram; a checkpoint is a point in a CORTHEX stage.
 

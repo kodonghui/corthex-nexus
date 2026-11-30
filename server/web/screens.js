@@ -147,8 +147,8 @@ export const SCREENS = Object.freeze({
   'SCR-143': {
     layout: 'list',
     // API-262 for the projects and API-279 for the credentials, each a part: a failed read shows in its own table.
-    reads: () => ({ projects: '/api/projects', credentials: '/api/credentials' }),
-    parts: ['projects', 'credentials'],
+    reads: () => ({ projects: '/api/projects', credentials: '/api/credentials', connectorCredentials: '/api/connector-credentials' }),
+    parts: ['projects', 'credentials', 'connectorCredentials'],
     fixedTitle: '프로젝트',
     description: '에이전트가 보낸 프로젝트 공간이에요. 최근에 보낸 것부터 보여요.',
     skeleton: projectsSkeleton,

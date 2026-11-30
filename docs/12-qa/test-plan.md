@@ -570,3 +570,6 @@ Exercise zero, five and more than five owner entries; prioritize questions and p
 ## Picture review verification
 
 Exercise the same viewer in the right panel and on a direct stage address. Verify owner and agent authorisation, rejection of a stale drawing, a fix followed by owner acknowledgement, and cancellation before and after recording. Run the browser walk against a local copy of a backup at 1440, 390 and 320 pixels, covering the ID scan, page check and action counts.
+## Connector checks (draft)
+
+Exercise issuance, one-time disclosure, revocation, family isolation, host and origin refusal, rate limiting, MCP initialization and tool discovery, every tool, document pagination, idempotent pin writes, current-view expiry and multiple devices, and logs without secrets or bodies. Compare the interaction plan at 1440, 1024 and 390 pixels against the recorded baseline and arrange a walk by another person.

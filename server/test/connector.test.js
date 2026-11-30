@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import { startFixture } from '../browser/fixture.js';
+import { ROUTES } from '../src/routes.js';
+import { idOf } from '../src/ids.js';
+import { localGate, newId, startServer, testStore } from './support.js';
+import { checkTables, recordTables } from './tables.js';
+import { seed } from './seed.js';
+
+test('connector credential and stateless MCP lifecycle', async (t) => {
+  const server = await startFixture();
+  t.after(() => server.close());
+  const key = () => `"nw_${Array.from(randomBytes(12), b => '0123456789abcdefghjkmnpqrstvwxyz'[b % 32]).join('')}"`;
+  const issue = await fetch(`${server.url}/api/connector-credentials`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': key() },
+    body: JSON.stringify({ name: 'test connector' }),
+  });
+  assert.equal(issue.status, 201);
+  const { credential, secret } = await issue.json();
+  const send = (body, extra = {}) => fetch(`${server.url}/mcp`, {
+    method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-03-26', ...extra },
+    body: JSON.stringify(body),
+  });
+  const initialize = await send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
+  assert.equal(initialize.status, 200);
+  assert.ok((await initialize.json()).result.protocolVersion);
+  const listing = await send({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
+  const tools = (await listing.json()).result.tools;
+  assert.deepEqual(tools.map(tool => tool.name).sort(), ['add_pin', 'get_current_view', 'get_document', 'get_picture', 'get_project', 'list_pins', 'list_projects'].sort());
+  assert.ok(tools.every(tool => tool.title && typeof tool.annotations.readOnlyHint === 'boolean' && tool.annotations.destructiveHint === false));
+  const result = await send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_projects', arguments: {} } });
+  assert.equal(result.status, 200);
+  assert.ok((await result.json()).result.content.length);
+  const invoke = async (name, args) => {
+    const reply = await send({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name, arguments: args } });
+    assert.equal(reply.status, 200);
+    return (await reply.json()).result;
+  };
+  const project = JSON.parse((await invoke('get_project', { project: 'interaction-demo' })).content[0].text);
+  assert.equal(project.name, 'interaction-demo');
+  const document = JSON.parse((await invoke('get_document', { project: 'interaction-demo', path: '/items/06-api' })).content[0].text);
+  assert.ok(document.text.includes('API-001'));
+  assert.equal(document.next_offset, null);
+  const documents = JSON.parse((await invoke('get_document', { project: 'interaction-demo', stage: '06-api' })).content[0].text);
+  assert.ok(documents.paths.includes('/items/06-api'));
+  assert.equal((await invoke('get_document', { project: 'interaction-demo', path: '/missing' })).isError, true);
+  const picture = JSON.parse((await invoke('get_picture', { project: 'interaction-demo', diagram: server.diagram })).content[0].text);
+  assert.equal(picture.elements.length, 20);
+  assert.equal(picture.next_offset, 20);
+  const pin = { project: 'interaction-demo', diagram: server.diagram, drawing: picture.drawing.id, x: 12, y: 13, note: 'test pin', idempotency_key: key().slice(1, -1) };
+  const first = await invoke('add_pin', pin);
+  const repeated = await invoke('add_pin', pin);
+  assert.deepEqual(first, repeated);
+  const pins = JSON.parse((await invoke('list_pins', { project: 'interaction-demo', diagram: server.diagram })).content[0].text);
+  assert.equal(pins.pins.filter(item => item.note === 'test pin' && item.author === 'claude').length, 1);
+  assert.equal((await send({ jsonrpc: '2.0', id: 4, method: 'tools/list' }, { origin: 'https://example.invalid' })).status, 403);
+  assert.equal((await send({ jsonrpc: '2.0', id: 4, method: 'tools/list' }, { 'mcp-protocol-version': '2099-01-01' })).status, 400);
+  const wrongType = await fetch(`${server.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'text/plain' }, body: '{}' });
+  assert.equal(wrongType.status, 415);
+  const tooLarge = await fetch(`${server.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: ' '.repeat(2_097_153) });
+  assert.equal(tooLarge.status, 413);
+  const get = await fetch(`${server.url}/mcp`, { headers: { authorization: `Bearer ${secret}`, accept: 'text/event-stream' } });
+  assert.equal(get.status, 405);
+  assert.equal(get.headers.get('allow'), 'POST');
+  assert.equal((await send({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
+  assert.equal((await invoke('confirm_picture', {})).isError, true);
+  const revoked = await fetch(`${server.url}/api/connector-credentials/${credential.id}/revoke`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': key() }, body: '{}',
+  });
+  assert.equal(revoked.status, 200);
+  assert.equal((await send({ jsonrpc: '2.0', id: 5, method: 'tools/list' })).status, 401);
+});
+
+test('connector credentials stay isolated, expire when revoked, and views stay in memory', async (t) => {
+  const db = testStore(t);
+  const data = seed(db);
+  const space = data.project('demo');
+  const diagram = data.diagram(space, { stage: '01-domain', kind: 'ddd_board' });
+  const insertPin = db.prepare('INSERT INTO picture_pins (diagram_id, drawing_id, x, y, note, author, created_at) VALUES (?, ?, 0, 0, ?, ?, ?)');
+  for (let i = 0; i < 30; i += 1) insertPin.run(diagram.id, diagram.drawing, '"'.repeat(2000), 'claude', new Date().toISOString());
+  const source = '한글\n'.repeat(12_000);
+  data.document(space, '/source/example.md', '02-prd', source);
+  const recorder = recordTables(db);
+  const local = localGate();
+  let time = Date.now();
+  const server = await startServer({ store: recorder.store, gate: local.gate, routes: ROUTES, now: () => time, mcpHost: 'example.test' });
+  t.after(() => server.close());
+  const owner = { 'cf-access-jwt-assertion': local.token(), 'content-type': 'application/json' };
+  const key = `"${newId('nw')}"`;
+  const request = (method, path, headers, body) => server.send({ method, path, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const issued = await request('POST', '/api/connector-credentials', { ...owner, 'idempotency-key': key }, { name: 'example connector' });
+  assert.equal(issued.status, 201);
+  const { credential, secret } = issued.json;
+  const digest = createHash('sha256').update(secret).digest('hex');
+  assert.ok(db.prepare('SELECT secret_digest FROM connector_credentials').get().secret_digest === digest);
+  const repeated = await request('POST', '/api/connector-credentials', { ...owner, 'idempotency-key': key }, { name: 'example connector' });
+  assert.equal(repeated.status, 200);
+  assert.ok(repeated.json.secret === null);
+  assert.equal(JSON.stringify(db.prepare('SELECT answer FROM request_keys').all()).includes(secret), false);
+  assert.equal((await request('GET', '/api/connector-credentials', owner)).status, 200);
+  assert.equal((await request('GET', '/api/projects', { authorization: `Bearer ${secret}` })).status, 401);
+  assert.equal((await request('GET', '/api/spaces/interaction-demo/todo', { authorization: `Bearer ${secret}` })).status, 401);
+  const rpc = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_current_view', arguments: {} } };
+  const headers = { host: 'example.test', authorization: `Bearer ${secret}`, 'content-type': 'application/json' };
+  assert.equal((await request('POST', '/mcp', { ...headers, host: 'wrong.example.test' }, rpc)).status, 403);
+  assert.equal((await request('POST', '/mcp', { ...headers, origin: 'https://example.test' }, rpc)).status, 403);
+  assert.equal((await request('POST', '/mcp', { ...headers, authorization: 'Bearer invalid' }, rpc)).status, 401);
+  let offset = 0;
+  let joined = '';
+  do {
+    const body = { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'demo', path: '/source/example.md', offset } } };
+    const response = await request('POST', '/mcp', headers, body);
+    assert.equal(response.status, 200);
+    assert.ok(response.text.length < 150_000);
+    const part = JSON.parse(response.json.result.content[0].text);
+    joined += part.text;
+    offset = part.next_offset;
+  } while (offset !== null);
+  assert.equal(joined, source);
+  offset = 0;
+  let pinCount = 0;
+  do {
+    const body = { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'list_pins', arguments: { project: 'demo', diagram: idOf('dg', diagram.id), offset } } };
+    const response = await request('POST', '/mcp', headers, body);
+    assert.equal(response.status, 200);
+    assert.ok(response.text.length < 150_000);
+    const part = JSON.parse(response.json.result.content[0].text);
+    pinCount += part.pins.length;
+    offset = part.next_offset;
+  } while (offset !== null);
+  assert.equal(pinCount, 30);
+  const picture = { diagram: 'dg_000000000001', drawing: 'dw_000000000001' };
+  const first = { device: randomUUID(), path: '/p/demo/_/01-domain?view=picture', selection: 'CTX-001', picture, visible: true };
+  const second = { device: randomUUID(), path: '/p/demo', selection: null, visible: false };
+  assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);
+  time += 10_000;
+  assert.equal((await request('POST', '/api/current-view', owner, second)).status, 200);
+  const result = await request('POST', '/mcp', headers, rpc);
+  const views = JSON.parse(result.json.result.content[0].text).views;
+  assert.equal(views.length, 2);
+  assert.equal(views.find(view => view.device === first.device).age_seconds, 10);
+  assert.equal(views.find(view => view.device === first.device).drawing, picture.drawing);
+  assert.equal(views.find(view => view.device === first.device).stage, '01-domain');
+  assert.equal(views.find(view => view.device === first.device).screen, 'SCR-145');
+  assert.equal(views.find(view => view.device === second.device).visible, false);
+  time += 81_000;
+  const later = await request('POST', '/mcp', headers, rpc);
+  assert.deepEqual(JSON.parse(later.json.result.content[0].text).views.map(view => view.device), [second.device]);
+  for (let i = 0; i < 120; i += 1) await request('POST', '/mcp', { ...headers, authorization: 'Bearer invalid' }, rpc);
+  assert.equal((await request('POST', '/mcp', { ...headers, authorization: 'Bearer invalid' }, rpc)).status, 429);
+  assert.equal((await request('POST', '/mcp', headers, rpc)).status, 200);
+  time += 60_000;
+  const revoke = await request('POST', `/api/connector-credentials/${credential.id}/revoke`, { ...owner, 'idempotency-key': `"${newId('nw')}"` }, {});
+  assert.equal(revoke.status, 200);
+  assert.equal((await request('POST', '/mcp', headers, rpc)).status, 401);
+  assert.equal(server.logText().includes(secret), false);
+  assert.equal(server.logText().includes('CTX-001'), false);
+  const connectorLogs = server.logText().trim().split('\n').map(line => JSON.parse(line)).filter(line => Object.hasOwn(line, 'tool'));
+  assert.ok(connectorLogs.length > 0 && connectorLogs.every(line => Object.keys(line).sort().join(',') === 'code,tool'));
+  checkTables(recorder, 'listConnectorCredentials');
+  checkTables(recorder, 'issueConnectorCredential');
+  checkTables(recorder, 'revokeConnectorCredential');
+  checkTables(recorder, 'recordCurrentView');
+});

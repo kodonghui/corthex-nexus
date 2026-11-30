@@ -28,6 +28,7 @@ const DEFAULTS = Object.freeze({
   NEXUS_JIRA_CLOUD_ID: '',
   NEXUS_JIRA_EMAIL: '',
   NEXUS_JIRA_TOKEN: '',
+  NEXUS_MCP_HOST: '',
 });
 // The four settings of the Jira read, set all together or not at all.
 const JIRA_SETTINGS = Object.freeze(['NEXUS_JIRA_SITE', 'NEXUS_JIRA_CLOUD_ID', 'NEXUS_JIRA_EMAIL', 'NEXUS_JIRA_TOKEN']);
@@ -78,8 +79,11 @@ export function readSettings(env = process.env) {
   }
   const owner = valueOf(env, 'NEXUS_OWNER_EMAIL');
   if (!EMAIL.test(owner)) throw new SettingsError('NEXUS_OWNER_EMAIL', 'must be the owner\'s email address');
+  const mcpHost = valueOf(env, 'NEXUS_MCP_HOST');
+  if (mcpHost && !HOST_NAME.test(mcpHost)) throw new SettingsError('NEXUS_MCP_HOST', 'must be a lowercase host name without a port');
   return Object.freeze({
     host,
+    mcpHost,
     port: Number(port),
     dataDirectory,
     backup,

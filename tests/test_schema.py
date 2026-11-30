@@ -167,7 +167,7 @@ class SchemaTest(unittest.TestCase):
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
             count = {name: "SELECT count(*) FROM %s" % name for name in tables}
             before = {name: db.execute(sql).fetchone()[0] for name, sql in count.items()}
-            shared = {"agent_credentials", "document_blobs", "request_keys", "backups", "restore_rehearsals"}
+            shared = {"agent_credentials", "connector_credentials", "document_blobs", "request_keys", "backups", "restore_rehearsals"}
             for name in set(tables) - shared:
                 self.assertTrue(before[name] and before[name] % 2 == 0, "%s is filled alike for both projects" % name)
             db.execute("DELETE FROM project_spaces WHERE id = 1")

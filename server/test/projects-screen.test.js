@@ -5,6 +5,7 @@
 // browser walk of the pull request shows each state at 360 and 1440 px, in light and dark.
 
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,7 +52,7 @@ const OLD = credential(1, 'old-laptop', {
 });
 const CREDENTIALS = { credentials: [CI, LAPTOP, OLD] };
 const NEW = credential(4, 'laptop-2', { issued_at: new Date().toISOString() });
-const FINE = { '/api/projects': json(200, PROJECTS), '/api/todo': json(200, { entries: [], backup: null }), '/api/credentials': json(200, CREDENTIALS) };
+const FINE = { '/api/projects': json(200, PROJECTS), '/api/todo': json(200, { entries: [], backup: null }), '/api/credentials': json(200, CREDENTIALS), '/api/connector-credentials': json(200, { credentials: [] }) };
 const REVOKE = (id) => `/api/credentials/${id}/revoke`;
 
 // The answers of a page: each read by its path from reads, else FINE; each write by its path from writes, its
@@ -133,6 +134,38 @@ function history() {
 }
 
 describe('the projects and the credentials (SCR-143)', () => {
+  test('a connector secret is shown once and revocation removes it from the page', async () => {
+    const secret = randomBytes(32).toString('base64url');
+    const board = clipboard();
+    const connector = credential(15, 'my Claude');
+    let issued = false;
+    let revoked = false;
+    const path = '/api/connector-credentials';
+    const page = await open({
+      reads: { [path]: () => json(200, { credentials: issued ? [{ ...connector, revoked_at: revoked ? new Date().toISOString() : null }] : [] })() },
+      writes: {
+        [path]: () => { issued = true; return json(201, { credential: connector, secret })(); },
+        [`${path}/${connector.id}/revoke`]: () => { revoked = true; return json(200, { credential: connector, changed: true, claims_released: 0 })(); },
+      },
+    });
+    try {
+      assert.ok(page.app.textContent.includes('확정하거나 확정을 취소할 수는 없어요'));
+      const field = byId(page, 'connector-name');
+      field.value = 'my Claude'; field.dispatch('input');
+      button(page, '연결 자격 발급').click();
+      await page.settle(); await page.settle();
+      assert.ok(byId(page, 'connector-secret').getAttribute('value') === secret);
+      button(page, '비밀값 복사').click(); await page.settle();
+      assert.ok(board.copied.length === 1 && board.copied[0] === secret);
+      assert.ok(page.app.textContent.includes('복사했어요'));
+      assert.equal(page.sent[0].body.name, 'my Claude');
+      button(page, '연결 끊기').click(); await page.settle();
+      button(page, '폐기', page.app.all('li').find(el => el.textContent.includes('my Claude'))).click();
+      await page.settle(); await page.settle();
+      assert.equal(byId(page, 'connector-secret'), null);
+      assert.ok(page.app.textContent.includes('폐기됨'));
+    } finally { page.close(); board.restore(); }
+  });
   test('normal at 1440 px: projects in API-262\'s order with their stages passed, to-do and last send; credentials in API-279\'s', async () => {
     const page = await open();
     try {
@@ -162,7 +195,7 @@ describe('the projects and the credentials (SCR-143)', () => {
       // The issue form and the phone's note: CSS shows one of them (nexus.css, data-pc-only and data-phone-only).
       const form = page.app.all('div', 'form')[0].parent;
       assert.equal(form.getAttribute('data-pc-only'), '');
-      assert.deepEqual(texts(page, 'label'), ['새 자격 이름']);
+      assert.deepEqual(texts(page, 'label'), ['새 자격 이름', '새 연결 이름']);
       assert.equal(byId(page, 'credential-name').getAttribute('placeholder'), '예: laptop');
       assert.equal(byId(page, 'credential-name').getAttribute('maxlength'), null);
       const note = page.app.all('div', 'info')[0];

@@ -46,10 +46,10 @@ export function testStore(t) {
 }
 
 // gate and now are createApp's (see app.js): owner operations need a gate, such as localGate's.
-export async function startServer({ routes = [], store = null, gate = null, now, pages = null } = {}) {
+export async function startServer({ routes = [], store = null, gate = null, now, pages = null, mcpHost = '' } = {}) {
   const text = [];
   const stream = { write: (chunk) => text.push(chunk) };
-  const settings = Object.freeze({ host: '127.0.0.1', port: 0 });
+  const settings = Object.freeze({ host: '127.0.0.1', port: 0, mcpHost });
   const server = createNexusServer({ settings, routes, log: jsonLines(stream), store, gate, now, pages });
   server.listen(settings.port, settings.host);
   await once(server, 'listening');

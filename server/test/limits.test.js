@@ -40,6 +40,11 @@ test('every body of the contract is a JSON object of one of the three kinds, wit
     assert.equal(operation.requestBody.required, true, where);
     assert.deepEqual(Object.keys(operation.requestBody.content), ['application/json'], where);
     assert.equal(operation.requestBody.description, `At most ${kind.limit} bytes.`, where);
+    if (operation.operationId === 'callConnector') {
+      assert.equal(operation.responses['413'].content['application/json'].examples.too_large.value.error, 'body_too_large', where);
+      assert.equal(operation.responses['415'].content['application/json'].examples.wrong_type.value.error, 'json_required', where);
+      continue;
+    }
     const overLimit = Object.values(operation.responses['413'].content['application/problem+json'].examples);
     assert.ok(overLimit.length > 0, where);
     for (const { value } of overLimit) {
@@ -54,7 +59,7 @@ test('every body of the contract is a JSON object of one of the three kinds, wit
       .map(({ value }) => value.code);
     assert.ok(invalid.includes(kind.invalid), where);
   }
-  assert.equal(bodies, 34, 'the contract\'s bodies were read');
+  assert.equal(bodies, 38, 'the contract\'s bodies were read');
 });
 
 describe('a request body', () => {

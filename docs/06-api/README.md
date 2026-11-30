@@ -8,7 +8,25 @@ Source: [api/openapi.yaml](../../api/openapi.yaml), OpenAPI 3.1. Inputs: the fun
 
 ## 1. Operations
 
-Two families share one error shape. The agent family (20 operations) takes the pinned hub's commands in their format; the owner family (33) serves the pages. An agent credential on an owner path gets owner_only, the owner's sign-in on an agent path agent_only.
+The agent and owner families share one error shape. The connector family uses JSON-RPC and its own bearer credential, restricted to reading and adding pins; it cannot confirm or cancel a confirmation. An agent credential on an owner path gets owner_only, the owner's sign-in on an agent path agent_only, and a connector credential is refused outside its connector operation.
+
+The connector operation is API-298. The owner lists, issues and revokes connector credentials with API-299 to API-301; API-302 accepts the owner's transient current-view reports. Their full request and response contracts are in the OpenAPI source. Current-view reports use no request key because they are replaced in memory and expire; connector pin calls supply their own idempotency key.
+
+The connector uses JSON responses and does not offer a server-initiated event stream. It checks supported protocol-version headers as described in the [MCP Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports); its static bearer credential is the explicitly chosen first-stage authentication, pending a later OAuth design.
+
+The process allows 120 requests per minute from valid connector credentials combined and 120 invalid attempts separately. This permits short interactive bursts while bounding work; separating the buckets prevents invalid tokens from consuming a valid connector's allowance. A busy valid credential can still exhaust the shared valid allowance. Current views report every 30 seconds and expire after 90 seconds, allowing two missed reports; background tab throttling can shorten their useful lifetime.
+
+| Connector tool | Arguments and result |
+| --- | --- |
+| `get_current_view` | No arguments; recent tab views with their age, visibility, screen, project, stage, drawing and selection. |
+| `list_projects` | Optional `offset`; project summaries and `next_offset`. |
+| `get_project` | `project`, optional stage `offset` and `diagram_offset`; one stage and its diagrams, with continuation offsets. |
+| `get_picture` | `project`, `diagram`, optional `offset`; drawing and paged elements including their relationships. |
+| `get_document` | `project` and either `stage` to list paths or `path` to read text; optional `offset` continues the list or text. |
+| `list_pins` | `project`, `diagram`, optional `offset`; paged pins. |
+| `add_pin` | `project`, `diagram`, `drawing`, `x`, `y`, `note`, optional `screen`, and `idempotency_key`. Use `nw_` and 12 characters from `0123456789abcdefghjkmnpqrstvwxyz`; retry the same write with the same key. A stale drawing is refused. |
+
+Document chunks use 10,000 Unicode code points. Lists use bounded pages and can return fewer items to keep the serialized result below 150,000 characters. One individual element that exceeds this limit is refused rather than silently cut. Each tool's description marks its result as data rather than instructions.
 
 ### Agent family
 

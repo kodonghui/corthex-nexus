@@ -19,6 +19,7 @@ Inputs: the stage-02 requirements ([requirements.md](../02-prd/requirements.md))
 | [FL-007 Draw a new snapshot](FL-007-draw-a-new-snapshot.md) | Agent | Must | After a merge, an agent sends a snapshot and NEXUS redraws the project, keeping layouts and comments. |
 | [FL-008 Read and comment on a phone](FL-008-read-and-comment-on-a-phone.md) | Owner on a phone | Must | The owner reads diagrams and comments on a phone and leaves comments; deciding waits for a PC. |
 | [FL-009 Issue and revoke an agent credential](FL-009-issue-and-revoke-agent-access.md) | Owner | Must | The owner gives an agent a credential for hub commands and can take it back. |
+| [FL-014 Connect Claude](FL-014-connect-claude.md) | Owner | Must | The owner issues and revokes a connector credential for reading and pins. |
 | [FL-010 Delete a project space](FL-010-delete-a-project-space.md) | Owner | Must | The owner removes a project from NEXUS after seeing what goes with it. |
 | [FL-011 Back up and rehearse a restore](FL-011-back-up-and-rehearse-a-restore.md) | NEXUS, maintainer | Must | NEXUS backs up its data every day, and a restore is rehearsed before each release. |
 | [FL-012 Run an event storming workshop](FL-012-run-an-event-storming-workshop.md) | Owner, agent | Should | The owner and an agent build the domain design step by step on a free canvas, and each confirmed step goes into the domain document. |

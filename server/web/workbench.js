@@ -23,6 +23,7 @@
 
 import { diagramApi, isThreadId, stageHref } from './address.js';
 import { newRequestKey } from './api.js';
+import { reportPicture, reportSelection } from './current-view.js';
 import { CHANGE_WORDS, changeKey, changesOf, drawChanges, moreBlock, nameBlock, picked, renameFrom, stopConnecting } from './changes.js';
 import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
@@ -128,6 +129,7 @@ export function workbenchOf(ctx, row) {
 
 function stateOf(ctx) {
   const diagram = ctx.data.diagram;
+  reportPicture(diagram);
   let state = states.get(ctx.shell);
   const interrupted = state && state.pictureBox?.isConnected === false
     && (state.history.busy || state.moves.size > 0 || state.sending.size > 0);
@@ -606,6 +608,7 @@ function select(state, key) {
   if (state.selected === key) return;
   setPressed(state.view.nodes.get(state.selected), false);
   state.selected = key;
+  reportSelection(key);
   setPressed(state.view.nodes.get(key), true);
   drawSelected(state);
 }
@@ -619,6 +622,7 @@ function whole(state) {
   stopConnecting(state);
   setPressed(state.view.nodes.get(state.selected), false);
   state.selected = null;
+  reportSelection(null);
   threadsWhole(state);
   drawSelected(state);
   if (had) threadsFocus(state);
@@ -1006,7 +1010,7 @@ function dropped(state, node, event) {
 function moveTo(state, key, to) {
   const current = state.view.place.boxes.get(key);
   if (current && current.x === to.x && current.y === to.y) {
-    if (state.selected !== key) { state.selected = key; drawSelected(state); }
+    if (state.selected !== key) { state.selected = key; reportSelection(key); drawSelected(state); }
     state.focus = key;
     drawPicture(state);
     return;
@@ -1031,6 +1035,7 @@ function moveTo(state, key, to) {
   }
   if (state.selected !== key) {
     state.selected = key;
+    reportSelection(key);
     drawSelected(state);
   }
   state.moves.set(key, to);

@@ -50,7 +50,7 @@ const OF_PROJECT = Object.freeze({
   claims: 'SELECT count(*) AS n FROM claims WHERE project_id = ?',
   tool_links: 'SELECT count(*) AS n FROM tool_links WHERE project_id = ?',
 });
-const SHARED = Object.freeze(['agent_credentials', 'document_blobs', 'request_keys', 'backups', 'restore_rehearsals']);
+const SHARED = Object.freeze(['agent_credentials', 'connector_credentials', 'document_blobs', 'request_keys', 'backups', 'restore_rehearsals']);
 
 describe('deleting a project space', () => {
   const responses = responseRecord();

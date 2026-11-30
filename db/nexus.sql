@@ -554,7 +554,7 @@ CREATE TABLE thread_resolution_events (
   created_at  TEXT NOT NULL
 );
 CREATE INDEX thread_resolution_events_by_thread ON thread_resolution_events (thread_id, id);
--- TBL-173 picture_pins (CTX-038) ← SPEC-056 | terms: none
+-- TBL-173 picture_pins (CTX-038) ← SPEC-056, SPEC-058 | terms: none
 -- The original drawing, coordinates and author are immutable. A fix has a report and optional repository PR number.
 CREATE TABLE picture_pins (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -577,3 +577,13 @@ CREATE TABLE picture_pins (
 
 CREATE INDEX picture_pins_diagram ON picture_pins (diagram_id, (closed_at IS NOT NULL), id DESC);
 CREATE INDEX picture_pins_drawing ON picture_pins (drawing_id);
+
+-- TBL-174 connector_credentials (CTX-043) ← SPEC-057 | terms: TERM-227
+-- The secret is shown once and only its SHA-256 digest is kept.
+CREATE TABLE connector_credentials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  secret_digest TEXT NOT NULL UNIQUE,
+  issued_at TEXT NOT NULL,
+  revoked_at TEXT
+);

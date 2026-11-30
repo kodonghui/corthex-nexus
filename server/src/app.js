@@ -11,6 +11,7 @@ import { errorKind, jsonLines, methodOf, randomTraceId } from './log.js';
 import { isApiPath } from './pages.js';
 import { malformedParameter } from './params.js';
 import { internal, methodNotAllowed, notFound, Problem } from './problem.js';
+import { createMcp } from './mcp.js';
 import { createRouter } from './router.js';
 import { createQueue, createWrites, isWrite } from './writes.js';
 
@@ -48,8 +49,10 @@ export function createApp({
   // daily backup.
   const admit = createAdmission({ gate, store, queue, now });
   const write = createWrites({ store, now, queue });
+  const mcp = store === null ? null : createMcp({ store, settings, now, write, log });
 
   return async function listener(request, response) {
+    if (mcp !== null && pathOf(request.url) === '/mcp') return mcp(request, response);
     const started = performance.now();
     // Every field is the server's own (see log.js); the request's path, query, headers and body stay out. The trace
     // ID and the sender change once admission knows the gate sent the request and who sent it.

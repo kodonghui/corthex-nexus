@@ -21,6 +21,7 @@
 | [FL-007 새 스냅숏 그리기](FL-007-draw-a-new-snapshot.ko.md) | 에이전트 | Must | 병합 뒤 에이전트가 스냅숏을 보내면, NEXUS가 레이아웃과 댓글을 지키며 다시 그립니다. |
 | [FL-008 휴대폰에서 읽고 댓글 달기](FL-008-read-and-comment-on-a-phone.ko.md) | 휴대폰의 사용자 | Must | 사용자가 휴대폰에서 그림과 댓글을 읽고 댓글을 답니다. 결정은 PC에서 합니다. |
 | [FL-009 에이전트 자격 발급·폐기하기](FL-009-issue-and-revoke-agent-access.ko.md) | 사용자 | Must | 사용자가 에이전트에게 hub 명령용 자격을 주고, 다시 거둘 수 있습니다. |
+| [FL-014 Claude 연결](FL-014-connect-claude.ko.md) | 사용자 | Must | 사용자가 읽기와 핀용 커넥터 자격을 발급하고 폐기합니다. |
 | [FL-010 프로젝트 공간 지우기](FL-010-delete-a-project-space.ko.md) | 사용자 | Must | 사용자가 함께 지워질 것을 본 뒤 NEXUS에서 프로젝트를 지웁니다. |
 | [FL-011 백업하고 복원 연습하기](FL-011-back-up-and-rehearse-a-restore.ko.md) | NEXUS, 관리자 | Must | NEXUS가 매일 데이터를 백업하고, 릴리스마다 그 전에 복원을 연습합니다. |
 | [FL-012 이벤트 스토밍 워크숍 하기](FL-012-run-an-event-storming-workshop.ko.md) | 사용자, 에이전트 | Should | 사용자와 에이전트가 자유 캔버스에서 도메인 설계를 스텝마다 만들고, 확정한 스텝은 도메인 문서로 들어갑니다. |

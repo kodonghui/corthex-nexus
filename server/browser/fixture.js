@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { currentViews } from '../src/current-view.js';
 import { idOf } from '../src/ids.js';
 import { jsonLines } from '../src/log.js';
 import { createPages } from '../src/pages.js';
@@ -89,7 +90,7 @@ export async function startFixture({ folder, port = 0 } = {}) {
   if (temporary) populate(db);
   const local = localGate();
   const signIn = local.token();
-  const settings = Object.freeze({ host: '127.0.0.1', port });
+  const settings = Object.freeze({ host: '127.0.0.1', port, allowLocalMcp: true });
   const app = createApp({ settings, routes: ROUTES, log: jsonLines({ write() {} }), store: db, gate: local.gate, pages: createPages() });
   const server = createServer((request, response) => {
     if (request.headers.host !== `${settings.host}:${server.address().port}`) {
@@ -105,6 +106,7 @@ export async function startFixture({ folder, port = 0 } = {}) {
     url: `http://127.0.0.1:${server.address().port}`,
     thread: idOf('nc', 1),
     diagram: idOf('dg', 1),
+    views: () => currentViews(db, Date.now),
     close: async () => {
       const closed = new Promise((resolve) => server.close(resolve));
       server.closeAllConnections();

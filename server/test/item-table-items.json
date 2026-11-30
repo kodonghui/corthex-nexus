@@ -2,7 +2,7 @@
  "about": "The pinned hub's items of this repository's stage 02, as its build_items makes them and its snapshot orders them, and the SHA-256 of the stage's source. tests/test_item_table_items.py checks them against the pinned hub and says how to make them again.",
  "stage": "02-prd",
  "source": "docs/02-prd/requirements.md",
- "sha256": "a74ce510aec5fba5650a328b73fc5d9e996e5ac7d2a26cd3fd948080a06d7be3",
+ "sha256": "613d759b684ac46aeb834b6f2d3fd8a86a7677d81b0f305bc31d3d09c3d46785",
  "items": [
   {
    "id": "REQ-001",
@@ -854,7 +854,7 @@
    "kind": "requirement",
    "stage": "02-prd",
    "where": "docs/02-prd/requirements.md:88",
-   "title": "If a request carries neither the owner's sign-in nor a valid agent credential, then the system shall refuse it.",
+   "title": "If a request carries neither the owner's sign-in nor a valid agent credential, then the system shall refuse it, except…",
    "status": "active",
    "type": "functional",
    "priority": "Must",
@@ -1064,6 +1064,46 @@
    "priority": "Must",
    "links": [
     "CTX-038"
+   ]
+  },
+  {
+   "id": "REQ-085",
+   "kind": "requirement",
+   "stage": "02-prd",
+   "where": "docs/02-prd/requirements.md:107",
+   "title": "When the owner issues a connector credential, the system shall show its secret once, store only its digest, and refuse…",
+   "status": "active",
+   "type": "functional",
+   "priority": "Must",
+   "links": [
+    "CTX-043"
+   ]
+  },
+  {
+   "id": "REQ-086",
+   "kind": "requirement",
+   "stage": "02-prd",
+   "where": "docs/02-prd/requirements.md:108",
+   "title": "When a valid connector calls a designated tool, the system shall provide project, stage, picture, document and pin read…",
+   "status": "active",
+   "type": "functional",
+   "priority": "Must",
+   "links": [
+    "CTX-038",
+    "CTX-043"
+   ]
+  },
+  {
+   "id": "REQ-087",
+   "kind": "requirement",
+   "stage": "02-prd",
+   "where": "docs/02-prd/requirements.md:109",
+   "title": "When a connector asks for the current view, the system shall report each recently observed device view and its age.",
+   "status": "active",
+   "type": "functional",
+   "priority": "Must",
+   "links": [
+    "CTX-037"
    ]
   }
  ]

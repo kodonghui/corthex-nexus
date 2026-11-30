@@ -167,7 +167,9 @@ class ApiContract(unittest.TestCase):
             self.assertLessEqual(set(mark["spec"]), known, "%s names spec rows that do not exist" % mark["id"])
             self.assertLessEqual(set(mark.get("tables", [])), tables, "%s names tables that do not exist" % mark["id"])
             self.assertIn(mark["release"], ("Must", "Should", "Could"))
-            self.assertIn(mark["family"], ("agent", "owner"))
+            self.assertIn(mark["family"], ("agent", "owner", "connector"))
+            if mark["family"] == "connector":
+                self.assertEqual((method, path), ("post", "/mcp"))
         self.assertEqual(len(ids), len(set(ids)), "an API ID is used twice")
         self.assertEqual(len(names), len(set(names)), "an operationId is used twice")
         self.assertGreaterEqual(min(int(i[4:]) for i in ids), 242, "v3 API IDs start after v2's")
@@ -193,6 +195,9 @@ class ApiContract(unittest.TestCase):
     def test_every_response_has_examples_that_match_it(self):
         for method, path, op in self.ops:
             for status, response in op["responses"].items():
+                if path == "/mcp" and status == "202":
+                    self.assertNotIn("content", response)
+                    continue
                 for media, body in response["content"].items():
                     examples = body.get("examples", {})
                     self.assertTrue(examples, "%s %s %s has no example" % (method, path, status))
@@ -208,6 +213,12 @@ class ApiContract(unittest.TestCase):
                 self.assertIn(field, entry, code)
         for method, path, op in self.ops:
             for status, response in op["responses"].items():
+                if path == "/mcp":
+                    if status == "202":
+                        self.assertNotIn("content", response)
+                    else:
+                        self.assertEqual(list(response["content"]), ["application/json"])
+                    continue
                 if status[0] not in "45" and status != "default":
                     media = op["x-corthex"].get("media", "application/json")
                     self.assertEqual(list(response["content"]), [media], "%s %s" % (path, status))
@@ -232,6 +243,9 @@ class ApiContract(unittest.TestCase):
                    for m in re.finditer(r"^-- (TBL-\d+) [^←\n]*← ([^|\n]*?) \| ", f.read(), flags=re.M)}
         for method, path, op in self.ops:
             if method == "get":
+                continue
+            if path == "/api/current-view":
+                self.assertEqual(op["x-corthex"]["tables"], [])
                 continue
             x = op["x-corthex"]
             specs = set(x.get("spec", [])) - {"SPEC-014"}
@@ -285,6 +299,11 @@ class ApiContract(unittest.TestCase):
                 self.assertLessEqual(set(requirement), set(schemes))
             self.assertIn("401", op["responses"], "%s %s" % (method, path))
             family = op["x-corthex"]["family"]
+            if family == "connector":
+                self.assertEqual((method, path), ("post", "/mcp"))
+                self.assertEqual(op["security"], [{"connectorBearer": []}])
+                self.assertEqual(op["responses"]["401"]["content"]["application/json"]["examples"]["invalid"]["value"], {"error": "unauthorized"})
+                continue
             if family == "agent":
                 self.assertEqual(len(op["security"]), 2, "%s %s" % (method, path))
                 pairs = {frozenset(requirement) for requirement in op["security"]}
@@ -303,7 +322,7 @@ class ApiContract(unittest.TestCase):
     def test_every_write_carries_a_request_key(self):
         for method, path, op in self.ops:
             names = {p["name"] for p in params_of(self.doc, op)}
-            if (method, path) in HUB:
+            if (method, path) in HUB or (method, path) in {("post", "/mcp"), ("post", "/api/current-view")}:
                 continue
             if method != "get":
                 self.assertIn("Idempotency-Key", names, "%s %s" % (method, path))

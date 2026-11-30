@@ -62,14 +62,14 @@ describe('the item-table drawer', () => {
     assert.equal(stored.sha256, sha256(source), `docs/02-prd/requirements.md changed since test/item-table-items.json was made: ${AGAIN}`);
     // One item for each requirement the source's table defines, in its order.
     const defined = [...source.toString('utf8').matchAll(/^\| (REQ-\d+) \|/gm)].map(([, id]) => id);
-    assert.equal(defined.length, 84);
+    assert.equal(defined.length, 87);
     assert.deepEqual(stored.items.map((entry) => entry.id), defined);
   });
 
   test('this repository\'s stage 02 draws one row per requirement, with its name, status and links (SPEC-005)', () => {
     const { items } = storedItems();
     const { elements, name } = draw(items);
-    assert.equal(elements.length, 84);
+    assert.equal(elements.length, 87);
     assert.equal(name, undefined);
     assert.deepEqual(elements, items.map((entry) => rowOf(entry)));
     // Each row by its name, the requirement's title; the trace ID is its key, not its name (SPEC-010).
@@ -227,7 +227,7 @@ describe('item tables through the push', () => {
     const [drawing, ...others] = drawings(table.id);
     assert.deepEqual([drawing.status, others], ['drawn', []]);
     const rows = elements(drawing.id);
-    assert.equal(rows.length, 84);
+    assert.equal(rows.length, 87);
     assert.deepEqual(rows, items.map((entry) => {
       const row = rowOf(entry);
       return { element_key: row.key, trace_id: row.trace_id, kind: 'row', name: row.name, parent_key: null, status: null, detail: row.detail };
@@ -253,7 +253,7 @@ describe('item tables through the push', () => {
       table = diagram(name, source);
       const [drawing] = drawings(table.id);
       const rows = elements(drawing.id);
-      assert.equal(rows.length, 13);
+      assert.equal(rows.length, 14);
       assert.equal(rows[0].element_key, 'FL-001');
       // An open thread on the row FL-001, as API-252 opens one (TBL-155).
       db.prepare(`INSERT INTO comment_threads (diagram_id, drawing_id, target_kind, element_key, state, waits_on, opened_at)
@@ -284,7 +284,7 @@ describe('item tables through the push', () => {
       snapshot.pictures = snapshot.pictures.filter((picture) => picture.stage !== FLOWS);
       const answer = await push(pictured, snapshot);
       // Its items did not change: the table comes back with its last drawing.
-      assert.deepEqual(answer.diagrams, counted({ unchanged: 28 - files + 1, removed: files }));
+      assert.deepEqual(answer.diagrams, counted({ unchanged: 29 - files + 1, removed: files }));
       const back = diagram(name, source);
       assert.deepEqual([back.id, back.removed_at], [table.id, null]);
       assert.equal(drawings(table.id).length, 1);
@@ -319,7 +319,7 @@ describe('item tables through the push', () => {
     const snapshot = repositorySnapshot(FORMAT_03, { name });
     snapshot.pictures = snapshot.pictures.filter((picture) => picture.stage !== FLOWS && picture.stage !== '09-mockup');
     await push(pictured, snapshot);
-    assert.equal(elements(drawings(diagram(name, `/items/${FLOWS}`).id)[0].id).length, 13);
+    assert.equal(elements(drawings(diagram(name, `/items/${FLOWS}`).id)[0].id).length, 14);
     // Stage 09, read with no items, shows an empty table; 08 has its files and shows no table.
     assert.deepEqual(elements(drawings(diagram(name, '/items/09-mockup').id)[0].id), []);
     assert.equal(diagram(name, '/items/08-screen-states'), undefined);
@@ -332,7 +332,7 @@ describe('item tables through the push', () => {
     // The server draws the files of 03 (TASK-424), 08 (TASK-426) and 09 (TASK-427), so each of those stages shows its
     // pictures from its first push, and no item table.
     assert.equal(diagram(name, `/items/${FLOWS}`), undefined);
-    assert.equal(live(name, FLOWS), 13);
+    assert.equal(live(name, FLOWS), 14);
     assert.deepEqual([...new Set(listed(name, FLOWS).map(([kind]) => kind))], ['user_flow']);
     assert.equal(diagram(name, '/items/08-screen-states'), undefined);
     assert.equal(diagram(name, 'docs/08-screens/SCR-142.md').kind, 'screen_states');
@@ -398,7 +398,7 @@ describe('item tables through the push', () => {
     snapshot.truncated = true;
     snapshot.items = snapshot.items.filter((entry) => entry.stage !== '10-wbs');
     await push(own, snapshot);
-    assert.equal(elements(drawings(diagram(name, '/items/02-prd').id)[0].id).length, 84);
+    assert.equal(elements(drawings(diagram(name, '/items/02-prd').id)[0].id).length, 87);
     for (const stage of ['08-screen-states', '09-mockup', '10-wbs', '12-qa', '13-presentation']) {
       assert.equal(diagram(name, `/items/${stage}`), undefined, stage);
     }

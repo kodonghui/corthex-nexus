@@ -85,7 +85,7 @@ The first release proves one loop end to end: a stage document in Git is drawn, 
 | REQ-063 | The system shall serve one owner and offer no sign-up. | functional | Must | CTX-043 | Redesign decision "solo first" | active |
 | REQ-064 | When the owner issues an agent credential, the system shall show the credential's secret only once. | functional | Must | CTX-043 | CTX-043 rule | active |
 | REQ-065 | When the owner revokes an agent credential, the system shall refuse the credential's next request. | functional | Must | CTX-043 | CTX-043 rule | active |
-| REQ-066 | If a request carries neither the owner's sign-in nor a valid agent credential, then the system shall refuse it. | functional | Must | CTX-043 | CTX-043 | active |
+| REQ-066 | If a request carries neither the owner's sign-in nor a valid agent credential, then the system shall refuse it, except that a valid connector credential may call only the designated read and pin tools on /mcp; confirmation and cancellation are not allowed. | functional | Must | CTX-043 | CTX-043 | active |
 | REQ-067 | While the owner uses a phone, the system shall show diagrams, item tables and comments. | functional | Must | none | Redesign decision on mobile | active |
 | REQ-068 | While the owner uses a phone, the system shall ask again before diagram confirmation, offer proposal decisions with a 10-second undo period, and keep direct editing and moving unavailable. | functional | Must | none | Redesign decision on mobile; stage-01 hotspot 5 (answered 2026-11-23) | active |
 | REQ-069 | The system shall show its interface in Korean. | non-functional | Must | none | Owner profile | active |
@@ -104,6 +104,9 @@ The first release proves one loop end to end: a stage document in Git is drawn, 
 | REQ-082 | When the owner opens a stage or to-do, the system shall explain the next action and the consequence of confirmation. | functional | Must | CTX-037 | Usability change 2026-11-27 | active |
 | REQ-083 | When the owner moves a diagram element, the system shall let the owner undo and redo those moves in that tab. | functional | Must | CTX-037 | Usability change 2026-11-27 | active |
 | REQ-084 | When the owner or Claude pins a location on a DDD board or mockup, the system shall keep its drawing and note, let an agent record the fix, and let the owner close the fixed pin. | functional | Must | CTX-038 | Picture review decision | active |
+| REQ-085 | When the owner issues a connector credential, the system shall show its secret once, store only its digest, and refuse it after revocation. | functional | Must | CTX-043 | Connector decision 2026-11-30 | active |
+| REQ-086 | When a valid connector calls a designated tool, the system shall provide project, stage, picture, document and pin reads and permit adding a pin. | functional | Must | CTX-043, CTX-038 | Connector decision 2026-11-30 | active |
+| REQ-087 | When a connector asks for the current view, the system shall report each recently observed device view and its age. | functional | Must | CTX-037 | Connector decision 2026-11-30 | active |
 
 ## 3. Stage-01 hotspots settled here
 

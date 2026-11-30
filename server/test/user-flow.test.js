@@ -1,7 +1,7 @@
 // The user-flow drawer (TASK-424; SPEC-006; TBL-151, TBL-152, TBL-153): each flow file's Mermaid flowchart drawn as one
 // diagram of its boxes, decisions and labelled arrows, placed by layout.js, with a parser of the flowchart subset
 // written here. The done condition:
-// - This repository's 13 flows draw as stored expected drawings. test/user-flow-pictures.json is the pinned hub's
+// - This repository's 14 flows draw as stored expected drawings. test/user-flow-pictures.json is the pinned hub's
 //   corthex-hub/0.3 pictures of docs/03-user-flow with each file's SHA-256, which tests/test_user_flow_pictures.py checks
 //   against the pinned hub; this test fails when a flow file changes and the pictures do not.
 //   test/user-flow-expected.json is their drawings, compared exactly, so this test fails when a drawing changes and the
@@ -105,11 +105,11 @@ function assertDrawing(elements) {
 }
 
 describe('the user-flow drawer', () => {
-  test('the stored pictures are the pinned hub\'s pictures of the 13 flow files as they are now', () => {
+  test('the stored pictures are the pinned hub\'s pictures of the 14 flow files as they are now', () => {
     const stored = storedPictures();
     assert.deepEqual([stored.stage, stored.source], [STAGE, 'docs/03-user-flow/']);
     const files = readdirSync(new URL('docs/03-user-flow/', ROOT)).filter((name) => /^FL-\d+-.+\.md$/.test(name) && !name.endsWith('.ko.md')).sort();
-    assert.equal(files.length, 13);
+    assert.equal(files.length, 14);
     assert.deepEqual(stored.pictures.map(({ picture }) => picture.key), files.map((name) => `docs/03-user-flow/${name}`), AGAIN);
     for (const { sha256: digest, picture } of stored.pictures) {
       const data = readFileSync(new URL(picture.key, ROOT));
@@ -118,7 +118,7 @@ describe('the user-flow drawer', () => {
     }
   });
 
-  test('this repository\'s 13 flows draw as the stored expected drawings (SPEC-006)', () => {
+  test('this repository\'s 14 flows draw as the stored expected drawings (SPEC-006)', () => {
     const { pictures } = storedPictures();
     const expected = storedDrawings();
     assert.deepEqual(Object.keys(expected), pictures.map(({ picture }) => picture.key));
@@ -622,7 +622,7 @@ describe('user flows through the push', () => {
     .flatMap((row) => row.diagrams.map((summary) => [summary.kind, summary.name, summary.removed]));
   const flowOf = (snapshot, key) => snapshot.pictures.find((picture) => picture.key === key);
 
-  test('the push draws this repository\'s 13 flows as the stored expected drawings, and stage 03 lists 13 diagrams (SPEC-006)', async () => {
+  test('the push draws this repository\'s 14 flows as the stored expected drawings, and stage 03 lists 14 diagrams (SPEC-006)', async () => {
     const name = 'user-flow-repository';
     const answer = await push(repositorySnapshot(FORMAT_03, { name }));
     assert.deepEqual(answer.failures, []);
@@ -638,7 +638,7 @@ describe('user flows through the push', () => {
       // The flow is named by its file's trace ID, which an agent's comment reaches as its item (comments.js; SPEC-016).
       assert.equal(diagramTraceId(diagram), /^FL-[0-9]+/.exec(picture.key.split('/').at(-1))[0]);
     }
-    // Stage 03 lists its 13 flows by name, and no item table: its files draw from the first push (SPEC-005).
+    // Stage 03 lists its 14 flows by name, and no item table: its files draw from the first push (SPEC-005).
     assert.deepEqual(listed(name), Object.values(expected).map((drawing) => ['user_flow', drawing.name, false]));
     assert.equal(diagramOf(name, `/items/${STAGE}`), undefined);
     // So is each screen of stage 08; the mockup page of 09 is named by its file's name and holds no trace ID.
@@ -660,7 +660,7 @@ describe('user flows through the push', () => {
     const answer = await push(repositorySnapshot(FORMAT_03, { name, commit: b, replaces: a }));
     assert.deepEqual([answer.failures, answer.threads_moved], [[], 0]);
     assert.equal(diagramOf(name, `/items/${STAGE}`).removed_at, at(clock.now));
-    assert.equal(listed(name).filter(([kind, , removed]) => kind === 'user_flow' && !removed).length, 13);
+    assert.equal(listed(name).filter(([kind, , removed]) => kind === 'user_flow' && !removed).length, 14);
   });
 
   test('a flow that does not parse fails at its file and line, keeps its text, and the diagram keeps its last good drawing', async () => {
