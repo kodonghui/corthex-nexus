@@ -74,6 +74,9 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   assert.equal(pins.pins.filter(item => item.note === 'test pin' && item.author === 'claude').length, 1);
   assert.equal((await send({ jsonrpc: '2.0', id: 4, method: 'tools/list' }, { origin: 'https://example.invalid' })).status, 403);
   assert.equal((await send({ jsonrpc: '2.0', id: 4, method: 'tools/list' }, { 'mcp-protocol-version': '2099-01-01' })).status, 400);
+  const malformed = await fetch(`${server.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: '{' });
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).error.code, -32700);
   const wrongType = await fetch(`${server.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'text/plain' }, body: '{}' });
   assert.equal(wrongType.status, 415);
   const tooLarge = await fetch(`${server.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: ' '.repeat(2_097_153) });
@@ -107,7 +110,7 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   db.prepare('UPDATE elements SET name = ? WHERE drawing_id = ? AND element_key = ?').run(longName, diagram.drawing, 'oversize');
   const insertPin = db.prepare('INSERT INTO picture_pins (diagram_id, drawing_id, x, y, note, author, created_at) VALUES (?, ?, 0, 0, ?, ?, ?)');
   for (let i = 0; i < 30; i += 1) insertPin.run(diagram.id, diagram.drawing, '"'.repeat(2000), 'claude', new Date().toISOString());
-  const source = '한글\n'.repeat(12_000);
+  const source = '한'.repeat(9_999) + '😀' + '글\n'.repeat(12_000);
   data.document(space, '/source/example.md', '02-prd', source);
   data.document(space, 'docs/03-user-flow/example.md', '03-user-flow', 'A real source document');
   const recorder = recordTables(db);
@@ -179,6 +182,7 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
     assert.equal(response.status, 200);
     assert.ok(response.text.length < 150_000);
     const part = JSON.parse(response.json.result.content[0].text);
+    assert.ok(part.text.isWellFormed());
     joined += part.text;
     offset = part.next_offset;
   } while (offset !== null);
@@ -206,6 +210,14 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   const first = { device: randomUUID(), path: '/p/demo/_/01-domain?view=picture', selection: 'CTX-001', picture, visible: true };
   const second = { device: randomUUID(), path: '/p/demo', selection: null, visible: false };
   assert.equal((await request('POST', '/api/current-view', owner, { ...second, path: '/p/demo/../other' })).status, 400);
+  const webDiagram = data.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/web', kind: 'ddd_board' });
+  const webPicture = { diagram: idOf('dg', webDiagram.id), drawing: idOf('dw', webDiagram.drawing) };
+  assert.equal((await request('POST', '/api/current-view', owner, { ...first, path: '/p/demo/api/01-domain', picture: webPicture })).status, 400);
+  const parts = data.project('parts', { pictures: [{ stage: '03-user-flow', key: 'docs/flow.md', part: 'web' }] });
+  const keyed = data.diagram(parts, { stage: '03-user-flow', sourceKey: 'docs/flow.md', kind: 'user_flow' });
+  assert.equal((await request('POST', '/api/current-view', owner, { ...first, path: '/p/parts/web/03-user-flow', picture: { diagram: idOf('dg', keyed.id), drawing: idOf('dw', keyed.drawing) } })).status, 200);
+  const staleAddress = { ...first, path: '/p/demo?panel=01-domain&d=dg_00000000000z' };
+  assert.equal((await request('POST', '/api/current-view', owner, staleAddress)).status, 200);
   data.project('other');
   assert.equal((await request('POST', '/api/current-view', owner, { ...first, path: '/p/other/_/01-domain' })).status, 400);
   assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);
@@ -214,18 +226,20 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   for (let i = 0; i < 98; i += 1) {
     assert.equal((await request('POST', '/api/current-view', owner, { device: randomUUID(), path: '/p/demo', selection: '\u0000'.repeat(200), visible: false })).status, 200);
   }
-  let viewOffset = 0;
-  let allViews = 0;
+  let cursor = null;
+  const devices = new Set();
   do {
-    const page = await request('POST', '/mcp', headers, { ...rpc, params: { ...rpc.params, arguments: { offset: viewOffset } } });
+    const args = cursor === null ? {} : { after: cursor };
+    const page = await request('POST', '/mcp', headers, { ...rpc, params: { ...rpc.params, arguments: args } });
     assert.equal(page.status, 200);
     assert.notEqual(page.json.result.isError, true);
     assert.ok(page.text.length < 150_000);
     const data = JSON.parse(page.json.result.content[0].text);
-    allViews += data.views.length;
-    viewOffset = data.next_offset;
-  } while (viewOffset !== null);
-  assert.equal(allViews, 100);
+    data.views.forEach(view => devices.add(view.device));
+    cursor = data.next_after;
+    if (devices.size === 20) assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);
+  } while (cursor !== null && cursor !== undefined);
+  assert.equal(devices.size, 100);
   time += 91_000;
   assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);
   time += 10_000;

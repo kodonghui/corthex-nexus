@@ -245,7 +245,7 @@ class ApiContract(unittest.TestCase):
             if method == "get":
                 continue
             if path == "/api/current-view":
-                self.assertEqual(op["x-corthex"]["tables"], ["TBL-147", "TBL-151", "TBL-152"])
+                self.assertEqual(op["x-corthex"]["tables"], ["TBL-147", "TBL-149", "TBL-150", "TBL-151", "TBL-152"])
                 continue
             x = op["x-corthex"]
             specs = set(x.get("spec", [])) - {"SPEC-014"}

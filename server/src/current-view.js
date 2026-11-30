@@ -1,5 +1,6 @@
 import { invalidRequest } from './problem.js';
 import { keyOf } from './ids.js';
+import { diagramPart } from './todo.js';
 import { parseAddress } from '../web/address.js';
 
 const viewsByStore = new WeakMap();
@@ -35,14 +36,14 @@ function record({ store, body, now }) {
     throw invalidRequest('path', 'invalid screen address');
   }
   if (picture !== null) {
-    const expectedDiagram = address.panel?.diagram ?? address.diagram ?? null;
     const stage = address.panel?.stage ?? address.stage ?? null;
     const drawing = picture.drawing === null ? null : keyOf('dw', picture.drawing);
-    const belongs = store.prepare(`SELECT d.id FROM project_spaces p JOIN diagrams d ON d.project_id = p.id
+    const belongs = store.prepare(`SELECT d.id, d.stage, d.kind, d.source_key FROM project_spaces p JOIN diagrams d ON d.project_id = p.id
       LEFT JOIN drawings w ON w.id = ? AND w.diagram_id = d.id
       WHERE p.name = ? AND d.id = ? AND d.stage = ? AND (? IS NULL OR w.id IS NOT NULL)`)
       .get(drawing, address.project ?? null, keyOf('dg', picture.diagram), stage, drawing);
-    if (!belongs || (expectedDiagram !== null && expectedDiagram !== picture.diagram)) throw invalidRequest('picture', 'picture does not match the view');
+    const part = address.panel?.part ?? address.part ?? '';
+    if (!belongs || diagramPart(store, belongs) !== part) throw invalidRequest('picture', 'picture does not match the view');
   }
   currentViews(store, now);
   const map = views(store);

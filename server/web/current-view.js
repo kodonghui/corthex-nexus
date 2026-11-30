@@ -22,11 +22,15 @@ function send(visible = !document.hidden) {
 }
 function place() {
   const query = new URLSearchParams(location.search);
-  return JSON.stringify([location.pathname, ...['panel', 'part', 'd', 'view', 'preview'].map(key => query.get(key))]);
+  return { path: location.pathname, panel: query.get('panel'), part: query.get('part'), diagram: query.get('d'),
+    view: query.get('view'), preview: query.get('preview') };
 }
 function addressChanged() {
   const next = place();
-  if (next !== currentPlace) { selection = null; picture = null; }
+  const samePlace = ['path', 'panel', 'part', 'view', 'preview'].every(key => next[key] === currentPlace[key]);
+  const sameDiagram = next.diagram === currentPlace.diagram || (picture &&
+    [next.diagram, currentPlace.diagram].every(id => id === null || id === picture.diagram));
+  if (!samePlace || !sameDiagram) { selection = null; picture = null; }
   currentPlace = next;
   report();
 }
@@ -41,6 +45,7 @@ export function reportSelection(value) {
 export function reportPicture(diagram) {
   const next = diagram ? { diagram: diagram.id, drawing: (diagram.drawing?.status === 'drawn' ? diagram.drawing : diagram.last_drawn)?.id ?? null } : null;
   if (JSON.stringify(picture) === JSON.stringify(next)) return;
+  if (picture && picture.diagram !== next?.diagram) selection = null;
   picture = next;
   if (started) report();
 }

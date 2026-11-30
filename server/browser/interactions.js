@@ -509,6 +509,10 @@ test('NEXUS interactions in Chromium', async (t) => {
     await read("history.replaceState(null, '', location.pathname + '?thread=' + " + JSON.stringify(server.thread) + ")");
     await delay(250);
     assert.equal(server.views().find(item => item.path.includes('thread=')).selection, 'node-0');
+    await read("history.replaceState(null, '', location.pathname + '?d=' + " + JSON.stringify(server.diagram) + "+ '&thread=' + " + JSON.stringify(server.thread) + ")");
+    await delay(250);
+    assert.equal(server.views().find(item => item.path.includes('d=')).selection, 'node-0');
+
 
     server.removeElement('node-0');
     await read("document.dispatchEvent(new Event('visibilitychange'))");

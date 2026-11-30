@@ -14,15 +14,15 @@ The connector operation is API-298. The owner lists, issues and revokes connecto
 
 The connector uses JSON responses and does not offer a server-initiated event stream. It checks supported protocol-version headers as described in the [MCP Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports); its static bearer credential is the explicitly chosen first-stage authentication, pending a later OAuth design.
 
-The process allows 120 requests per minute per valid connector credential and 120 invalid attempts separately. This permits short interactive bursts while bounding work; separate buckets prevent invalid requests or a busy credential from exhausting another credential's allowance. Each newly loaded tab uses its own view ID; on page exit the browser attempts to mark its last view hidden; it expires after 90 seconds. Current views report every 30 seconds, allowing two missed reports; at most 100 recent tabs are kept to bound process memory, evicting the oldest when another arrives. Any reported picture must belong to the reported project and stage; background tab throttling can shorten their useful lifetime.
+The process allows 120 requests per minute per valid connector credential and 120 invalid attempts separately. This permits short interactive bursts while bounding work; separate buckets prevent invalid requests or a busy credential from exhausting another credential's allowance. Each newly loaded tab uses its own view ID; on page exit the browser attempts to mark its last view hidden; it expires after 90 seconds. Current views report every 30 seconds, allowing two missed reports; at most 100 recent tabs are kept to bound process memory, evicting the oldest when another arrives. Any reported picture must belong to the reported project, part and stage; background tab throttling can shorten their useful lifetime.
 
 | Connector tool | Arguments and result |
 | --- | --- |
-| `get_current_view` | Optional `offset`; recent tab views with their age, visibility, screen, project, stage, drawing and selection, with `next_offset` to continue. |
+| `get_current_view` | Optional `after`; recent tab views with their age, visibility, screen, project, stage, drawing and selection. Follow `next_after` to continue in stable tab-ID order. |
 | `list_projects` | Optional `offset`; project summaries and `next_offset`. |
 | `get_project` | `project`, optional stage `offset` and `diagram_offset`; one stage and its diagrams. Follow both returned continuation offsets; a new stage starts its diagram offset at zero. |
 | `get_picture` | `project`, `diagram`, optional `offset` and `element_offset`; drawing and paged elements including relationships; use `pin_drawing` for a new pin, which identifies the last successfully drawn version. For an oversized element, concatenate `element_fragment` strings using `next_element_offset` until it is null, then parse the joined JSON and follow `next_offset`. |
-| `get_document` | `project` and either `stage` to list paths or `path` to read text; optional `offset` continues the list or text. |
+| `get_document` | `project` and either `stage` to list paths or `path` to read text; optional `offset` continues the list or text; text offsets count UTF-16 code units and never split a character. |
 | `list_pins` | `project`, `diagram`, optional `offset`; paged pins. |
 | `add_pin` | `project`, `diagram`, `drawing`, `x`, `y`, `note`, optional `screen`, and `idempotency_key`. Use `nw_` and 12 characters from `0123456789abcdefghjkmnpqrstvwxyz`; retry the same write with the same key. A stale drawing is refused. |
 

@@ -10161,12 +10161,12 @@ paths:
     post:
       operationId: recordCurrentView
       summary: Record a current view in memory
-      description: "A transient report; it expires after 90 seconds, checks that any reported picture belongs to this project and stage, and does not use a request key."
+      description: "A transient report; it expires after 90 seconds, checks that any reported picture belongs to this project, part and stage, and does not use a request key."
       tags: [owner]
       x-corthex:
         id: API-302
         spec: [SPEC-059]
-        tables: [TBL-147, TBL-151, TBL-152]
+        tables: [TBL-147, TBL-149, TBL-150, TBL-151, TBL-152]
         release: Must
         family: owner
         omit:
