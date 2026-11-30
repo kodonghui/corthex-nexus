@@ -15,6 +15,8 @@ const SVG_KINDS = new Set(['ddd_board', 'erd', 'sitemap', 'user_flow']);
 const PIN_WORDS = { open: '봇이 고치기를 기다려요', fixed: '봇이 고쳤어요', closed: '확인 완료' };
 const noop = () => {};
 const FIT_TOO_LARGE = '그림이 너무 커서 전체를 한 화면에 담지 못했어요.';
+const QA_STATUS = /^#[\da-z][\w-]*$/i;
+const API_ROUTE_NAME = /^(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|TRACE)\s+\//i;
 
 export function firstPicture(row) {
   const active = (row?.diagrams ?? []).filter((diagram) => !diagram.removed);
@@ -66,27 +68,41 @@ function safePicture(diagram) {
   };
 }
 
-function documentView(diagram) {
+function qaStatusSubjects(name, subjects) {
+  const reference = name.match(/^\s*((?:API|SCR)-\d+)\s*#/i)?.[1];
+  const readable = subjects.filter(({ name }) => !QA_STATUS.test(name) && !API_ROUTE_NAME.test(name));
+  const specification = readable.filter(({ id }) => typeof id === 'string' && (id === reference || /^SPEC-\d+$/i.test(id)));
+  const selected = specification.length ? specification : readable;
+  return [...new Set(selected.map(({ name }) => name))].slice(0, 2);
+}
+
+function documentView(diagram, qa) {
   if (!diagram.elements?.length) return h('p', { class: 'empty' }, '아직 표시할 내용이 없어요.');
   return h('section', { class: 'review-document' }, diagram.elements
     .filter((element) => element.kind === 'row' && element.status !== 'removed')
     .map((element) => {
       const links = Array.isArray(element.detail?.links) ? element.detail.links : [];
-      const subjects = links.map((link) => documentText(link?.name ?? link)).filter(Boolean);
-      const title = documentText(element.name) || subjects[0] || '제목 없는 항목';
-      const description = [...new Set(subjects)].filter((subject) => subject !== title);
+      const named = links.map((link) => ({ id: link?.id ?? link, name: documentText(link?.name ?? link) })).filter(({ name }) => name);
+      const subjects = [...new Set(named.map(({ name }) => name))];
+      const heading = documentText(element.name);
+      const status = qa && QA_STATUS.test(heading) ? heading : '';
+      const titleParts = status ? qaStatusSubjects(element.name, named) : [];
+      const title = status
+        ? titleParts.join(' · ') || (/^\s*API-\d/i.test(element.name) ? 'API 응답 확인' : '화면 상태 확인')
+        : heading || subjects[0] || '제목 없는 항목';
+      const description = subjects.filter((subject) => subject !== title && !titleParts.includes(subject));
       const linkIds = links.map((link) => link?.id ?? link);
       const trace = [...new Set([element.trace_id, element.name, ...linkIds].flatMap(documentReferences))];
-      return h('article', {}, h('p', {}, title),
+      return h('article', {}, h('p', {}, title, status ? h('span', { class: 'small' }, ' ', status) : null),
         description.length ? h('p', { class: 'small' }, description.join(' · ')) : null,
         trace.length ? h('details', { class: 'small review-trace' }, h('summary', {}, '추적 정보'), h('span', {}, trace.join(', '))) : null);
     }));
 }
 
-export function viewerHeading(stage, title, links, level = 'h1', tags = null) {
+export function viewerHeading(stage, title, links, level = 'h1', tags = null, close = null) {
   return h('div', { class: 'review-head' },
     h('div', {}, h('p', { class: 'review-overline' }, `${stage.number} ${stage.name}`), h(level, { tabindex: '-1' }, title), tags),
-    h('div', { class: 'review-head-links' }, links));
+    h('div', { class: 'review-head-links' }, links), close);
 }
 
 function variantNames(row) {
@@ -125,7 +141,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const side = h('aside', { class: 'review-pins', 'aria-label': '핀과 기록' });
   const comparisonDetail = comparison ? h('aside', { class: 'panel-col comparison-detail', id: 'comparison-detail', tabindex: '-1', 'aria-label': '확정 이후 변경 내역' }) : null;
   const comparisonMeta = comparison ? h('div', { class: 'comparison-meta' }) : null;
-  const close = onClose ? button('닫기', onClose, { class: 'btn tertiary review-control' }) : null;
+  const close = onClose ? button('닫기', onClose, { class: 'btn tertiary review-control review-close' }) : null;
   const root = h('section', { class: 'picture-viewer', 'aria-label': title, 'data-picture-kind': diagram?.kind },
     viewerHeading(stage, title, [
         discussion ? h('a', { class: 'btn tertiary review-control',
@@ -135,7 +151,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         diagram.since_confirmation ? '그림 확정 이후 변경 내역 보기' : '반영 대기 변경 내역 보기') : null,
         row.stage === '01-domain' && workshopOpen ? h('a', { class: 'btn tertiary review-control', href: stageHref(project, row.part, row.stage) }, '도메인 워크숍') : null,
         comparison ? h('a', { class: 'btn tertiary review-control', href: target }, '그림으로') : null,
-        onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null, close]),
+        onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null], 'h1', null, close),
     controls,
     comparisonMeta,
     row.diagrams?.length > 1 ? h('nav', { class: 'review-variants', 'aria-label': '이 단계의 그림' },
@@ -309,7 +325,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
 
   function drawPicture() {
     const initial = view === null;
-    if (!visual) { fill(pictureSlot, documentView(display)); return; }
+    if (!visual) { fill(pictureSlot, documentView(display, row.stage === '12-qa')); return; }
     if (diagram.kind === 'mockup') {
       frame = mockupFrame({ diagram: display, shell, large, onEscape: onClose, review: reviewed ? {
         choosePoint, onReady(ready) { frameReady = ready; drawControls(); },

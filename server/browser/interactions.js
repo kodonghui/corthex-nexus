@@ -217,7 +217,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex].id });
     await page.waitFor('.stage-panel ' + board);
     await open(linked, '.stage-panel .review-document');
-    await page.click('.stage-panel button[aria-label="닫기"], .stage-panel .review-head-links button');
+    await page.click('.stage-panel .review-close');
     await page.until("location.search === '' && !document.querySelector('.stage-panel[open]')");
   });
 
