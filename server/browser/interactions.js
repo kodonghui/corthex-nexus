@@ -41,8 +41,8 @@ test('NEXUS interactions in Chromium', async (t) => {
           return { fill: s.fill, opacity: +s.strokeOpacity, strokeWidth: parseFloat(s.strokeWidth), surfaceContrast: contrast(fill, stroke), canvasContrast: contrast(canvas, stroke) };
         });
       })()`);
-      assert.ok(frames.length >= 2);
-      assert.notEqual(frames[0].fill, frames[1].fill);
+      assert.equal(frames.length, 3);
+      assert.equal(new Set(frames.map(f => f.fill)).size, frames.length);
       assert.ok(frames.every(f => f.opacity === 1 && f.strokeWidth >= 2 && f.surfaceContrast >= 3 && f.canvasContrast >= 3));
       assert.ok(await read("[...document.querySelectorAll('.ctx-head')].some(el => el.textContent.includes('Context A'))"));
     }

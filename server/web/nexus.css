@@ -383,7 +383,7 @@ svg.pic foreignObject{overflow:visible}
 .pic-frame.context-tone-5{fill:var(--context-surface-5)}
 .pic-frame.context-tone-6{fill:var(--context-surface-6)}
 .pic-frame.context-tone-7{fill:var(--context-surface-7)}
-.pic-frame.removed{stroke-dasharray:8 4}
+.pic-frame.removed{fill:var(--layer-01);stroke-dasharray:8 4}
 .pic-ln{fill:none;stroke:var(--text-secondary);stroke-width:1.5}
 .pic-ln.l-grade{stroke-dasharray:6 4}
 .pic-ln.l-thick,.pic-ln.l-write,.pic-ln.l-read{stroke-width:3}

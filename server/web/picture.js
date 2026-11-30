@@ -135,9 +135,12 @@ function svgPicture(view) {
   const height = Math.max(1, bounds.height + 2 * MARGIN);
   // A moved box is painted after the others, so that where it lies over one it shows whole (relayout.js's 'over').
   const layers = { back: [], lines: [], boxes: [], moved: [], over: [] };
+  // Give every placed context a different tone until the palette repeats. Sorting keys keeps the same drawing stable.
+  const contextTones = new Map((diagram.elements ?? []).filter(e => FRAMES.has(e.kind) && place.boxes.has(e.key))
+    .map(e => e.key).sort().map((key, index) => [key, index % 8]));
   for (const element of diagram.elements ?? []) {
     if (LANES.has(element.kind)) laneOf(rendered, element, layers);
-    else if (FRAMES.has(element.kind)) frameOf(rendered, element, layers);
+    else if (FRAMES.has(element.kind)) frameOf(rendered, element, layers, contextTones.get(element.key));
     else if (STICKIES.has(element.kind)) boxOf(rendered, element, layers, stickyContent(view, element), `stk k-${element.kind}${element.status === 'answered' ? ' answered' : ''}`);
     else if (element.kind === 'table') boxOf(rendered, element, layers, tableContent(view, element), 'pbox tbl');
     else if (element.kind === 'screen') boxOf(rendered, element, layers, screenContent(view, element), 'pbox scr');
@@ -426,8 +429,7 @@ function laneOf(view, element, layers) {
 }
 
 // A context's frame, headed by "경계 컨텍스트 · name" as the mockup heads it; the head is chosen.
-function frameOf(view, element, layers) {
-  const index = [...element.key].reduce((hash, char) => (hash * 31 + char.codePointAt(0)) >>> 0, 0);
+function frameOf(view, element, layers, index) {
   const box = view.place.boxes.get(element.key);
   if (box === undefined) return;
   const over = view.model.marks.get(element.key);
