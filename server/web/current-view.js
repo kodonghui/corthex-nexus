@@ -63,7 +63,7 @@ export function reportPicture(diagram) {
   if (started) report();
 }
 export function startCurrentView() {
-  if (started) return;
+  if (started || !device) return;
   started = true;
   currentPlace = place();
   for (const method of ['pushState', 'replaceState']) {

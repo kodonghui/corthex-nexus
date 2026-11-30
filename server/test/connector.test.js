@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { PassThrough } from 'node:stream';
+import { createMcp } from '../src/mcp.js';
+import { internal } from '../src/problem.js';
 import { startFixture } from '../browser/fixture.js';
 import { ROUTES } from '../src/routes.js';
 import { createRouter } from '../src/router.js';
@@ -333,10 +336,11 @@ test('connector reports a credential-store outage as a server error without expo
 test('connector distinguishes a tool outage from invalid arguments without exposing details', async (t) => {
   const db = testStore(t);
   let failQueries = false;
+  let failure = new Error('private database failure');
   const store = new Proxy(db, { get(target, key) {
     if (key === 'prepare') return sql => {
       if (failQueries && sql.includes('FROM connector_credentials')) return { get: () => ({ id: 1, name: 'test', issued_at: '2026-01-01T00:00:00Z', revoked_at: null }) };
-      if (failQueries) throw new Error('private database failure');
+      if (failQueries) throw failure;
       return target.prepare(sql);
     };
     const value = Reflect.get(target, key, target);
@@ -352,4 +356,28 @@ test('connector distinguishes a tool outage from invalid arguments without expos
   assert.equal(JSON.parse(response.json.result.content[0].text).code, 'internal');
   assert.equal(response.text.includes('private database failure'), false);
   assert.equal(server.logText().includes('private database failure'), false);
+  assert.equal(JSON.parse(server.logText().trim().split('\n').at(-1)).code, 'internal');
+  failure = internal();
+  const problemResponse = await server.send({ method: 'POST', path: '/mcp', headers: {
+    host: 'example.test', authorization: 'Bearer ' + randomBytes(32).toString('base64url'), 'content-type': 'application/json',
+  }, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_projects', arguments: {} } }) });
+  assert.equal(JSON.parse(problemResponse.json.result.content[0].text).code, 'internal');
+  assert.equal(JSON.parse(server.logText().trim().split('\n').at(-1)).code, 'internal');
+});
+
+test('connector records a disconnected request as aborted without answering', async () => {
+  const request = new PassThrough();
+  request.headers = { host: 'example.test', authorization: 'Bearer ' + randomBytes(32).toString('base64url'), 'content-type': 'application/json' };
+  request.method = 'POST';
+  request.socket = {};
+  const logs = [];
+  let destroyed = false;
+  const response = { destroy() { destroyed = true; }, setHeader() {}, writeHead() { throw new Error('must not answer a disconnected client'); } };
+  const store = { prepare() { return { get: () => ({ id: 1, name: 'test', issued_at: '2026-01-01T00:00:00Z', revoked_at: null }) }; } };
+  const handler = createMcp({ store, settings: { mcpHost: 'example.test' }, now: () => Date.now(), log: item => logs.push(item) });
+  const pending = handler(request, response);
+  request.emit('close');
+  await pending;
+  assert.equal(destroyed, true);
+  assert.deepEqual(logs, [{ tool: null, code: 'aborted' }]);
 });

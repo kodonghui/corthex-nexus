@@ -42,13 +42,14 @@ test('NEXUS interactions in Chromium', async (t) => {
 
   await t.test('The screen still opens when secure random values are unavailable', async () => {
     const { identifier } = await page.send('Page.addScriptToEvaluateOnNewDocument', {
-      source: "Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true }); Object.defineProperty(Crypto.prototype, 'getRandomValues', { value: undefined, configurable: true });",
+      source: "Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined, configurable: true }); Object.defineProperty(Crypto.prototype, 'getRandomValues', { value: undefined, configurable: true }); const originalFetch = window.fetch; window.viewPosts = 0; window.fetch = (...args) => { if (args[0] === '/api/current-view') window.viewPosts++; return originalFetch(...args); };",
     });
     try {
       const count = server.views().length;
       await open(project, stage(domain));
       await delay(500);
       assert.equal(server.views().length, count);
+      assert.equal(await read('window.viewPosts'), 0);
     } finally {
       await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     }

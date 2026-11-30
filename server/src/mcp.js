@@ -6,7 +6,7 @@ import { requestKeyOf } from './keys.js';
 import { listProjects } from './owner.js';
 import { PIN_ROUTES } from './pins.js';
 import { readProject } from './project.js';
-import { readJson } from './body.js';
+import { BodyAborted, readJson } from './body.js';
 import { Problem } from './problem.js';
 import { STAGES } from './snapshot.js';
 
@@ -206,7 +206,7 @@ export function createMcp({ store, settings, now, write, log }) {
           result = { content: [{ type: 'text', text }] };
           if (JSON.stringify({ jsonrpc: '2.0', id: body.id, result }).length > 150_000) throw new ToolError('result too large');
         } catch (error) {
-          const expected = error instanceof ToolError || error instanceof Problem;
+          const expected = error instanceof ToolError || (error instanceof Problem && error.status < 500);
           code = expected ? 'tool_error' : 'internal';
           const known = error instanceof Problem && ['document_changed', 'not_drawn', 'request_key_reused', 'project_not_found', 'diagram_not_found', 'invalid_request'].includes(error.code);
           const detail = known ? { code: error.code, message: error.code === 'document_changed' ? 'The picture changed. Read it again before adding a pin.' : error.detail, ...(error.code === 'document_changed' ? { drawing: error.members.drawing } : {}) } : expected ? { code: 'tool_error', message: 'The tool could not complete the request. Check the arguments and try again.' } : { code: 'internal', message: 'The tool encountered an internal error. Try again later.' };
@@ -215,9 +215,10 @@ export function createMcp({ store, settings, now, write, log }) {
         }
       } else { code = 'method_not_found'; answer(response, 200, { jsonrpc: '2.0', id: body.id, error: { code: -32601, message: 'Method not found' } }); return; }
       const output = { jsonrpc: '2.0', id: body.id, result };
-      if (JSON.stringify(output).length > 150_000) throw new ToolError('result too large');
+      if (JSON.stringify(output).length > 150_000) throw new Error('result too large');
       code = 'ok'; answer(response, 200, output);
     } catch (error) {
+      if (error instanceof BodyAborted) { code = 'aborted'; response.destroy(); return; }
       const status = error instanceof Problem && [413, 415].includes(error.status) ? error.status : 500;
       code = status === 413 ? 'body_too_large' : status === 415 ? 'json_required' : 'internal';
       if (!response.headersSent) refuse(status, { error: code });
