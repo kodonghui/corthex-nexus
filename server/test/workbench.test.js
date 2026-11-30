@@ -2265,8 +2265,9 @@ describe('SCR-145 pictures', () => {
       const event = ELEMENTS.board.find((element) => element.kind === 'event');
       buttonNamed(page, 'stk', event.name).dispatch('keydown', { key: 'ArrowRight', shiftKey: true });
       const svg = pictureBox(page).all('svg', 'pic')[0];
-      const holders = svg.children.filter((child) => child.tagName.toLowerCase() === 'foreignobject');
-      assert.equal(holders.at(-1), holderOf(buttonNamed(page, 'stk', event.name)));
+      // Context headings remain readable above the picture; a moved sticky is last among the other boxes.
+      const holders = svg.children.filter((child) => child.tagName.toLowerCase() === 'foreignobject' && child.getAttribute('class') !== 'ctx-label');
+      assert.ok(holders.at(-1) === holderOf(buttonNamed(page, 'stk', event.name)));
       await waitSend(page);
     } finally {
       page.close();

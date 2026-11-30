@@ -31,7 +31,7 @@ function record({ store, body, now }) {
   const url = new URL(path, 'http://localhost');
   const address = parseAddress(url.pathname, url.search);
   const allowed = new Set(['panel', 'part', 'd', 'thread', 'view', 'preview']);
-  if (!address || url.hash || [...url.searchParams].some(([key, value]) => !allowed.has(key) || value.length > 100)) {
+  if (url.origin !== 'http://localhost' || url.pathname + url.search !== path || !address || url.hash || [...url.searchParams].some(([key, value]) => !allowed.has(key) || value.length > 100)) {
     throw invalidRequest('path', 'invalid screen address');
   }
   if (picture !== null) {

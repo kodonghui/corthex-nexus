@@ -134,10 +134,13 @@ function svgPicture(view) {
   const width = Math.max(1, bounds.width + 2 * MARGIN);
   const height = Math.max(1, bounds.height + 2 * MARGIN);
   // A moved box is painted after the others, so that where it lies over one it shows whole (relayout.js's 'over').
-  const layers = { back: [], lines: [], boxes: [], moved: [], over: [] };
+  const layers = { back: [], lines: [], boxes: [], moved: [], over: [], heads: [], leaders: [] };
+  // Give every placed context a different tone until the palette repeats. Sorting keys keeps the same drawing stable.
+  const contextTones = new Map((diagram.elements ?? []).filter(e => FRAMES.has(e.kind) && place.boxes.has(e.key))
+    .map(e => e.key).sort().map((key, index) => [key, index % 8]));
   for (const element of diagram.elements ?? []) {
     if (LANES.has(element.kind)) laneOf(rendered, element, layers);
-    else if (FRAMES.has(element.kind)) frameOf(rendered, element, layers);
+    else if (FRAMES.has(element.kind)) frameOf(rendered, element, layers, contextTones.get(element.key));
     else if (STICKIES.has(element.kind)) boxOf(rendered, element, layers, stickyContent(view, element), `stk k-${element.kind}${element.status === 'answered' ? ' answered' : ''}`);
     else if (element.kind === 'table') boxOf(rendered, element, layers, tableContent(view, element), 'pbox tbl');
     else if (element.kind === 'screen') boxOf(rendered, element, layers, screenContent(view, element), 'pbox scr');
@@ -165,11 +168,13 @@ function svgPicture(view) {
   const svg = s('svg', {
     class: `pic k-${diagram.kind}`, width: width * (view.zoom ?? 1), height: height * (view.zoom ?? 1), viewBox: `${x} ${y} ${width} ${height}`,
     'data-title-only': view.zoom < 0.64 ? '' : null,
-  }, layers.back, layers.lines, layers.boxes, layers.moved, layers.over);
+  }, layers.back, layers.lines, layers.boxes, layers.moved, layers.leaders, layers.heads, layers.over);
   // The workbench keeps the box's scroll across redraws and opens a picture at its first box (workbench.js).
-  view.box = h('div', { class: 'boardbox' }, h('div', { class: 'pic-wrap', role: 'group', 'aria-label': labelOf(diagram, place) }, svg));
+  const extender = s('svg', { class: 'ctx-extender', width: 0, height: 0, 'aria-hidden': 'true' });
+  view.box = h('div', { class: 'boardbox' }, h('div', { class: 'pic-wrap', role: 'group', 'aria-label': labelOf(diagram, place) }, svg, extender));
   view.origin = { x, y };
   view.svg = svg;
+  updateContextHeads(svg, view.zoom ?? 1);
   view.size = { width, height };
   return view.box;
 }
@@ -425,17 +430,60 @@ function laneOf(view, element, layers) {
   layers.boxes.push(boxed(label, chooser(view, element, 'plabel', [h('span', { class: 'nm' }, name), stateChips(element), markChips(over)])));
 }
 
+// Keep context headings at a readable screen size while their anchors follow the drawing.
+export function updateContextHeads(svg, zoom) {
+  const occupied = [];
+  // Read all sizes before writing transforms to avoid forcing layout once per label.
+  const labels = [...svg.querySelectorAll('.ctx-label')].map(label => {
+    const head = label.querySelector('.ctx-head');
+    return { label, width: head.offsetWidth || Math.min(220, 36 + head.textContent.length * 16), height: head.offsetHeight || 32 };
+  });
+  for (const { label, width, height } of labels) {
+    const x = Number(label.dataset.x), y = Number(label.dataset.y);
+    const left = x * zoom;
+    let top = y * zoom;
+    // Earlier rectangles are sorted by top, so one forward pass finds a gap without revisiting them.
+    for (const r of occupied) {
+      if (left < r.right + 4 && left + width + 4 > r.left && top < r.bottom + 4 && top + height + 4 > r.top) top = r.bottom + 4;
+    }
+    let position = 0;
+    while (position < occupied.length && occupied[position].top <= top) position += 1;
+    occupied.splice(position, 0, { left, right: left + width, top, bottom: top + height });
+    const targetY = top / zoom;
+    label.setAttribute('transform', `translate(${x} ${targetY}) scale(${1 / zoom})`);
+    const leader = label.contextLeader;
+    leader.setAttribute('x1', x); leader.setAttribute('y1', y);
+    leader.setAttribute('x2', x); leader.setAttribute('y2', targetY);
+    if (targetY === y) leader.setAttribute('hidden', '');
+    else leader.removeAttribute('hidden');
+  }
+  // Displaced headings can extend beyond the drawing, so keep them reachable in the scroll box.
+  const wrap = svg.parentElement;
+  if (wrap && occupied.length) {
+    const [originX, originY] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+    const right = Math.max(...occupied.map(r => r.right)) - originX * zoom + 12;
+    const bottom = Math.max(...occupied.map(r => r.bottom)) - originY * zoom + 12;
+    const extender = wrap.querySelector('.ctx-extender');
+    extender.setAttribute('width', Math.max(Number(svg.getAttribute('width')), right));
+    extender.setAttribute('height', Math.max(Number(svg.getAttribute('height')), bottom));
+  }
+}
+
 // A context's frame, headed by "경계 컨텍스트 · name" as the mockup heads it; the head is chosen.
-function frameOf(view, element, layers) {
+function frameOf(view, element, layers, index) {
   const box = view.place.boxes.get(element.key);
   if (box === undefined) return;
   const over = view.model.marks.get(element.key);
-  layers.back.push(s('rect', { class: `pic-frame${element.status === 'removed' ? ' removed' : ''}`, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
-  const head = { x: box.x + 8, y: box.y + 4, width: Math.max(1, box.width - 16), height: 28 };
+  layers.back.push(s('rect', { class: `pic-frame context-tone-${index % 8}${element.status === 'removed' ? ' removed' : ''}`, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
   const name = over?.rename ? over.rename.name : shownName(element);
-  layers.boxes.push(boxed(head, chooser(view, element, 'ctx-head', [
-    h('span', { class: 'nm' }, `${KIND_WORDS.context} · ${name}`), aiBadge(over), stateChips(element), markChips(over),
+  const leader = s('line', { class: 'ctx-leader' });
+  layers.leaders.push(leader);
+  const label = s('foreignObject', { class: 'ctx-label', x: 0, y: 0, width: 220, height: 120,
+    'data-x': box.x + 8, 'data-y': box.y + 4 }, h('div', { class: 'fo' }, chooser(view, element, 'ctx-head', [
+    h('span', { class: 'ctx-kind' }, `${KIND_WORDS.context} · `), h('span', { class: 'nm' }, name), aiBadge(over), stateChips(element), markChips(over),
   ])));
+  label.contextLeader = leader;
+  layers.heads.push(label);
 }
 
 // An ERD table: its name as the header and a row for each column, with its type and its keys.

@@ -16,8 +16,8 @@ const string = { type: 'string' };
 const tools = [
   ['get_current_view', 'Current views', 'Read the last reported views and their ages; use offset to continue.', { offset: { type: 'integer', minimum: 0 } }, []],
   ['list_projects', 'List projects', 'Read the available projects; use offset to continue.', { offset: { type: 'integer', minimum: 0 } }, []],
-  ['get_project', 'Read a project', 'Read a project and one stage at a time. Follow next_offset and next_diagram_offset to continue.', { project: string, offset: { type: 'integer', minimum: 0 }, diagram_offset: { type: 'integer', minimum: 0 } }, ['project']],
-  ['get_picture', 'Read a picture', 'Read a picture and its elements and relationships; use offset to continue.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
+  ['get_project', 'Read a project', 'Read one project stage at a time. Follow both next_offset and next_diagram_offset; start each new stage at diagram offset zero.', { project: string, offset: { type: 'integer', minimum: 0 }, diagram_offset: { type: 'integer', minimum: 0 } }, ['project']],
+  ['get_picture', 'Read a picture', 'Read a picture and its elements and relationships. Follow next_offset; for a large element concatenate element_fragment using next_element_offset, then parse the joined JSON.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 }, element_offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
   ['get_document', 'Read a document', 'Give a stage to list its document paths, then give a path to read that document in chunks. Use the returned offset to continue.', { project: string, stage: string, path: string, offset: { type: 'integer', minimum: 0 } }, ['project']],
   ['list_pins', 'List pins', 'Read pins on a picture; use offset to continue.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
   ['add_pin', 'Add a pin', 'Leave a pin as Claude. Create an idempotency_key starting nw_ followed by 12 random characters from 0123456789abcdefghjkmnpqrstvwxyz; reuse it for retries.', { project: string, diagram: string, drawing: string, x: { type: 'number' }, y: { type: 'number' }, screen: { type: ['string', 'null'] }, note: string, idempotency_key: { type: 'string', pattern: '^nw_[0-9a-hjkmnp-tv-z]{12}$' } }, ['project', 'diagram', 'drawing', 'x', 'y', 'note', 'idempotency_key']],
@@ -44,22 +44,34 @@ function validArgs(name, args) {
   if (args.diagram !== undefined && (typeof args.diagram !== 'string' || !diagramPattern.test(args.diagram))) return false;
   if (args.offset !== undefined && (!Number.isSafeInteger(args.offset) || args.offset < 0)) return false;
   if (args.diagram_offset !== undefined && (!Number.isSafeInteger(args.diagram_offset) || args.diagram_offset < 0)) return false;
+  if (args.element_offset !== undefined && (!Number.isSafeInteger(args.element_offset) || args.element_offset < 0)) return false;
   return true;
 }
-function pageRows(rows, offset, limit, make) {
-  const selected = [];
-  for (let index = offset; index < Math.min(rows.length, offset + limit); index += 1) {
-    selected.push(rows[index]);
-    const sample = make(selected, index + 1 < rows.length ? index + 1 : null);
-    const wire = { jsonrpc: '2.0', id: 'x'.repeat(128), result: { content: [{ type: 'text', text: JSON.stringify(sample) }] } };
-    if (JSON.stringify(wire).length > MAX_RESULT) {
-      selected.pop();
-      if (!selected.length) throw new Error('single item too large');
-      break;
-    }
+function pageRows(rows, offset, limit, make, elementOffset = null) {
+  const end = Math.min(rows.length, offset + limit);
+  function fragment(position) {
+    if (offset >= rows.length) throw new Error('element not found');
+    const serialized = JSON.stringify(rows[offset]);
+    if (position >= serialized.length) throw new Error('invalid element offset');
+    const next = position + 10_000 < serialized.length ? position + 10_000 : null;
+    return { ...make([], next === null ? (offset + 1 < rows.length ? offset + 1 : null) : offset),
+      element_fragment: serialized.slice(position, position + 10_000), next_element_offset: next };
   }
-  const next = offset + selected.length < rows.length ? offset + selected.length : null;
-  return make(selected, next);
+  if (elementOffset !== null && elementOffset > 0) return fragment(elementOffset);
+  let low = 0;
+  let high = end - offset;
+  while (low < high) {
+    const count = Math.ceil((low + high) / 2);
+    const sample = make(rows.slice(offset, offset + count), offset + count < rows.length ? offset + count : null);
+    const wire = { jsonrpc: '2.0', id: 'x'.repeat(128), result: { content: [{ type: 'text', text: JSON.stringify(sample) }] } };
+    if (JSON.stringify(wire).length <= MAX_RESULT) low = count;
+    else high = count - 1;
+  }
+  if (low === 0 && offset < end) {
+    if (elementOffset !== null) return fragment(0);
+    throw new Error('single item too large');
+  }
+  return make(rows.slice(offset, offset + low), offset + low < rows.length ? offset + low : null);
 }
 
 export function createMcp({ store, settings, now, write, log }) {
@@ -88,8 +100,8 @@ export function createMcp({ store, settings, now, write, log }) {
       return pageRows(diagrams, index, 20, (items, nextDiagram) => ({ name: value.name, title: value.title,
         revision: value.revision, commit: value.commit, parts: value.parts,
         stages: stage ? [{ ...stage, diagrams: items }] : [],
-        next_offset: nextDiagram === null && offset + 1 < value.stages.length ? offset + 1 : null,
-        next_diagram_offset: nextDiagram }));
+        next_offset: nextDiagram !== null ? offset : (offset + 1 < value.stages.length ? offset + 1 : null),
+        next_diagram_offset: nextDiagram ?? (offset + 1 < value.stages.length ? 0 : null) }));
     }
     if (name === 'get_picture') {
       const value = readDiagram(store, project, diagram);
@@ -97,7 +109,7 @@ export function createMcp({ store, settings, now, write, log }) {
       const elements = value.elements ?? [];
       return pageRows(elements, offset, 100, (items, next_offset) => ({ id: value.id, project: value.project, part: value.part,
         stage: value.stage, kind: value.kind, name: value.name, drawing: value.drawing, last_drawn: value.last_drawn,
-        elements: items, next_offset }));
+        elements: items, next_offset }), args.element_offset ?? 0);
     }
     if (name === 'get_document') {
       if (args.path === undefined) {
@@ -173,6 +185,7 @@ export function createMcp({ store, settings, now, write, log }) {
           const text = JSON.stringify(data);
           if (text.length > MAX_RESULT) throw new Error('result too large');
           result = { content: [{ type: 'text', text }] };
+          if (JSON.stringify({ jsonrpc: '2.0', id: body.id, result }).length > 150_000) throw new Error('result too large');
         } catch (error) {
           code = 'tool_error';
           const known = error instanceof Problem && ['document_changed', 'not_drawn', 'request_key_reused'].includes(error.code);

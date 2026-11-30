@@ -20,8 +20,8 @@
 | --- | --- |
 | `get_current_view` | 선택 입력 `offset`으로 최근 탭의 화면과 경과 시간, 표시 여부, 프로젝트, 단계, 그리기와 선택 요소를 나누어 받고 `next_offset`으로 이어 읽어요. |
 | `list_projects` | 선택 입력 `offset`으로 프로젝트 요약과 다음 `next_offset`을 받아요. |
-| `get_project` | `project`, 선택 입력 단계 `offset`과 `diagram_offset`으로 단계 하나와 그 그림을 이어서 읽어요. |
-| `get_picture` | `project`, `diagram`, 선택 입력 `offset`으로 그리기와 요소·관계를 나누어 읽어요. |
+| `get_project` | `project`, 선택 입력 단계 `offset`과 `diagram_offset`으로 단계 하나와 그 그림을 읽어요. 반환된 두 이어 읽기 값을 함께 따르며 새 단계의 그림 위치는 0부터 시작해요. |
+| `get_picture` | `project`, `diagram`, 선택 입력 `offset`과 `element_offset`으로 그리기와 요소·관계를 나누어 읽어요. 요소 하나가 너무 크면 `next_element_offset`이 null이 될 때까지 `element_fragment`를 이어 붙여 JSON으로 읽고 `next_offset`을 따라가요. |
 | `get_document` | `project`와 문서 목록을 받을 `stage` 또는 본문을 읽을 `path`를 넣어요. 선택 입력 `offset`으로 목록이나 본문을 이어 읽어요. |
 | `list_pins` | `project`, `diagram`, 선택 입력 `offset`으로 핀을 나누어 읽어요. |
 | `add_pin` | `project`, `diagram`, `drawing`, `x`, `y`, `note`, 선택 입력 `screen`, `idempotency_key`를 넣어요. 키는 `nw_`와 `0123456789abcdefghjkmnpqrstvwxyz` 중 12자로 만들고 같은 쓰기를 재시도할 때 재사용해요. 오래된 그리기는 거절해요. |

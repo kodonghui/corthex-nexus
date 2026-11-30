@@ -43,6 +43,8 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   };
   const project = JSON.parse((await invoke('get_project', { project: 'interaction-demo' })).content[0].text);
   assert.equal(project.name, 'interaction-demo');
+  assert.equal(project.next_offset, 1);
+  assert.equal(project.next_diagram_offset, 0);
   const document = JSON.parse((await invoke('get_document', { project: 'interaction-demo', path: '/items/06-api' })).content[0].text);
   assert.ok(document.text.includes('API-001'));
   assert.equal(document.next_offset, null);
@@ -50,7 +52,7 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   assert.ok(documents.paths.includes('/items/06-api'));
   assert.equal((await invoke('get_document', { project: 'interaction-demo', path: '/missing' })).isError, true);
   const picture = JSON.parse((await invoke('get_picture', { project: 'interaction-demo', diagram: server.diagram })).content[0].text);
-  assert.equal(picture.elements.length, 40);
+  assert.ok(picture.elements.some(element => element.key === 'node-0'));
   assert.equal(picture.next_offset, null);
   const pin = { project: 'interaction-demo', diagram: server.diagram, drawing: picture.drawing.id, x: 12, y: 13, note: 'test pin', idempotency_key: key().slice(1, -1) };
   const stale = await invoke('add_pin', { ...pin, drawing: 'dw_00000000000z' });
@@ -84,6 +86,8 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   const data = seed(db);
   const space = data.project('demo');
   const diagram = data.diagram(space, { stage: '01-domain', kind: 'ddd_board' });
+  for (let i = 0; i < 20; i += 1) data.diagram(space, { stage: '01-domain', sourceKey: `/pictures/domain-${i}`, kind: 'ddd_board' });
+  data.elements(diagram.drawing, [{ key: 'oversize', kind: 'event', name: '"'.repeat(80_000) }, { key: 'after', kind: 'event', name: 'after oversized element' }]);
   const insertPin = db.prepare('INSERT INTO picture_pins (diagram_id, drawing_id, x, y, note, author, created_at) VALUES (?, ?, 0, 0, ?, ?, ?)');
   for (let i = 0; i < 30; i += 1) insertPin.run(diagram.id, diagram.drawing, '"'.repeat(2000), 'claude', new Date().toISOString());
   const source = '한글\n'.repeat(12_000);
@@ -113,6 +117,36 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   assert.equal((await request('POST', '/mcp', { ...headers, host: 'wrong.example.test' }, rpc)).status, 403);
   assert.equal((await request('POST', '/mcp', { ...headers, origin: 'https://example.test' }, rpc)).status, 403);
   assert.equal((await request('POST', '/mcp', { ...headers, authorization: 'Bearer invalid' }, rpc)).status, 401);
+  const projectPage = async (offset, diagram_offset) => {
+    const response = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'get_project', arguments: { project: 'demo', offset, diagram_offset } } });
+    assert.equal(response.status, 200);
+    return JSON.parse(response.json.result.content[0].text);
+  };
+  const stageFirst = await projectPage(0, 0);
+  assert.equal(stageFirst.stages[0].diagrams.length, 20);
+  assert.deepEqual([stageFirst.next_offset, stageFirst.next_diagram_offset], [0, 20]);
+  const stageLast = await projectPage(stageFirst.next_offset, stageFirst.next_diagram_offset);
+  assert.equal(stageLast.stages[0].diagrams.length, 1);
+  assert.deepEqual([stageLast.next_offset, stageLast.next_diagram_offset], [1, 0]);
+  let elementOffset = 0;
+  let elementJson = '';
+  let pictureOffset = 0;
+  let foundAfter = false;
+  do {
+    const args = { project: 'demo', diagram: idOf('dg', diagram.id), offset: pictureOffset };
+    if (elementOffset !== null) args.element_offset = elementOffset;
+    const reply = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'get_picture', arguments: args } });
+    assert.equal(reply.status, 200);
+    assert.ok(reply.text.length < 150_000);
+    assert.notEqual(reply.json.result.isError, true);
+    const part = JSON.parse(reply.json.result.content[0].text);
+    elementJson += part.element_fragment ?? '';
+    elementOffset = part.next_element_offset ?? null;
+    foundAfter ||= part.elements.some(element => element.key === 'after');
+    pictureOffset = part.next_offset;
+  } while (pictureOffset !== null);
+  assert.equal(JSON.parse(elementJson).name.length, 80_000);
+  assert.equal(foundAfter, true);
   let offset = 0;
   let joined = '';
   do {
@@ -140,6 +174,7 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   const picture = { diagram: 'dg_000000000001', drawing: 'dw_000000000001' };
   const first = { device: randomUUID(), path: '/p/demo/_/01-domain?view=picture', selection: 'CTX-001', picture, visible: true };
   const second = { device: randomUUID(), path: '/p/demo', selection: null, visible: false };
+  assert.equal((await request('POST', '/api/current-view', owner, { ...second, path: '/p/demo/../other' })).status, 400);
   data.project('other');
   assert.equal((await request('POST', '/api/current-view', owner, { ...first, path: '/p/other/_/01-domain' })).status, 400);
   assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);

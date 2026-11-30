@@ -22,7 +22,7 @@ export function connectorCredentials(data, missed, shell) {
     h('p', { class: 'sec' }, 'Claude가 프로젝트와 그림을 읽고 핀을 남길 수 있어요. 그림을 확정하거나 확정을 취소할 수는 없어요.'),
     page.issued ? h('div', { class: 'panel' },
       h('b', {}, '비밀값은 지금만 보여요'),
-      secret ? [h('p', {}, 'Claude에서 인증은 로그인 없음으로 고르세요. 요청 헤더 이름에는 Authorization을, 값에는 Bearer와 띄어쓰기 뒤에 복사한 비밀값을 넣으세요. 이 페이지를 떠나면 다시 볼 수 없어요.'),
+      secret ? [h('p', {}, 'Claude 연결 창에서 먼저 인증을 로그인 없음으로 고르세요. 다음으로 요청 헤더를 추가해 이름에는 Authorization을, 값에는 Bearer 다음에 한 칸 띄우고 비밀값을 넣으세요. Claude는 이 비밀값으로 연결해요. 이 페이지를 떠나면 비밀값을 다시 볼 수 없어요.'),
         h('label', { for: 'connector-secret' }, '비밀값'), field,
         h('button', { type: 'button', class: 'btn tertiary', on: { click: async () => {
           try { await navigator.clipboard.writeText(secret); page.copied = true; shell.redraw(); } catch { field.focus(); field.select(); }
