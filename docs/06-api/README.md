@@ -21,7 +21,7 @@ The process allows 120 requests per minute per valid connector credential and 12
 | `get_current_view` | Optional `offset`; recent tab views with their age, visibility, screen, project, stage, drawing and selection, with `next_offset` to continue. |
 | `list_projects` | Optional `offset`; project summaries and `next_offset`. |
 | `get_project` | `project`, optional stage `offset` and `diagram_offset`; one stage and its diagrams. Follow both returned continuation offsets; a new stage starts its diagram offset at zero. |
-| `get_picture` | `project`, `diagram`, optional `offset` and `element_offset`; drawing and paged elements including relationships. For an oversized element, concatenate `element_fragment` strings using `next_element_offset` until it is null, then parse the joined JSON and follow `next_offset`. |
+| `get_picture` | `project`, `diagram`, optional `offset` and `element_offset`; drawing and paged elements including relationships; use `pin_drawing` for a new pin, which identifies the last successfully drawn version. For an oversized element, concatenate `element_fragment` strings using `next_element_offset` until it is null, then parse the joined JSON and follow `next_offset`. |
 | `get_document` | `project` and either `stage` to list paths or `path` to read text; optional `offset` continues the list or text. |
 | `list_pins` | `project`, `diagram`, optional `offset`; paged pins. |
 | `add_pin` | `project`, `diagram`, `drawing`, `x`, `y`, `note`, optional `screen`, and `idempotency_key`. Use `nw_` and 12 characters from `0123456789abcdefghjkmnpqrstvwxyz`; retry the same write with the same key. A stale drawing is refused. |

@@ -3,6 +3,7 @@ let selection = null;
 let picture = null;
 let timer;
 let started = false;
+let currentPlace;
 function path() {
   const query = new URLSearchParams(location.search);
   const safe = new URLSearchParams();
@@ -18,6 +19,16 @@ function send(visible = !document.hidden) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ device, path: path(), selection, picture, visible }),
   }).catch(() => {});
+}
+function place() {
+  const query = new URLSearchParams(location.search);
+  return JSON.stringify([location.pathname, ...['panel', 'part', 'd', 'view', 'preview'].map(key => query.get(key))]);
+}
+function addressChanged() {
+  const next = place();
+  if (next !== currentPlace) { selection = null; picture = null; }
+  currentPlace = next;
+  report();
 }
 function report() {
   clearTimeout(timer);
@@ -36,11 +47,12 @@ export function reportPicture(diagram) {
 export function startCurrentView() {
   if (started) return;
   started = true;
+  currentPlace = place();
   for (const method of ['pushState', 'replaceState']) {
     const original = history[method];
-    history[method] = function (...args) { const result = original.apply(this, args); selection = null; picture = null; report(); return result; };
+    history[method] = function (...args) { const result = original.apply(this, args); addressChanged(); return result; };
   }
-  addEventListener('popstate', () => { selection = null; picture = null; report(); });
+  addEventListener('popstate', addressChanged);
   addEventListener('pagehide', () => { clearTimeout(timer); send(false); });
   document.addEventListener('visibilitychange', report);
   setInterval(report, 30_000);

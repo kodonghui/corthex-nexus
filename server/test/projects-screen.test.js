@@ -166,6 +166,32 @@ describe('the projects and the credentials (SCR-143)', () => {
       assert.ok(page.app.textContent.includes('폐기됨'));
     } finally { page.close(); board.restore(); }
   });
+  test('a successful connector revoke clears an earlier failure', async () => {
+    const connector = { id: idOf('cc', 19), name: 'recheck', issued_at: '2026-11-20T03:00:00.000Z', revoked_at: null };
+    let attempts = 0;
+    let revoked = false;
+    const path = '/api/connector-credentials';
+    const page = await open({
+      reads: { [path]: () => json(200, { credentials: [{ ...connector, revoked_at: revoked ? new Date().toISOString() : null }] })() },
+      writes: { [`${path}/${connector.id}/revoke`]: () => {
+        attempts += 1;
+        if (attempts === 1) return problem(500, 'internal')();
+        revoked = true;
+        return json(200, { credential: connector, changed: true })();
+      } },
+    });
+    try {
+      button(page, '연결 끊기').click(); await page.settle();
+      button(page, '폐기', page.app.all('li').find(el => el.textContent.includes('recheck'))).click();
+      await page.settle(); await page.settle();
+      assert.ok(page.app.textContent.includes('연결을 끊지 못했어요'));
+      button(page, '연결 끊기').click(); await page.settle();
+      button(page, '폐기', page.app.all('li').find(el => el.textContent.includes('recheck'))).click();
+      await page.settle(); await page.settle();
+      assert.equal(page.app.textContent.includes('연결을 끊지 못했어요'), false);
+      assert.ok(page.app.textContent.includes('폐기됨'));
+    } finally { page.close(); }
+  });
   test('normal at 1440 px: projects in API-262\'s order with their stages passed, to-do and last send; credentials in API-279\'s', async () => {
     const page = await open();
     try {

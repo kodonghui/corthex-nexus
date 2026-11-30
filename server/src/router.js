@@ -57,7 +57,7 @@ export function createRouter(routes) {
 
 function compile(route) {
   const {
-    method, path, action, handle, params = {}, body, requestKey = false, repeat, media, headers = {},
+    method, path, action, handle, params = {}, body, requestKey = false, repeat, media, memoryOnly = false, headers = {},
   } = route;
   if (!METHODS.has(method)) throw new Error(`unknown method ${method}`);
   if (typeof path !== 'string' || !path.startsWith('/')) throw new Error(`path ${path} must start with /`);
@@ -65,6 +65,8 @@ function compile(route) {
   if (typeof handle !== 'function') throw new Error(`${method} ${path} needs its handler`);
   if (body !== undefined && !Object.hasOwn(BODY_KINDS, body)) throw new Error(`${method} ${path} has an unknown body`);
   if (typeof requestKey !== 'boolean') throw new Error(`${method} ${path}: requestKey is true or false`);
+  if (typeof memoryOnly !== 'boolean') throw new Error(`${method} ${path}: memoryOnly is true or false`);
+  if (memoryOnly && requestKey) throw new Error(`${method} ${path}: a memory-only route takes no request key`);
   if (method === 'GET' && (body !== undefined || requestKey)) {
     throw new Error(`GET ${path} takes no body or request key`);
   }
@@ -112,6 +114,7 @@ function compile(route) {
     requestKey,
     repeat,
     media,
+    memoryOnly,
     headers: Object.freeze(own),
     literals: parts.map((part) => part.literal !== undefined),
     shape: `/${parts.map((part) => (part.literal !== undefined ? part.literal : '{}')).join('/')}`,

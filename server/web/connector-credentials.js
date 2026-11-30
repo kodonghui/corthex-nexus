@@ -26,7 +26,7 @@ export function connectorCredentials(data, missed, shell) {
         h('label', { for: 'connector-secret' }, '비밀값'), field,
         h('button', { type: 'button', class: 'btn tertiary', on: { click: async () => {
           try { await navigator.clipboard.writeText(secret); page.copied = true; shell.redraw(); } catch { field.focus(); field.select(); }
-        } } }, '비밀값 복사'), h('span', { role: 'status' }, page.copied ? '복사했어요' : '')] : h('p', {}, '비밀값을 다시 보여 줄 수 없어요. 자격을 폐기하고 새로 발급하세요.')) : null,
+        } } }, '비밀값 복사'), h('span', { role: 'status' }, page.copied ? '복사했어요' : '')] : h('p', {}, '비밀값을 다시 보여 줄 수 없어요. 자격을 폐기하고 다른 이름으로 새로 발급하세요.')) : null,
     page.error ? h('p', { role: 'alert', class: 'err-text' }, page.error) : null,
     missed ? h('div', { role: 'alert' }, 'Claude 연결을 불러오지 못했어요. ', h('button', { type: 'button', class: 'btn tertiary sm', on: { click: () => shell.reload() } }, '다시 불러오기')) : null,
     list ? (list.length ? h('ul', {}, list.map(item => h('li', {}, item.name, ' · ', item.revoked_at ? '폐기됨' : '연결됨',
@@ -47,11 +47,11 @@ export function connectorCredentials(data, missed, shell) {
     page.pending = false;
     if (outcome.status === 201 || outcome.status === 200) {
       page.issued = outcome.body; page.name = ''; page.key = null; page.copied = false; shell.redraw(); shell.reload();
-    } else { if (!isRetryableOutcome(outcome)) page.key = null; page.error = '발급하지 못했어요. 이름을 확인하고 다시 시도해 주세요.'; shell.redraw(); }
+    } else { if (!isRetryableOutcome(outcome)) page.key = null; page.error = outcome.status === 409 ? '이미 쓴 이름이에요. 폐기한 연결의 이름도 다시 쓸 수 없으니 다른 이름을 넣어 주세요.' : '발급하지 못했어요. 이름을 확인하고 다시 시도해 주세요.'; shell.redraw(); }
   }
   async function revoke(item) {
     if (page.pending || shell.isPhone()) return;
-    page.pending = true; shell.redraw();
+    page.pending = true; page.error = null; shell.redraw();
     const outcome = await shell.write('POST', `${path}/${encodeURIComponent(item.id)}/revoke`, {}, newRequestKey());
     page.pending = false; page.asking = null;
     if (outcome.status === 200) { if (page.issued?.credential.id === item.id) page.issued = null; shell.reload(); }

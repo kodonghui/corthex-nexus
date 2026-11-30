@@ -17,7 +17,7 @@ const tools = [
   ['get_current_view', 'Current views', 'Read the last reported views and their ages; use offset to continue.', { offset: { type: 'integer', minimum: 0 } }, []],
   ['list_projects', 'List projects', 'Read the available projects; use offset to continue.', { offset: { type: 'integer', minimum: 0 } }, []],
   ['get_project', 'Read a project', 'Read one project stage at a time. Follow both next_offset and next_diagram_offset; start each new stage at diagram offset zero.', { project: string, offset: { type: 'integer', minimum: 0 }, diagram_offset: { type: 'integer', minimum: 0 } }, ['project']],
-  ['get_picture', 'Read a picture', 'Read a picture and its elements and relationships. Follow next_offset; for a large element concatenate element_fragment using next_element_offset, then parse the joined JSON.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 }, element_offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
+  ['get_picture', 'Read a picture', 'Read a picture and its elements and relationships. Use pin_drawing for add_pin. Follow next_offset; for a large element concatenate element_fragment using next_element_offset, then parse the joined JSON.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 }, element_offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
   ['get_document', 'Read a document', 'Give a stage to list its document paths, then give a path to read that document in chunks. Use the returned offset to continue.', { project: string, stage: string, path: string, offset: { type: 'integer', minimum: 0 } }, ['project']],
   ['list_pins', 'List pins', 'Read pins on a picture; use offset to continue.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
   ['add_pin', 'Add a pin', 'Leave a pin as Claude. Create an idempotency_key starting nw_ followed by 12 random characters from 0123456789abcdefghjkmnpqrstvwxyz; reuse it for retries.', { project: string, diagram: string, drawing: string, x: { type: 'number' }, y: { type: 'number' }, screen: { type: ['string', 'null'] }, note: string, idempotency_key: { type: 'string', pattern: '^nw_[0-9a-hjkmnp-tv-z]{12}$' } }, ['project', 'diagram', 'drawing', 'x', 'y', 'note', 'idempotency_key']],
@@ -111,6 +111,7 @@ export function createMcp({ store, settings, now, write, log }) {
       const elements = value.elements ?? [];
       return pageRows(elements, offset, 100, (items, next_offset) => ({ id: value.id, project: value.project, part: value.part,
         stage: value.stage, kind: value.kind, name: value.name, drawing: value.drawing, last_drawn: value.last_drawn,
+        pin_drawing: (value.drawing?.status === 'drawn' ? value.drawing : value.last_drawn)?.id ?? null,
         elements: items, next_offset }), args.element_offset ?? 0);
     }
     if (name === 'get_document') {

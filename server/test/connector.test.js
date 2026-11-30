@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { startFixture } from '../browser/fixture.js';
 import { ROUTES } from '../src/routes.js';
+import { createRouter } from '../src/router.js';
 import { readDiagram } from '../src/diagram.js';
 import { isWrite } from '../src/writes.js';
 import { idOf } from '../src/ids.js';
@@ -28,6 +29,7 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   assert.match(credential.id, /^cc_/);
   assert.equal(Object.hasOwn(credential, 'last_used_at'), false);
   assert.equal(isWrite(ROUTES.find(route => route.action === 'recordCurrentView')), false);
+  assert.equal(isWrite(createRouter(ROUTES)('POST', '/api/current-view').route), false);
   const send = (body, extra = {}) => fetch(`${server.url}/mcp`, {
     method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-03-26', ...extra },
     body: JSON.stringify(body),
@@ -59,6 +61,7 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   assert.equal((await invoke('get_document', { project: 'interaction-demo', path: '/missing' })).isError, true);
   const picture = JSON.parse((await invoke('get_picture', { project: 'interaction-demo', diagram: server.diagram })).content[0].text);
   assert.ok(picture.elements.some(element => element.key === 'node-0'));
+  assert.equal(picture.pin_drawing, picture.drawing.id);
   assert.equal(picture.next_offset, null);
   const pin = { project: 'interaction-demo', diagram: server.diagram, drawing: picture.drawing.id, x: 12, y: 13, note: 'test pin', idempotency_key: key().slice(1, -1) };
   const stale = await invoke('add_pin', { ...pin, drawing: 'dw_00000000000z' });
@@ -192,6 +195,13 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
     offset = part.next_offset;
   } while (offset !== null);
   assert.equal(pinCount, 30);
+  data.snapshot(space);
+  data.drawing(space, diagram.id, { status: 'failed' });
+  const failedDrawingReply = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'get_picture', arguments: { project: 'demo', diagram: idOf('dg', diagram.id) } } });
+  const failedPicture = JSON.parse(failedDrawingReply.json.result.content[0].text);
+  assert.equal(failedPicture.drawing.status, 'failed');
+  assert.equal(failedPicture.pin_drawing, idOf('dw', diagram.drawing));
+
   const picture = { diagram: 'dg_000000000001', drawing: 'dw_000000000001' };
   const first = { device: randomUUID(), path: '/p/demo/_/01-domain?view=picture', selection: 'CTX-001', picture, visible: true };
   const second = { device: randomUUID(), path: '/p/demo', selection: null, visible: false };

@@ -506,6 +506,10 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.match(view.drawing, /^dw_/);
     assert.equal(view.selection, 'node-0');
     assert.equal(view.visible, true);
+    await read("history.replaceState(null, '', location.pathname + '?thread=' + " + JSON.stringify(server.thread) + ")");
+    await delay(250);
+    assert.equal(server.views().find(item => item.path.includes('thread=')).selection, 'node-0');
+
     server.removeElement('node-0');
     await read("document.dispatchEvent(new Event('visibilitychange'))");
     await delay(750);
