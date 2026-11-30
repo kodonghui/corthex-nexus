@@ -20,7 +20,7 @@ import { Problem } from './problem.js';
 export const SANDBOX = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 const CACHE = 'private, no-store';
 const KIND = 'mockup';
-const bridge = '<script>' + readFileSync(new URL('./mockup-pin-bridge.js', import.meta.url), 'utf8') + '</script>';
+const bridge = readFileSync(new URL('./mockup-pin-bridge.js', import.meta.url), 'utf8');
 
 // The statements of each store, prepared on first use (see credentials.js).
 const prepared = new WeakMap();
@@ -58,16 +58,19 @@ function getMockupPage({ store, params, request }) {
   if (row.drawing === null) throw new Problem('not_drawn', 'the mockup\'s document has never drawn; fix it and push again');
   // A drawing that drew read its document from its own snapshot, which keeps it.
   if (typeof row.body !== 'string') throw new Error('a drawn mockup\'s document is in its snapshot');
-  // Only the review viewer opts in. Both responses use the same opaque sandbox.
-  const review = new URL(request.url, 'http://localhost').searchParams.get('review') === '1';
-  const text = review ? withBridge(row.body) : row.body;
+  const query = new URL(request.url, 'http://localhost').searchParams;
+  const review = query.get('review') === '1';
+  const preview = query.get('preview') === '1';
+  const text = review || preview ? withBridge(row.body, review) : row.body;
   return { text, headers: { 'Cache-Control': CACHE } };
 }
 
-function withBridge(html) {
+function withBridge(html, review) {
   // Place the bootstrap before author content, preserving a leading doctype's browser mode.
   const position = /^\uFEFF?(?:\s|<!--(?:(?!-->)[\s\S])*-->)*(?:<!doctype\s+[^>]+>)?/i.exec(html)?.[0].length ?? 0;
-  return html.slice(0, position) + bridge + html.slice(position);
+  const scrolling = '<style>html{overscroll-behavior:contain!important;scrollbar-width:auto!important}</style>';
+  const script = `<script${review ? ' data-review' : ''}>${bridge}</script>`;
+  return html.slice(0, position) + scrolling + script + html.slice(position);
 }
 
 // The route of API-293 (see router.js), of the owner family.

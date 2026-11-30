@@ -16,3 +16,7 @@ The combined mockup's normal home was rendered locally at 1440 and 360 pixels. T
 ## Project sidebar and picture review
 
 The approved picture review keeps the project list in the sidebar, with the 13 stages in the project grid. The panel and separate tab use the same viewer. Pinning uses a location and a note. Confirmation asks once more, and cancellation is a single action with no deadline.
+
+## Interaction acceptance
+
+Use the implemented viewer as a clickable preview. Exercise the half-width panel and phone modal, pointer wheel and drag, preview scale and scroll position, and the conversation and comparison routes. The automated plan lives in [the interaction plan](../12-qa/interaction-plan.json). A different tester tries the interaction before a screen-change pull request merges.

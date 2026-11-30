@@ -1570,7 +1570,8 @@ describe('SCR-145 pictures', () => {
     for (const [which, check] of Object.entries(cases)) {
       const page = await openStage(which);
       try {
-        assert.deepEqual(texts(page, 'h1'), [DIAGRAMS[which][1] === 'user_flow' ? FLOWS[0].name : DIAGRAMS[which][2]], which);
+        const localized = { board: 'DDD 보드', table: '제품 요구사항', erd: '데이터 관계도', sitemap: '사이트맵', mockup: '목업' };
+        assert.deepEqual(texts(page, 'h1'), [localized[which] ?? DIAGRAMS[which][2]], which);
         check(pictureBox(page));
         assert.doesNotMatch(page.app.all('main')[0].textContent, /\bdg_[0-9a-z]{12}\b/, which);
       } finally {
@@ -2142,7 +2143,7 @@ describe('SCR-145 pictures', () => {
       assert.equal(group.getAttribute('aria-label'), FRAME_WORDS.group);
       assert.deepEqual(group.all('div', 'isobar')[0].children.map((child) => child.textContent), ['sandbox', FRAME_WORDS.bar]);
       let frame = group.all('iframe')[0];
-      assert.deepEqual(['src', 'sandbox', 'title', 'referrerpolicy'].map((name) => frame.getAttribute(name)), [path, 'allow-scripts', 'nexus-mockup.html', 'no-referrer']);
+      assert.deepEqual(['src', 'sandbox', 'title', 'referrerpolicy'].map((name) => frame.getAttribute(name)), [path + '?preview=1', 'allow-scripts', 'nexus-mockup.html', 'no-referrer']);
       assert.deepEqual(texts(page, 'p', 'mono'), ['nexus-mockup.html']);
       frame.dispatch('load');
       assert.deepEqual(group.all('div', 'frame-note')[0].children, []);
@@ -2150,7 +2151,7 @@ describe('SCR-145 pictures', () => {
       frame.setAttribute('src', 'about:blank');
       frame.dispatch('load');
       assert.deepEqual(group.all('div', 'frame-note')[0].all('b').map((b) => b.textContent), [FRAME_WORDS.reopened]);
-      assert.equal(frame.getAttribute('src'), path);
+      assert.equal(frame.getAttribute('src'), path + '?preview=1');
       frame.dispatch('load');
       assert.equal(group.all('iframe')[0], frame);
       // It goes elsewhere again: the view stops, with 다시 열기.
@@ -2163,7 +2164,7 @@ describe('SCR-145 pictures', () => {
       await page.settle();
       assert.equal(page.calls.filter((call) => call === path).length, reads + 1);
       frame = group.all('iframe')[0];
-      assert.equal(frame.getAttribute('src'), path);
+      assert.equal(frame.getAttribute('src'), path + '?preview=1');
     } finally {
       page.close();
     }
@@ -2384,7 +2385,7 @@ describe('SCR-145 against the server', () => {
   const failureShows = (page) => assert.deepEqual([texts(page, 'b'), texts(page, 'button').includes('다시 시도')], [[message('internal')], true]);
 
   test('every stage draws from the server by names, and a move is sent and kept (API-274 200)', async () => {
-    const titles = { '01-domain': 'DDD board', '05-erd': 'ERD', '07-sitemap': 'Sitemap', '09-mockup': 'nexus-mockup.html' };
+    const titles = { '01-domain': 'DDD 보드', '02-prd': '제품 요구사항', '05-erd': '데이터 관계도', '07-sitemap': '사이트맵', '09-mockup': '목업' };
     for (const stage of ['01-domain', '02-prd', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states', '09-mockup']) {
       const answer = responses.note('getDiagram', await good.send({ path: diagramRead(stage), headers: owner() }));
       assert.equal(answer.status, 200, stage);
@@ -2392,7 +2393,7 @@ describe('SCR-145 against the server', () => {
       try {
         assert.deepEqual(texts(page, 'h1'), [titles[stage] ?? answer.json.name], stage);
         assert.doesNotMatch(page.app.all('main')[0].textContent, /\bdg_[0-9a-z]{12}\b/, stage);
-        if (stage === '09-mockup') assert.equal(page.app.all('iframe')[0].getAttribute('src'), `${diagramRead(stage)}/page`);
+        if (stage === '09-mockup') assert.equal(page.app.all('iframe')[0].getAttribute('src'), `${diagramRead(stage)}/page?preview=1`);
         else assert.ok(pictureBox(page).all('button').length > 0, stage);
       } finally {
         page.close();
@@ -2417,7 +2418,7 @@ describe('SCR-145 against the server', () => {
 
   test('every response API-264 lists leads SCR-145 to the state its definition gives', async () => {
     const cases = casesOf('getProject', [
-      { status: 200, who: 'owner', shows: (page) => assert.deepEqual(texts(page, 'h1'), ['DDD board']) },
+      { status: 200, who: 'owner', shows: (page) => assert.deepEqual(texts(page, 'h1'), ['DDD 보드']) },
       { status: 401, code: 'unauthenticated', who: 'nobody', shows: permissionShows('unauthenticated', ['새로 고침']) },
       { status: 403, code: 'not_owner', who: 'someone', shows: permissionShows('not_owner') },
       { status: 403, code: 'owner_only', who: 'agent', shows: permissionShows('owner_only') },

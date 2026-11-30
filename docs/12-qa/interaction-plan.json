@@ -1,0 +1,357 @@
+{
+  "widths": [
+    1440,
+    1024,
+    390
+  ],
+  "shell": [
+    ".nx > .hd",
+    ".project-sidebar"
+  ],
+  "scenes": [
+    {
+      "name": "SCR-142 morning",
+      "path": "/",
+      "do": [
+        {
+          "wait_for": ".view main"
+        }
+      ]
+    },
+    {
+      "name": "SCR-142 full to-do",
+      "path": "/?view=todo",
+      "do": [
+        {
+          "wait_for": ".view main"
+        }
+      ]
+    },
+    {
+      "name": "SCR-143 projects",
+      "path": "/p",
+      "do": [
+        {
+          "wait_for": ".view main"
+        }
+      ]
+    },
+    {
+      "name": "SCR-144 project",
+      "path": "/p/interaction-demo",
+      "do": [
+        {
+          "wait_for": ".review-stage-grid"
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 DDD panel",
+      "path": "/p/interaction-demo",
+      "do": [
+        {
+          "wait_for": ".review-stage-grid"
+        },
+        {
+          "click": ".review-stage[data-stage=\"01-domain\"]"
+        },
+        {
+          "wait_for": ".stage-panel .picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ],
+      "expect": [
+        {
+          "panel": ".stage-panel"
+        },
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 document panel",
+      "path": "/p/interaction-demo",
+      "do": [
+        {
+          "wait_for": ".review-stage-grid"
+        },
+        {
+          "click": ".review-stage[data-stage=\"02-prd\"]"
+        },
+        {
+          "wait_for": ".stage-panel .picture-viewer"
+        }
+      ],
+      "expect": [
+        {
+          "panel": ".stage-panel"
+        },
+        {
+          "pinned": ".stage-panel .review-head button",
+          "in": ".stage-panel"
+        }
+      ]
+    },
+    {
+      "name": "SCR-144 linked QA panel",
+      "path": "/p/interaction-demo?panel=12-qa",
+      "do": [
+        {
+          "wait_for": ".stage-panel .review-document"
+        }
+      ],
+      "expect": [
+        {
+          "panel": ".stage-panel"
+        },
+        {
+          "pinned": ".stage-panel .review-head-links button",
+          "in": ".stage-panel"
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 user flow panel",
+      "path": "/p/interaction-demo",
+      "do": [
+        {
+          "wait_for": ".review-stage-grid"
+        },
+        {
+          "click": ".review-stage[data-stage=\"03-user-flow\"]"
+        },
+        {
+          "wait_for": ".stage-panel .picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ],
+      "expect": [
+        {
+          "panel": ".stage-panel"
+        },
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 ERD panel",
+      "path": "/p/interaction-demo",
+      "do": [
+        {
+          "wait_for": ".review-stage-grid"
+        },
+        {
+          "click": ".review-stage[data-stage=\"05-erd\"]"
+        },
+        {
+          "wait_for": ".stage-panel .picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ],
+      "expect": [
+        {
+          "panel": ".stage-panel"
+        },
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 mockup panel",
+      "path": "/p/interaction-demo",
+      "do": [
+        {
+          "wait_for": ".review-stage-grid"
+        },
+        {
+          "click": ".review-stage[data-stage=\"09-mockup\"]"
+        },
+        {
+          "wait_for": ".stage-panel .picture-viewer"
+        },
+        {
+          "wait_for": "iframe.mock"
+        }
+      ],
+      "expect": [
+        {
+          "panel": ".stage-panel"
+        },
+        {
+          "frame": "iframe.mock",
+          "device": 824
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 01-domain in a new tab",
+      "path": "/p/interaction-demo/_/01-domain?view=picture",
+      "do": [
+        {
+          "wait_for": ".picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ],
+      "expect": [
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 02-prd in a new tab",
+      "path": "/p/interaction-demo/_/02-prd?view=picture",
+      "do": [
+        {
+          "wait_for": ".picture-viewer"
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 03-user-flow in a new tab",
+      "path": "/p/interaction-demo/_/03-user-flow?view=picture",
+      "do": [
+        {
+          "wait_for": ".picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ],
+      "expect": [
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 05-erd in a new tab",
+      "path": "/p/interaction-demo/_/05-erd?view=picture",
+      "do": [
+        {
+          "wait_for": ".picture-viewer"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ],
+      "expect": [
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 09-mockup in a new tab",
+      "path": "/p/interaction-demo/_/09-mockup?view=picture",
+      "do": [
+        {
+          "wait_for": "iframe.mock"
+        }
+      ],
+      "expect": [
+        {
+          "frame": "iframe.mock",
+          "device": 824
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 enlarged mockup",
+      "path": "/p/interaction-demo/_/09-mockup?view=picture&preview=large",
+      "do": [
+        {
+          "wait_for": "iframe.mock"
+        }
+      ],
+      "expect": [
+        {
+          "frame": "iframe.mock",
+          "device": 824
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 06-api in a new tab",
+      "path": "/p/interaction-demo/_/06-api?view=picture",
+      "do": [
+        {
+          "wait_for": ".picture-viewer"
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 workbench",
+      "path": "/p/interaction-demo/_/01-domain",
+      "do": [
+        {
+          "wait_for": ".boardbox:has(svg.pic)"
+        },
+        {
+          "click": ".zoom-controls .zoom-readable"
+        }
+      ],
+      "expect": [
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-145 open thread",
+      "path": "/p/interaction-demo/_/01-domain?d=dg_000000000001&thread=nc_000000000001",
+      "do": [
+        {
+          "wait_for": ".discussion-detail .cmt"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ],
+      "expect": [
+        {
+          "picture": ".boardbox:has(svg.pic)",
+          "wheel": "pan",
+          "pan": true
+        }
+      ]
+    },
+    {
+      "name": "SCR-146 changes",
+      "path": "/p/interaction-demo/_/01-domain/changes?d=dg_000000000001",
+      "do": [
+        {
+          "wait_for": ".review-tools [aria-label=\"원래 크기\"]"
+        },
+        {
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
+        }
+      ]
+    }
+  ]
+}

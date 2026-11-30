@@ -1,0 +1,108 @@
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createApp } from '../src/app.js';
+import { idOf } from '../src/ids.js';
+import { jsonLines } from '../src/log.js';
+import { createPages } from '../src/pages.js';
+import { ROUTES } from '../src/routes.js';
+import { openStore } from '../src/store.js';
+import { seed } from '../test/seed.js';
+import { localGate } from '../test/support.js';
+
+export const project = '/p/interaction-demo';
+export const domain = project + '/_/01-domain';
+export const document = project + '/_/02-prd';
+export const flow = project + '/_/03-user-flow';
+export const erd = project + '/_/05-erd';
+export const mockup = project + '/_/09-mockup';
+export const qa = project + '/_/12-qa';
+export const question = '그림에서 사용자가 처음 누르는 곳은 어디인가요?';
+export const qaReference = 'REQ-071, SPEC-032·040·041·042';
+export const qaTitle = '읽기 전용 요청만';
+export const projectTitle = '단계별 그림과 문서를 확인하는 긴 이름의 검증 프로젝트';
+
+function populate(db) {
+  const data = seed(db);
+  const space = data.project('interaction-demo', { title: projectTitle });
+  for (const [stage, kind, node] of [
+    ['01-domain', 'ddd_board', 'event'], ['02-prd', 'item_table', 'row'],
+    ['03-user-flow', 'user_flow', 'step'], ['05-erd', 'erd', 'table'],
+    ['09-mockup', 'mockup', 'token'], ['12-qa', 'item_table', 'row'],
+  ]) {
+    const sourceKey = '/pictures/' + stage;
+    const diagram = data.diagram(space, { stage, kind, sourceKey, name: kind === 'item_table' ? 'Item table' : stage });
+    data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
+      key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
+      name: stage === '12-qa' && index === 0 ? qaReference
+        : stage === '12-qa' && index === 1 ? 'TC-042, 업그레이드'
+        : stage === '12-qa' && index === 2 ? 'TC-042 · 2회 실패'
+        : stage === '12-qa' && index === 3 ? 'REQ-071 – 20% 증가'
+        : kind === 'ddd_board' || kind === 'item_table'
+        ? 'A detailed description of a user action and its expected result '.repeat(4) + index
+        : node + '_' + index,
+      detail: { ...(stage === '12-qa' && index === 0 ? { links: ['SPEC-032', 'SPEC-040'] }
+        : stage === '12-qa' && index === 1 ? { links: ['SPEC-040'] } : {}), box: {
+        // Leave background space where a reader can drag without moving an editable card.
+        x: 30 + 220 * (index % 8) + (index % 8 && kind === 'ddd_board' ? 375 : 0),
+        y: 30 + 230 * Math.floor(index / 8), width: 148, height: 80,
+      } },
+    })));
+    if (kind === 'ddd_board') {
+      const discussion = data.thread(diagram, { target: 'diagram', body: question });
+      data.comment(discussion, { body: '첫 단계 카드에서 열 수 있어요.' });
+      data.confirm(space, diagram);
+      data.snapshot(space, { title: projectTitle });
+      const newDrawing = data.drawing(space, diagram.id);
+      db.prepare(`INSERT INTO elements (drawing_id, element_key, trace_id, kind, name, parent_key, status, detail)
+        SELECT ?, element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ?`).run(newDrawing, diagram.drawing);
+    }
+    if (kind === 'mockup') data.document(space, sourceKey, stage,
+      '<!doctype html><meta name="viewport" content="width=device-width"><title>Mockup</title><main style="height:3000px">Preview</main>');
+  }
+  data.document(space, '/items/04-functional-spec', '04-functional-spec', JSON.stringify([
+    { id: 'SPEC-032', title: qaTitle },
+    { id: 'SPEC-040', title: '차단 · REQ-012 · 검사 (SPEC-001 · SPEC-002)' },
+  ]));
+}
+
+export async function startFixture({ folder, port = 0 } = {}) {
+  const temporary = folder === undefined;
+  folder ??= mkdtempSync(join(tmpdir(), 'nexus-interaction-'));
+  const { db } = openStore(folder);
+  if (temporary) populate(db);
+  const local = localGate();
+  const signIn = local.token();
+  const settings = Object.freeze({ host: '127.0.0.1', port });
+  const app = createApp({ settings, routes: ROUTES, log: jsonLines({ write() {} }), store: db, gate: local.gate, pages: createPages() });
+  const server = createServer((request, response) => {
+    if (request.headers.host !== `${settings.host}:${server.address().port}`) {
+      response.writeHead(421).end();
+      return;
+    }
+    request.headers['cf-access-jwt-assertion'] = signIn;
+    app(request, response);
+  });
+  server.listen(port, settings.host);
+  await once(server, 'listening');
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    thread: idOf('nc', 1),
+    diagram: idOf('dg', 1),
+    close: async () => {
+      const closed = new Promise((resolve) => server.close(resolve));
+      server.closeAllConnections();
+      await closed;
+      db.close();
+      if (temporary) rmSync(folder, { force: true, recursive: true });
+    },
+  };
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+  const fixture = await startFixture({ folder: process.argv[2] });
+  console.log(fixture.url);
+  process.on('SIGTERM', () => fixture.close());
+}

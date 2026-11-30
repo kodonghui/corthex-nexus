@@ -133,6 +133,7 @@ export function projectBody(ctx) {
   if (state.stageGrid?.project !== project && !state.stageGrid?.open()) {
     state.stageGrid = stageGrid(project, ctx.shell);
   }
+  ctx.shell.setStageRoute?.(state.stageGrid.showRoute);
   return [...state.stageGrid.nodes, projectQuestions(ctx), state.links, dataSection(state)];
 }
 

@@ -527,7 +527,7 @@ describe('SCR-145 workshop', () => {
   test('the drawn DDD board stays reachable: ?d= and ?thread= open it, with 워크숍 first in its list', async () => {
     const page = await openBoard({ search: `?d=${BOARD}` });
     try {
-      assert.deepEqual(texts(page, 'h1'), ['DDD board']);
+      assert.deepEqual(texts(page, 'h1'), ['DDD 보드']);
       assert.ok(page.calls.includes(DIAGRAM_PATH));
       assert.equal(page.calls.includes(WORKSHOP_PATH), false);
       const list = page.app.all('nav').find((nav) => nav.getAttribute('aria-label') === '이 단계의 그림 1개');
@@ -544,7 +544,7 @@ describe('SCR-145 workshop', () => {
     }
     const thread = await openBoard({ search: '?thread=th_000000000001' });
     try {
-      assert.deepEqual(texts(thread, 'h1'), ['DDD board']);
+      assert.deepEqual(texts(thread, 'h1'), ['DDD 보드']);
       assert.equal(thread.calls.includes(WORKSHOP_PATH), false);
     } finally {
       thread.close();
@@ -562,7 +562,7 @@ describe('SCR-145 workshop', () => {
       },
     });
     try {
-      assert.deepEqual(texts(page, 'h1'), ['DDD board']);
+      assert.deepEqual(texts(page, 'h1'), ['DDD 보드']);
       const open = buttonNamed(page.app, WORKSHOP_WORDS.openWorkshop);
       open.click();
       await page.settle();

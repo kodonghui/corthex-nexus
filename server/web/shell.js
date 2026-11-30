@@ -6,8 +6,9 @@
 // draws nothing of a project until a read answered it. It keeps nothing an API answered (see storage.js).
 
 import { reviewText } from './review-text.js';
+import { viewerHeading } from './review-viewer.js';
 import { pendingActions } from './pending-actions.js';
-import { parseAddress, HOME_HREF, PROJECTS_HREF, projectHref, stageHref, TODO_HREF } from './address.js';
+import { parseAddress, HOME_HREF, isThreadId, pictureHref, PROJECTS_HREF, projectHref, projectPanelHref, stageHref, TODO_HREF } from './address.js';
 import { isRetryableOutcome, probe, read, write } from './api.js';
 import { fill, h, icon } from './dom.js';
 import { MESSAGES } from './messages.js';
@@ -110,6 +111,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   let finishAfterPointer = false;
   let pointerTimer = null;
   let closeStagePanel = null;
+  let showStageRoute = null;
   // Whether a part's read again failed and the part kept what it showed, so the read time shows (states.js readTag).
   let partStale = false;
   // How the address was last reached: 'open' (the page opened, or the browser went back or forward to it), 'switch'
@@ -125,9 +127,18 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
 
   const shell = {
     setStageCrumb: (stage) => header.stage(stage),
+    setStageRoute: (show) => {
+      if (showStageRoute === show) return;
+      showStageRoute = show;
+      queueMicrotask(() => { if (!ended && showStageRoute === show) show(address.panel ?? null); });
+    },
+    goStagePanel,
     setStagePanel: (panel, close) => {
       closeStagePanel = close;
-      if (panel.parentElement !== panelHost) fill(panelHost, panel);
+      fill(panelHost, panel ?? []);
+      if (panel) root.setAttribute('data-stage-open', '');
+      else root.removeAttribute('data-stage-open');
+      syncStageModal();
     },
     read: (path) => {
       if (!round.has(path)) round.set(path, read(path));
@@ -169,10 +180,39 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   const tabs = screen.tabs && address.view !== 'picture' ? stageTabs(address) : null;
   const view = h('div', { class: 'view' });
   const panelHost = h('div', { class: 'stage-panel-host' });
+  const narrow = globalThis.matchMedia?.('(width < 1024px)');
+  function syncStageModal() {
+    const panel = panelHost.querySelector('dialog');
+    const modal = Boolean(panel && narrow?.matches);
+    const wasModal = panel?.getAttribute('aria-modal') === 'true';
+    for (const region of [header.element, header.sidebar, pendingArea, noticeArea, view]) region.inert = modal;
+    if (modal) {
+      if (!wasModal) {
+        const gutter = Math.max(0, globalThis.innerWidth - root.getBoundingClientRect().width);
+        root.setAttribute('data-stage-scrollbar', String(gutter));
+      }
+      root.setAttribute('data-stage-modal', '');
+      panel.setAttribute('aria-modal', 'true');
+    } else {
+      root.removeAttribute('data-stage-modal');
+      root.removeAttribute('data-stage-scrollbar');
+      panel?.removeAttribute('aria-modal');
+    }
+    if (panel && (!panel.open || wasModal !== modal)) {
+      const focus = document.activeElement;
+      if (panel.open) panel.close();
+      if (modal) panel.showModal();
+      else if (panel.show) panel.show();
+      else panel.setAttribute('open', '');
+      if (panel.contains(focus)) focus.focus({ preventScroll: true });
+    }
+  }
+  globalThis.addEventListener?.('resize', syncStageModal);
+  leaving.push(() => globalThis.removeEventListener?.('resize', syncStageModal));
   const reviewNotice = h('div');
   const reviewBody = h('div');
   const reviewMain = h('main', { class: 'review-full' }, reviewNotice, reviewBody);
-  fill(root, header.element, header.sidebar, tabs, pendingArea, noticeArea, view, panelHost);
+  fill(root, header.element, header.sidebar, pendingArea, noticeArea, view, panelHost);
   drawPending();
 
   // Let a pointer's click finish before replacing its target with a deferred redraw.
@@ -348,6 +388,31 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     arrive(pathname, search, 'switch');
   }
 
+  function showPanelAt(panel, trigger) {
+    if (panel) address.panel = panel;
+    else delete address.panel;
+    showStageRoute?.(panel, trigger);
+  }
+
+  function goStagePanel(panel, trigger) {
+    if (!panel && !address.panel) return;
+    const history = globalThis.history;
+    const before = address.panel;
+    const depth = history.state?.stagePanelDepth ?? Number(history.state?.stagePanel === true);
+    const hash = globalThis.location.hash ?? '';
+    const href = (panel ? projectPanelHref(address.project, panel) : projectHref(address.project)) + hash;
+    if (panel && href === globalThis.location.pathname + globalThis.location.search + hash) {
+      showPanelAt(panel, trigger);
+      return;
+    }
+    if (panel && (before?.stage !== panel.stage || before?.part !== panel.part)) {
+      // A panel opened from a copied address has no base project entry to return to on Close.
+      history.pushState({ stagePanelDepth: before && depth === 0 ? 0 : depth + 1 }, '', href);
+    } else if (!panel && depth > 0) history.go(-depth);
+    else history.replaceState(panel ? history.state : null, '', href);
+    showPanelAt(panel, trigger);
+  }
+
   // Loads the address the page is now at, reached as how says (see via). The browser going back or forward to another
   // page's address reloads the page.
   function arrive(pathname, search, how) {
@@ -357,6 +422,10 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (!samePlace(next)) {
       globalThis.location.reload();
       return;
+    }
+    if (next.screen === 'SCR-144') {
+      showPanelAt(next.panel ?? null);
+      if (showStageRoute || busy) return;
     }
     Object.assign(address, next);
     arrivals += 1;
@@ -471,8 +540,8 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (loading || failure !== null || gone !== null) {
       afterComposition = null;
       closeStagePanel?.();
-      closeStagePanel = null;
-      fill(panelHost);
+      showStageRoute = null;
+      shell.setStagePanel(null, null);
       fill(reviewBody);
     }
     clocks = [];
@@ -481,6 +550,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       document.title = 'NEXUS';
       tag = null;
       fill(view, h('main', { class: 'center' },
+        tabs,
         h('h1', {}, message(gone.code)),
         gone.sub ? h('p', { class: 'sec' }, gone.sub) : null,
         h('a', { class: 'btn tertiary', href: (gone.link ?? { href: TODO_HREF }).href }, (gone.link ?? { text: '내 차례' }).text)));
@@ -491,6 +561,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     // What the screen draws from its data only once the data came; until then its fixed title, if it has one.
     const answered = !loading && failure === null;
     const picture = answered && screen.review?.(known);
+    const discussion = answered && address.screen === 'SCR-145' && isThreadId(address.thread) && known.data.diagram;
     if (answered && address.stage) {
       const stage = STAGES.find(({ id }) => id === address.stage);
       header.stage({ text: `${stage.number} ${stage.name}`, project: known.data.project?.title });
@@ -503,6 +574,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     document.title = title === null ? 'NEXUS' : `${title} · NEXUS`;
     tag = h('span', { class: 'tag gray', hidden: true });
     const top = [];
+    if (tabs && !discussion) top.push(tabs);
     if (screen.crumb !== undefined && answered) top.push(crumbOf(screen.crumb(known)));
     else if (screen.crumb !== undefined && loading) top.push(h('span', { class: 'sk line w160', 'aria-hidden': 'true' }));
     // The title's own tags and buttons, such as the workshop's 열림 and 스티커 더하기, once the data came.
@@ -520,10 +592,42 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       fill(reviewNotice, warning);
       if (content.parentElement !== reviewBody) fill(reviewBody, content);
       if (reviewMain.parentElement !== view) fill(view, reviewMain);
+    } else if (answered && screen.panelLabel && body[1]) {
+      const [warning, content] = body;
+      screen.viewerDetails(known, (detail) => [crumbOf(screen.crumb(known)),
+        h('div', { class: 'title' }, h('div', { class: 't' }, h('div', { class: 'row' }, tags, tag), h('p', { class: 'sec' }, description))),
+        h('button', { type: 'button', class: 'btn tertiary comparison-jump', on: { click: () => {
+          detail.focus({ preventScroll: true });
+          detail.scrollIntoView({ block: 'start' });
+        } } }, '변경 내역으로 이동')], panel);
+      fill(reviewNotice, warning);
+      if (content.parentElement !== reviewBody) fill(reviewBody, content);
+      if (reviewMain.parentElement !== view) fill(view, reviewMain);
+    } else if (discussion) {
+      const stage = STAGES.find(({ id }) => id === address.stage);
+      const back = pictureHref(address.project, address.part, address.stage, discussion.id);
+      const titleRow = viewerHeading(stage, title,
+        [h('a', { class: 'btn tertiary review-control', href: back }, '그림으로'), actions], 'h1', [tag, tags]);
+      const detail = h('aside', { class: 'panel-col discussion-detail', 'aria-label': '댓글과 답글' }, panel);
+      const workspace = h('section', { class: 'picture-viewer discussion-viewer', 'aria-label': title },
+        titleRow, screen.viewerTools(known), crumbOf(screen.crumb(known)),
+        h('div', { class: 'review-content with-pins' }, detail, h('div', { class: 'review-media review-picture' }, body)));
+      fill(view, h('main', { class: 'review-full' }, workspace));
+      if (document.activeElement === document.body) titleRow.querySelector('h1')?.focus({ preventScroll: true });
     } else if (screen.layout === 'workbench') {
-      fill(view, h('div', { class: 'wb' },
-        h('main', { class: 'board-col' }, top, body),
-        h('aside', { class: 'panel-col', 'aria-label': '작업 패널' }, panel)));
+      const detail = h('aside', { class: 'panel-col', 'aria-label': screen.panelLabel ?? '작업 패널' }, panel);
+      if (screen.panelLabel) {
+        detail.setAttribute('id', 'comparison-detail');
+        detail.setAttribute('tabindex', '-1');
+        fill(view, h('main', { class: 'comparison' }, h('div', { class: 'comparison-head' }, top),
+          answered ? h('button', { type: 'button', class: 'btn tertiary comparison-jump', on: { click: () => {
+            detail.focus({ preventScroll: true });
+            detail.scrollIntoView({ block: 'start' });
+          } } }, '변경 내역으로 이동') : null,
+          h('div', { class: 'wb wb-comparison' }, h('div', { class: 'board-col' }, body), detail)));
+      } else {
+        fill(view, h('div', { class: address.thread ? 'wb wb-thread' : 'wb' }, h('main', { class: 'board-col' }, top, body), detail));
+      }
     } else {
       fill(view, h('main', { class: 'main' }, top, body));
     }
@@ -651,6 +755,9 @@ function stageTabs(address) {
 // and the count show once their reads answer and stay out when they fail; the rest of the page works without them.
 function createHeader(address) {
   const projectCrumb = h('a', { class: 'header-project-crumb', href: address.project ? projectHref(address.project) : PROJECTS_HREF });
+  const mobileName = h('span');
+  const fullName = h('a', { href: projectCrumb.getAttribute('href') });
+  const revealName = h('details', { class: 'header-project-name' }, h('summary', {}, mobileName), fullName);
   const stageCrumb = h('span', { class: 'header-stage-crumb', hidden: true });
   const sidebar = h('div', { class: 'project-sidebar', role: 'navigation', 'aria-label': '프로젝트 목록' });
   const label = h('span', { class: 'proj' }, '프로젝트');
@@ -665,7 +772,7 @@ function createHeader(address) {
   const theme = h('button', { type: 'button', class: 'hb theme-control', on: { click: switchTheme } }, themeLabel, icon('moon', 'ic theme-icon'));
   // The menu opens under its button, which .pm holds with it (nexus.css), so no script places it.
   const element = h('header', { class: 'hd' },
-    h('a', { class: 'brand hb', href: HOME_HREF }, 'NEXUS'), h('div', { class: 'pm' }, button, list), projectCrumb, stageCrumb, h('span', { class: 'sp' }),
+    h('a', { class: 'brand hb', href: HOME_HREF }, 'NEXUS'), h('div', { class: 'pm' }, button, list), projectCrumb, revealName, stageCrumb, h('span', { class: 'sp' }),
     h('a', { class: 'hb all-projects', href: PROJECTS_HREF }, '모든 프로젝트 보기'), turn, theme);
   let titled = false;
   const all = h('li', { role: 'none', class: 'all' }, h('a', { role: 'menuitem', href: PROJECTS_HREF }, '프로젝트 목록'));
@@ -678,7 +785,21 @@ function createHeader(address) {
   list.addEventListener('keydown', moveInMenu);
   document.addEventListener('click', (event) => {
     if (!list.hidden && !element.contains(event.target)) close(false);
+    if (!revealName.contains(event.target)) revealName.removeAttribute('open');
   });
+  revealName.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !revealName.hasAttribute('open')) return;
+    revealName.removeAttribute('open');
+    revealName.querySelector('summary')?.focus();
+    event.preventDefault();
+  });
+
+  function setProjectName(title) {
+    const name = reviewText(title, '프로젝트');
+    projectCrumb.textContent = name;
+    mobileName.textContent = name;
+    fullName.textContent = name;
+  }
 
   function open() {
     list.hidden = false;
@@ -728,8 +849,10 @@ function createHeader(address) {
       stageCrumb.hidden = stage === null;
       element.classList?.toggle('has-stage-crumb', stage !== null);
       stageCrumb.textContent = stage === null ? '' : `› ${stage.text}`;
-      projectCrumb.onclick = stage?.close ? (event) => { event.preventDefault(); stage.close(); } : null;
-      if (stage?.project) projectCrumb.textContent = reviewText(stage.project, '프로젝트');
+      const closePanel = stage?.close ? (event) => { event.preventDefault(); stage.close(); } : null;
+      projectCrumb.onclick = closePanel;
+      fullName.onclick = closePanel;
+      if (stage?.project) setProjectName(stage.project);
     },
     // API-262's projects, newest send first as it lists them, each to its project page, then the projects list.
     projects(body) {
@@ -763,7 +886,7 @@ function createHeader(address) {
       if (title === null) return;
       titled = true;
       label.textContent = reviewText(title, '프로젝트');
-      projectCrumb.textContent = label.textContent;
+      setProjectName(title);
     },
   };
 }

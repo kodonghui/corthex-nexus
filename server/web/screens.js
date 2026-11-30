@@ -36,7 +36,7 @@ import { firstPicture, pictureViewer } from './review-viewer.js';
 import { reviewName, reviewText } from './review-text.js';
 import { changesBody, changesSkeleton, changesTags } from './changes-page.js';
 import { CONFIRM_WORDS } from './confirm.js';
-import { diagramApi, HOME_HREF, isDiagramId, isThreadId, pictureHref, projectApi, projectHref, PROJECTS_HREF, stageHref, TODO_HREF } from './address.js';
+import { changesHref, diagramApi, HOME_HREF, isDiagramId, isThreadId, pictureHref, projectApi, projectHref, PROJECTS_HREF, stageHref, TODO_HREF } from './address.js';
 import { h } from './dom.js';
 import { emptyStageGuidance } from './guidance.js';
 import { projectBody, projectDescription, projectSkeleton } from './project.js';
@@ -107,6 +107,26 @@ const stageName = (address) => {
 
 const stageViewers = new WeakMap();
 
+function sharedPicture(ctx, comparison = false) {
+  const { shell, address: { project, part, stage, diagram: asked, large }, data: { diagram } } = ctx;
+  const signature = JSON.stringify([project, part, stage, asked, comparison, large,
+    diagram?.id, diagram?.drawing?.id, diagram?.last_drawn?.id, diagram?.removed]);
+  const previous = stageViewers.get(shell);
+  if (previous?.signature === signature) {
+    previous.viewer.update?.(diagram);
+    return previous.viewer.element;
+  }
+  previous?.viewer.end();
+  if (!previous) shell.onLeave(() => stageViewers.get(shell)?.viewer.end());
+  const row = stageRow(ctx.data.project, ctx.address);
+  const viewer = pictureViewer({
+    project, row, diagram, shell, large, comparison, workshopOpen: ctx.data.project.workshop?.state === 'open',
+    onPick: (id) => shell.go(comparison ? changesHref(project, part, stage, { diagram: id }) : pictureHref(project, part, stage, id)),
+  });
+  stageViewers.set(shell, { signature, viewer });
+  return viewer.element;
+}
+
 export const SCREENS = Object.freeze({
   'SCR-142': {
     layout: 'list',
@@ -161,7 +181,8 @@ export const SCREENS = Object.freeze({
       const { address, data } = ctx;
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).title : stageOf(address.stage).name;
       const diagram = data.diagram ?? chosenDiagram(stageRow(data.project, address), address.diagram);
-      return address.view === 'picture' && diagram ? reviewName(diagram) : diagram?.name || stageOf(address.stage).name;
+      return diagram ? reviewName(diagram, address.stage, { stripReferences: address.view === 'picture' || isThreadId(address.thread) })
+        : stageOf(address.stage).title;
     },
     description: (ctx) => {
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).description : null;
@@ -177,30 +198,11 @@ export const SCREENS = Object.freeze({
     instead: ({ address }, gone) => (gone.code === 'diagram_not_found' ? { href: stageHref(address.project, address.part, address.stage), note: 'gone' } : null),
     skeleton: () => [h('div', { class: 'boardbox', 'aria-hidden': 'true' }, h('span', { class: 'sk board' }))],
     panelSkeleton: ({ shell }) => panelSkeleton(shell.isPhone()),
+    viewerTools: (ctx) => workbenchOf(ctx, stageRow(ctx.data.project, ctx.address)).tools,
     // SCR-145#workshop on stage 01 while the workshop shows (workshop.js); SCR-145#empty when nothing was sent for the
     // stage; otherwise the workbench's pictures (workbench.js). On stage 01 with no workshop open, 워크숍 열기 comes first.
     render: (ctx) => {
-      if (ctx.address.view === 'picture') {
-        const previous = stageViewers.get(ctx.shell);
-        const diagram = ctx.data.diagram;
-        const { project, part, stage, diagram: asked } = ctx.address;
-        const signature = JSON.stringify([project, part, stage, asked,
-          diagram?.id, diagram?.drawing?.id, diagram?.last_drawn?.id, diagram?.removed]);
-        if (previous?.signature === signature) {
-          previous.viewer.update?.(diagram);
-          return [previous.viewer.element];
-        }
-        previous?.viewer.end();
-        if (!previous) ctx.shell.onLeave(() => stageViewers.get(ctx.shell)?.viewer.end());
-        const row = stageRow(ctx.data.project, ctx.address);
-        const viewer = pictureViewer({
-          project: ctx.address.project, row, diagram: ctx.data.diagram, shell: ctx.shell,
-          workshopOpen: ctx.data.project.workshop?.state === 'open',
-          onPick: (id) => ctx.shell.go(pictureHref(ctx.address.project, row.part, row.stage, id)),
-        });
-        stageViewers.set(ctx.shell, { signature, viewer });
-        return [viewer.element];
-      }
+      if (ctx.address.view === 'picture') return [sharedPicture(ctx)];
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).body : workshopMissing(ctx);
       const open = openPart(ctx);
       if (ctx.data.diagram === undefined || ctx.data.diagram === null) {
@@ -224,7 +226,8 @@ export const SCREENS = Object.freeze({
   },
   // The changes since the last confirmation of the diagram the workbench opens (changes-page.js, TASK-461).
   'SCR-146': {
-    layout: 'list',
+    layout: 'workbench',
+    panelLabel: '확정 이후 변경 내역',
     tabs: true,
     states: CHANGES_STATES,
     reads: projectRead,
@@ -240,8 +243,10 @@ export const SCREENS = Object.freeze({
     ],
     check: stageGone,
     gone: (code, address) => (code === 'diagram_not_found' ? { sub: DIAGRAM_GONE_SUB, link: { text: '프로젝트로', href: projectHref(address.project) } } : null),
-    skeleton: changesSkeleton,
-    render: changesBody,
+    panelSkeleton: changesSkeleton,
+    render: (ctx) => ctx.data.diagram ? [sharedPicture(ctx, true)] : [],
+    panel: changesBody,
+    viewerDetails: (ctx, meta, panel) => stageViewers.get(ctx.shell).viewer.comparison(meta, panel),
   },
 });
 

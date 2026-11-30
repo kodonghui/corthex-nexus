@@ -168,10 +168,10 @@ const press = (button) => {
   button.focus();
   button.click();
 };
-const mainOf = (page) => page.app.all('main')[0];
+const comparisonOf = (page) => page.app.all('aside').find((aside) => aside.getAttribute('aria-label') === '확정 이후 변경 내역');
 // SCR-146's rows of a group, as [tag, name, kind].
 const pageRows = (group) => group.all('div', 'li').map((row) => [row.all('span', 'tag')[0].textContent, row.all('b')[0].textContent, row.all('span', 'small')[0]?.textContent ?? row.all('span', 'sec')[0]?.textContent ?? null]);
-const groupNamed = (page, heading) => mainOf(page).all('section', 'group').find((group) => group.all('h2')[0]?.textContent === heading);
+const groupNamed = (page, heading) => comparisonOf(page).all('section', 'group').find((group) => group.all('h2')[0]?.textContent === heading);
 const kindOf = (element) => tagWord({ kind: 'erd' }, asElement(element));
 
 describe('SCR-145 "이 그림"', () => {
@@ -276,7 +276,7 @@ describe('SCR-145 "이 그림"', () => {
           assert.deepEqual(shownTexts(section, 'p', 'small'), [CONFIRM_WORDS.untilRecorded], which);
           // The open pull request is not shown before the record (choice 3).
           assert.deepEqual([section.all('a').length, section.all('time').length], [0, 0], which);
-          assert.deepEqual(buttonsIn(section), ['확정 취소'], which);
+          assert.deepEqual(buttonsIn(section), [CONFIRM_WORDS.cancelConfirmation], which);
           assert.equal(byId(page, 'cancel-confirmation').getAttribute('class'), 'btn tertiary wide');
         } finally {
           page.close();
@@ -294,7 +294,7 @@ describe('SCR-145 "이 그림"', () => {
       const section = diagramSection(page);
       assert.deepEqual(tagsIn(section), ['확정함', '그려지지 않음']);
       assert.ok(shownTexts(section, 'p').includes(CONFIRM_WORDS.confirmedHere));
-      assert.deepEqual(buttonsIn(section), ['확정 취소']);
+      assert.deepEqual(buttonsIn(section), [CONFIRM_WORDS.cancelConfirmation]);
     } finally { page.close(); }
   });
 
@@ -311,7 +311,7 @@ describe('SCR-145 "이 그림"', () => {
           0, 'PR #12 ↗', `${REPOSITORY}/pull/12`, '_blank', 'noopener noreferrer',
         ]);
         assert.deepEqual(section.all('time').map((time) => time.textContent), ['기록됨 · 3분 전']);
-        assert.deepEqual(buttonsIn(section), ['확정 취소']);
+        assert.deepEqual(buttonsIn(section), [CONFIRM_WORDS.cancelConfirmation]);
       } finally {
         page.close();
       }
@@ -383,7 +383,7 @@ describe('SCR-145 "이 그림"', () => {
       const section = diagramSection(live);
       assert.deepEqual(tagsIn(section), ['확정함', waitingCount(1)]);
       assert.deepEqual(shownTexts(section, 'p'), [CONFIRM_WORDS.confirmedHere, CONFIRM_WORDS.untilRecorded]);
-      assert.deepEqual(buttonsIn(section), [CHANGE_WORDS.cancelEdit, '확정 취소']);
+      assert.deepEqual(buttonsIn(section), [CHANGE_WORDS.cancelEdit, CONFIRM_WORDS.cancelConfirmation]);
     } finally {
       live.close();
     }
@@ -456,7 +456,7 @@ describe('SCR-145 "이 그림"', () => {
       answer.release();
       await page.settle();
       assert.deepEqual(tagsIn(diagramSection(page)), ['확정함']);
-      assert.deepEqual(buttonsIn(diagramSection(page)), ['확정 취소']);
+      assert.deepEqual(buttonsIn(diagramSection(page)), [CONFIRM_WORDS.cancelConfirmation]);
       focused(page, byId(page, 'diagram-heading'), '"이 그림" has the focus');
     } finally {
       page.close();
@@ -557,10 +557,10 @@ describe('SCR-146', () => {
     for (const phone of [true, false]) {
       const page = await openAt('board', { screen: 'changes', phone, diagram: diagramOf('board', { overlays: [PROPOSED] }) });
       try {
-        assert.ok(shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.leftOut));
+        assert.ok(shownTexts(comparisonOf(page), 'p').includes(CONFIRM_WORDS.leftOut));
         press(byId(page, 'confirm'));
         assert.equal(page.sent.length, 0);
-        assert.ok(shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.leftOut));
+        assert.ok(shownTexts(comparisonOf(page), 'p').includes(CONFIRM_WORDS.leftOut));
       } finally { page.close(); }
     }
   });
@@ -569,7 +569,7 @@ describe('SCR-146', () => {
     const page = await openAt('board', { screen: 'changes', diagram: confirmedWith('board', 'invalidated') });
     try {
       press(byId(page, 'confirm'));
-      assert.ok(shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
+      assert.ok(shownTexts(comparisonOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
     } finally { page.close(); }
   });
 
@@ -581,8 +581,8 @@ describe('SCR-146', () => {
       const title = page.app.all('div', 'title')[0];
       assert.deepEqual(title.all('span', 'tag').filter((tag) => tag.shown).map((tag) => [tag.textContent, tag.className]), [[countTag(6), 'tag purple']]);
       assert.deepEqual(shownTexts(title, 'p'), [CONFIRM_WORDS.description]);
-      assert.ok(!shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
-      const link = mainOf(page).all('a', 'small')[0];
+      assert.ok(!shownTexts(comparisonOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
+      const link = comparisonOf(page).all('a', 'small')[0];
       assert.deepEqual([link.textContent, link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')], [
         `확정한 버전의 문서 ↗ b41c9e2 · ${new Date(TIME).getMonth() + 1}월 ${new Date(TIME).getDate()}일 확정`,
         `${REPOSITORY}/tree/${CONFIRMED_AT}`, '_blank', 'noopener noreferrer',
@@ -594,7 +594,7 @@ describe('SCR-146', () => {
       ]);
       assert.deepEqual(group.all('div', 'li').map((row) => row.className), Array(6).fill('li keep still short'));
       assert.equal(group.all('div', 'li')[5].all('b')[0].all('span', 'mono').length, 1);
-      const end = mainOf(page).children.at(-1).children.at(-1);
+      const end = comparisonOf(page).children.at(-1).children.at(-1);
       assert.deepEqual([...end.all('button'), ...end.all('a')].map((each) => [each.textContent, each.className]), [['그림으로', 'btn ghost']]);
       assert.equal(end.all('a')[0].getAttribute('href'), `/p/${P}/_/05-erd?d=${ID.erd}`);
       assert.equal(page.document.title, '확정 뒤 바뀐 곳 · NEXUS');
@@ -619,7 +619,7 @@ describe('SCR-146', () => {
       assert.equal(byId(page, 'confirm'), null);
       assert.equal(texts(page, 'button').includes('편집 취소'), false);
       assert.deepEqual(pageRows(groupNamed(page, '반영을 기다리는 변경')), [['반영 대기', 'project_rooms', `이름 바꾸기 · ${B.name}에서`]]);
-      const note = mainOf(page).all('div', 'info')[0];
+      const note = comparisonOf(page).all('div', 'info')[0];
       assert.deepEqual([note.textContent, note.getAttribute('role')], ['편집 취소는 PC에서 하세요.', 'status']);
     } finally {
       page.close();
@@ -643,9 +643,9 @@ describe('SCR-146', () => {
     const failed = { ...diagramOf('board').drawing, status: 'failed', failed_at: 'docs/example.md:1' };
     const page = await openAt('board', { screen: 'changes', phone: true, diagram: diagramOf('board', { drawing: failed }) });
     try {
-      assert.match(mainOf(page).textContent, /문서가 그려지지 않았어요/);
-      assert.ok(mainOf(page).all('a').some((link) => link.textContent === CONFIRM_WORDS.seeInDiagram));
-      const button = mainOf(page).all('button').find((item) => item.textContent === CHANGE_WORDS.confirm);
+      assert.match(comparisonOf(page).textContent, /문서가 그려지지 않았어요/);
+      assert.ok(comparisonOf(page).all('a').some((link) => link.textContent === CONFIRM_WORDS.seeInDiagram));
+      const button = comparisonOf(page).all('button').find((item) => item.textContent === CHANGE_WORDS.confirm);
       assert.notEqual(button.getAttribute('disabled'), null);
       assert.equal(page.sent.length, 0);
     } finally { page.close(); }
@@ -654,8 +654,8 @@ describe('SCR-146', () => {
   test('waiting (SCR-146#waiting): every change set that waits comes first under "반영을 기다리는 변경", a direct edit with 편집 취소; a read-only diagram offers no confirmation', async () => {
     const page = await openAt('erd', { screen: 'changes', diagram: { ...confirmedWith('erd', 'invalidated'), overlays: [RENAMED, ACCEPTED] } });
     try {
-      assert.ok(!shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
-      const groups = mainOf(page).all('section', 'group');
+      assert.ok(!shownTexts(comparisonOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
+      const groups = comparisonOf(page).all('section', 'group');
       assert.deepEqual(groups.map((group) => group.all('h2')[0].textContent), ['반영을 기다리는 변경', '바뀐 요소']);
       assert.deepEqual(tagsIn(groups[0].all('div', 'gh')[0]), [waitingCount(2)]);
       assert.deepEqual(pageRows(groups[0]), [
@@ -663,7 +663,7 @@ describe('SCR-146', () => {
         [MARK_WORDS.wait, ACCEPTED.change, CHANGE_WORDS.acceptedProposal],
       ]);
       assert.deepEqual(groups[0].all('div', 'li').map(buttonsIn), [['편집 취소'], []]);
-      const confirm = mainOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청');
+      const confirm = comparisonOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청');
       assert.equal(confirm, undefined);
 
     } finally {
@@ -698,12 +698,12 @@ describe('SCR-146', () => {
       press(byId(page, 'confirm'));
       press(byId(page, 'confirm-yes'));
       await page.settle();
-      const note = mainOf(page).all('div', 'ok')[0];
+      const note = comparisonOf(page).all('div', 'ok')[0];
       assert.deepEqual([note.textContent, note.getAttribute('role')], [CONFIRM_WORDS.confirmedHere, 'status']);
       focused(page, note, 'the message has the focus');
-      assert.deepEqual(shownTexts(mainOf(page).all('div', 'empty')[0], 'p'), ['확정한 뒤 바뀐 곳이 없어요.']);
-      assert.equal(mainOf(page).all('a', 'small').length, 0);
-      assert.deepEqual(mainOf(page).all('a', 'btn').map((link) => [link.textContent, link.className]), [['그림으로', 'btn tertiary']]);
+      assert.deepEqual(shownTexts(comparisonOf(page).all('div', 'empty')[0], 'p'), ['확정한 뒤 바뀐 곳이 없어요.']);
+      assert.equal(comparisonOf(page).all('a', 'small').length, 0);
+      assert.deepEqual(comparisonOf(page).all('a', 'btn').map((link) => [link.textContent, link.className]), [['그림으로', 'btn tertiary']]);
       assert.ok(byId(page, 'confirm') === null);
       assert.equal(page.app.all('div', 'title')[0].all('span', 'purple').length, 0);
     } finally {
@@ -712,10 +712,10 @@ describe('SCR-146', () => {
     // Opened with a live confirmation and nothing changed: the empty state, without the message.
     const opened = await openAt('board', { screen: 'changes', diagram: confirmedWith('board', 'confirmed', sinceOf()) });
     try {
-      assert.equal(mainOf(opened).all('div', 'ok').length, 0);
-      assert.deepEqual(texts(opened, 'h2'), ['확정한 뒤 바뀐 곳이 없어요.']);
+      assert.equal(comparisonOf(opened).all('div', 'ok').length, 0);
+      assert.deepEqual(shownTexts(comparisonOf(opened), 'h2'), ['확정한 뒤 바뀐 곳이 없어요.']);
       assert.ok(byId(opened, 'confirm') === null);
-      assert.equal(mainOf(opened).all('a', 'small').length, 1);
+      assert.equal(comparisonOf(opened).all('a', 'small').length, 1);
     } finally {
       opened.close();
     }
@@ -724,8 +724,8 @@ describe('SCR-146', () => {
   test('empty (SCR-146#empty): never confirmed, "아직 확정하지 않아 비교할 버전이 없어요." with 이 그림 확정; nothing sent for the stage, the same', async () => {
     const page = await openAt('board', { screen: 'changes' });
     try {
-      assert.deepEqual(texts(page, 'h2'), ['아직 확정하지 않아 비교할 버전이 없어요.']);
-      assert.equal(mainOf(page).all('a', 'small').length, 0);
+      assert.deepEqual(shownTexts(comparisonOf(page), 'h2'), ['아직 확정하지 않아 비교할 버전이 없어요.']);
+      assert.equal(comparisonOf(page).all('a', 'small').length, 0);
       assert.ok(byId(page, 'confirm') !== null);
       assert.equal(page.app.all('div', 'title')[0].all('span', 'purple').length, 0);
     } finally {
@@ -751,8 +751,8 @@ describe('SCR-146', () => {
       if (repository !== null && validate(contract, repository, { $ref: '#/components/schemas/Link' }).length > 0) continue;
       const page = await openAt('erd', { screen: 'changes', repository, diagram: confirmedWith('erd', 'invalidated') });
       try {
-        assert.equal(mainOf(page).all('a', 'small').length, 0, String(repository));
-        assert.match(mainOf(page).all('p', 'small')[0].textContent, /^확정한 버전의 문서 ↗ b41c9e2 · /);
+        assert.equal(comparisonOf(page).all('a', 'small').length, 0, String(repository));
+        assert.match(comparisonOf(page).all('p', 'small')[0].textContent, /^확정한 버전의 문서 ↗ b41c9e2 · /);
       } finally {
         page.close();
       }
@@ -777,12 +777,12 @@ describe('SCR-146', () => {
     const failed = { id: 'dw_0000000000c7', revision: 4, version: 'c'.repeat(40), status: 'failed', failed_at: 'db/nexus.sql:12', drawn_at: TIME };
     const page = await openAt('erd', { screen: 'changes', diagram: { ...confirmedWith('erd', 'invalidated'), drawing: failed, last_drawn: diagramOf('erd').drawing } });
     try {
-      assert.ok(!shownTexts(mainOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
-      const note = mainOf(page).all('div', 'err')[0];
+      assert.ok(!shownTexts(comparisonOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
+      const note = comparisonOf(page).all('div', 'err')[0];
       assert.deepEqual([shownTexts(note, 'b'), note.all('a').map((link) => [link.textContent, link.getAttribute('href')])], [
         [CONFIRM_WORDS.fixFirst], [['그림에서 보기', `/p/${P}/_/05-erd?d=${ID.erd}`]],
       ]);
-      const confirm = mainOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청');
+      const confirm = comparisonOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청');
       assert.equal(confirm, undefined);
       assert.ok(groupNamed(page, '바뀐 요소') !== undefined);
     } finally {
@@ -811,7 +811,7 @@ describe('SCR-146', () => {
       globalThis.fetch = () => new Promise(() => {});
       try {
         startShell(page.app, SCREENS['SCR-146'], parseAddress(`/p/${P}/_/05-erd/changes`, ''));
-        const main = page.app.all('main')[0];
+        const main = comparisonOf(page);
         assert.deepEqual(texts(page, 'h1'), ['확정 뒤 바뀐 곳']);
         assert.equal(main.all('div', 'cards')[0].all('span', 'row').length, 3);
         assert.deepEqual(main.all('button').map((button) => [button.textContent, button.getAttribute('disabled')]), phone ? [] : [['이 그림 확정하고 기록 요청', '']]);
@@ -829,7 +829,7 @@ describe('SCR-146', () => {
       press(byId(page, 'confirm-yes'));
       await page.settle();
       assert.deepEqual([shownTexts(lineOf(page), 'b'), buttonsIn(lineOf(page))], [['문서가 바뀌었어요. 새 버전을 보세요.'], ['새로 고침']]);
-      const parts = mainOf(page).children.map((child) => child.className);
+      const parts = comparisonOf(page).children.map((child) => child.className);
       assert.ok(parts.indexOf('wb-notice wb-line') < parts.indexOf('page-part'));
     } finally {
       page.close();
@@ -1018,12 +1018,12 @@ describe('SCR-145 and SCR-146 against the server', () => {
     const edit = await directEdit(where, newName('project_rooms'));
     const page = await openOn(where, { screen: 'changes' });
     try {
-      assert.equal(mainOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청').getAttribute('disabled'), '');
+      assert.equal(comparisonOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청').getAttribute('disabled'), '');
       byId(page, `w-${edit}-cancel`).click();
       await page.settle();
       await confirmOnPage(page);
       await page.settle();
-      assert.deepEqual(shownTexts(mainOf(page).all('div', 'ok')[0], 'b'), [CONFIRM_WORDS.confirmedHere]);
+      assert.deepEqual(shownTexts(comparisonOf(page).all('div', 'ok')[0], 'b'), [CONFIRM_WORDS.confirmedHere]);
     } finally {
       page.close();
     }

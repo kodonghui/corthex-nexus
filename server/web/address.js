@@ -4,7 +4,7 @@
 //
 //   /                                          SCR-142, project home; ?view=todo opens the owner's to-do
 //   /p                                         SCR-143, the projects
-//   /p/{project}                               SCR-144, a project (#data is the page's own)
+//   /p/{project}                               SCR-144, a project with an optional ?panel={stage}&part={part}&d={diagram}
 //   /p/{project}/{part or _}/{stage}           SCR-145, the stage workbench, with ?d={diagram} and ?thread={thread}
 //   /p/{project}/{part or _}/{stage}/changes   SCR-146, the changes since the last confirmation, with ?d={diagram}
 //
@@ -37,7 +37,14 @@ export function parseAddress(pathname, search = '') {
   const parts = pathname.split('/');
   if (parts[0] !== '' || parts[1] !== 'p' || !isProjectName(parts[2])) return null;
   const project = parts[2];
-  if (parts.length === 3) return { screen: 'SCR-144', project };
+  if (parts.length === 3) {
+    const query = new URLSearchParams(search);
+    const stage = query.get('panel');
+    const part = query.get('part') ?? '';
+    const diagram = query.get('d');
+    const panel = STAGE_IDS.has(stage) && (part === '' || isPartName(part)) && (diagram === null || isDiagramId(diagram));
+    return { screen: 'SCR-144', project, ...(panel ? { panel: { stage, part, diagram } } : {}) };
+  }
   if (parts.length !== 5 && parts.length !== 6) return null;
   if (parts[3] !== '_' && !isPartName(parts[3])) return null;
   if (!STAGE_IDS.has(parts[4])) return null;
@@ -45,13 +52,17 @@ export function parseAddress(pathname, search = '') {
   const place = { project, part: parts[3] === '_' ? '' : parts[3], stage: parts[4], diagram: query.get('d') };
   if (parts.length === 5) return {
     screen: 'SCR-145', ...place, thread: query.get('thread'),
-    ...(query.get('view') === 'picture' ? { view: 'picture' } : {}),
+    ...(query.get('view') === 'picture' ? { view: 'picture', ...(query.get('preview') === 'large' ? { large: true } : {}) } : {}),
   };
   return parts[5] === 'changes' ? { screen: 'SCR-146', ...place } : null;
 }
 
 export function projectHref(project) {
   return `/p/${encodeURIComponent(project)}`;
+}
+
+export function projectPanelHref(project, { stage, part, diagram }) {
+  return `${projectHref(project)}${query({ panel: stage, part: part || null, d: diagram })}`;
 }
 
 // A project's path in the API (API-264), which its other operations extend.

@@ -21,19 +21,19 @@
 // The workbench keeps, for the shell it runs in, the chosen element and the moves not yet answered; only the text the
 // owner types for a thread is kept in this tab (threads.js).
 
-import { diagramApi, stageHref } from './address.js';
+import { diagramApi, isThreadId, stageHref } from './address.js';
 import { newRequestKey } from './api.js';
 import { CHANGE_WORDS, changeKey, changesOf, drawChanges, moreBlock, nameBlock, picked, renameFrom, stopConnecting } from './changes.js';
 import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { chooser, PAD, pictureOf, shownName, STICKIES, tagWord, WORDS } from './picture.js';
+import { chooser, PAD, pictureOf, refreshBoardFonts, shownName, STICKIES, tagWord, WORDS } from './picture.js';
 import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
 import { workshopEntry } from './workshop.js';
-import { clampZoom, fitZoom, MAX_ZOOM, MIN_ZOOM, zoomScroll, zoomStep } from './zoom.js';
+import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, fitZoom, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 export const STEP = 8;
 export const LONG_STEP = 40;
@@ -133,6 +133,7 @@ function stateOf(ctx) {
     && (state.history.busy || state.moves.size > 0 || state.sending.size > 0);
   if (state === undefined || state.diagram !== diagram.id || interrupted) {
     state?.frame?.end();
+    state?.resize?.disconnect();
     if (state && (state.history.busy || state.moves.size > 0 || state.sending.size > 0)) {
       clearTimeout(state.timer);
       for (const key of [...state.pending]) { state.pending.delete(key); send(state, key, null); }
@@ -160,6 +161,7 @@ function stateOf(ctx) {
     if (!historyListeners.has(ctx.shell)) {
       historyListeners.add(ctx.shell);
       document.addEventListener('keydown', (event) => historyKey(states.get(ctx.shell), event));
+      ctx.shell.onLeave?.(() => states.get(ctx.shell)?.resize?.disconnect());
     }
   }
   return state;
@@ -169,6 +171,7 @@ function build(ctx, row) {
   const diagram = ctx.data.diagram;
   const state = stateOf(ctx);
   state.ctx = ctx;
+  state.discussion = isThreadId(ctx.address.thread);
   state.phone = ctx.shell.isPhone();
   if (state.selected !== null && !(diagram.elements ?? []).some((element) => element.key === state.selected)) state.selected = null;
   state.model = overlayModel(diagram);
@@ -185,6 +188,7 @@ function build(ctx, row) {
   state.dragNotice = h('div', { class: 'wb-notice' });
   if (state.history.needsRefresh && state.history.pendingWrites === 0) queueMicrotask(() => recoverInterrupted(state, state.history.interruptedOutcome));
   state.pictureBox = h('div', { class: 'wb-picture', on: { keydown: (event) => escape(state, event) } });
+  state.discussionTools = state.discussion ? h('div', { class: 'discussion-tool-slot' }) : null;
   state.selectedBox = h('section', { class: 'panel', 'aria-label': WORKBENCH_WORDS.selected, on: { keydown: (event) => escape(state, event) } });
   state.tokenBox = null;
   state.selectChanged = (key) => {
@@ -229,12 +233,16 @@ function build(ctx, row) {
       h('p', { class: 'sec' }, WORKBENCH_WORDS.noProposals)));
   }
   drawPicture(state);
-  body.push(legendOf(diagram, state.model));
+  const pictureBox = state.pictureBox;
+  refreshBoardFonts(() => state.view, () => drawPicture(state),
+    () => state.live() && state.pictureBox === pictureBox,
+    () => Boolean(state.dragNode || state.pinching));
   if (state.phone) body.push(h('div', { class: 'nt info', role: 'status' }, h('div', { class: 'b' }, h('span', {}, WORKBENCH_WORDS.phone))));
-  panel.push(state.selectedBox);
+  if (state.discussion) panel.unshift(state.selectedBox);
+  else panel.push(state.selectedBox);
   drawSelected(state);
   drawChanges(state);
-  return { body, panel };
+  return { body, panel, tools: state.discussionTools };
 }
 
 // The stage's diagrams above the picture, when there are several or a removed one is listed (SCR-145's data), after
@@ -287,6 +295,7 @@ function legendOf(diagram, model) {
 
 // The picture, drawn again with the moves not yet answered; the element that had the focus gets it back.
 function drawPicture(state) {
+  state.resize?.disconnect();
   const previousHistory = state.historyUI;
   const active = document.activeElement;
   if (state.historyFocus && active && active !== document.body && active !== state.historyFocusNode && active !== previousHistory?.undo && active !== previousHistory?.redo) {
@@ -335,7 +344,9 @@ function drawPicture(state) {
       const prior = state.zoomUI;
       const focusIndex = prior ? [prior.decrease, prior.increase, prior.fit, prior.readable].indexOf(document.activeElement) : -1;
       const oldNotice = prior?.notice.textContent ?? '';
-      fill(state.pictureBox, zoomControls(state), controls, picture);
+      const zoom = zoomControls(state);
+      if (state.discussionTools) fill(state.discussionTools, zoom);
+      fill(state.pictureBox, state.discussionTools ? null : zoom, controls, picture);
       state.zoomUI.notice.textContent = oldNotice;
       if (pinchInterrupted) state.zoomUI.notice.textContent = '그림이 바뀌어 확대를 멈췄어요. 두 손가락으로 다시 확대해 주세요.';
       const newControls = [state.zoomUI.decrease, state.zoomUI.increase, state.zoomUI.fit, state.zoomUI.readable];
@@ -347,17 +358,8 @@ function drawPicture(state) {
         const rect = view.box.getBoundingClientRect();
         changeZoom(state, Math.min(1, state.zoom * 4), event.clientX - rect.left, event.clientY - rect.top);
       }, true);
-      view.box.addEventListener('wheel', (event) => {
-        if (!event.ctrlKey) return;
-        event.preventDefault();
-        if (state.dragNode) {
-          state.zoomUI.notice.textContent = ZOOM_WAIT_DRAG;
-          return;
-        }
-        const rect = view.box.getBoundingClientRect();
-        const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? view.box.clientHeight : 1);
-        changeZoom(state, state.zoom * Math.exp(-delta * 0.002), event.clientX - rect.left, event.clientY - rect.top);
-      }, { passive: false });
+      wheelZoom(view.box, (factor, x, y) => changeZoom(state, state.zoom * factor, x, y));
+      dragCanvas(view.box);
       let pinch = null;
       // Touch.target stays where each finger started, even when it moves across the page.
       const pictureTouches = (event) => Array.from(event.touches ?? []).filter((touch) =>
@@ -395,6 +397,10 @@ function drawPicture(state) {
       }, { passive: false });
       view.box.addEventListener('touchend', (event) => { if (state.view === view) beginPinch(pictureTouches(event)); });
       view.box.addEventListener('touchcancel', () => { if (state.view === view) { pinch = null; state.pinching = false; } });
+      if (typeof ResizeObserver === 'function') {
+        state.resize ??= new ResizeObserver(() => refitWorkbench(state));
+        state.resize.observe(view.box, state.discussion ? { box: 'border-box' } : undefined);
+      }
     } else fill(state.pictureBox, controls, picture);
   }
   if (view.box !== undefined) {
@@ -419,7 +425,7 @@ function drawPicture(state) {
 // first lane's start, a flow at its start and a sitemap at its root. The box is in the page only once the shell has
 // put the body there, so a box not yet in the page scrolls after that.
 function scrollTo(view, scroll) {
-  const { box, origin, place } = view;
+  const { box, origin, displayPlace: place } = view;
   const apply = () => {
     if (scroll !== null) {
       box.scrollLeft = scroll.left;
@@ -441,16 +447,38 @@ function scrollTo(view, scroll) {
 }
 
 function zoomControls(state) {
+  if (state.discussion) {
+    const tools = viewerZoomControls({
+      decrease: () => changeZoom(state, zoomStep(state.zoom, -1)),
+      increase: () => changeZoom(state, zoomStep(state.zoom, 1)),
+      fit: () => {
+        if (waitForDrag(state)) return;
+        state.view.box.scrollIntoView?.({ block: 'nearest' });
+        refitWorkbench(state, true);
+      },
+      original: () => changeZoom(state, 1, undefined, undefined, true),
+    });
+    const notice = h('span', { role: 'status' });
+    const announcement = h('span', { class: 'sr-only', 'aria-live': 'polite' });
+    state.zoomUI = { ...tools, notice, announcement };
+    updateZoomControls(state);
+    return h('div', { class: 'review-tools', role: 'group', 'aria-label': '그림 크기' }, Object.values(tools), notice, announcement);
+  }
   const decrease = h('button', { class: 'btn tertiary', type: 'button', 'aria-label': '그림 축소', on: { click: () => changeZoom(state, zoomStep(state.zoom, -1)) } }, '−');
   const increase = h('button', { class: 'btn tertiary', type: 'button', 'aria-label': '그림 확대', on: { click: () => changeZoom(state, zoomStep(state.zoom, 1)) } }, '+');
   const value = h('output', { 'aria-live': 'off', 'aria-label': '그림 배율' });
   const announcement = h('span', { class: 'sr-only', 'aria-live': 'polite' });
   const notice = h('span', { role: 'status' });
-  const readable = h('button', { class: 'btn tertiary zoom-readable', type: 'button', on: { click: () => changeZoom(state, 1) } }, '글자 크게 보기');
+  const readable = h('button', { class: 'btn tertiary zoom-readable', type: 'button', on: { click: () => changeZoom(state, 1, undefined, undefined, true) } }, '글자 크게 보기');
   const hint = h('span', { class: 'small' }, state.ctx.shell.isPhone()
     ? '작게 본 그림은 원하는 곳을 두 번 누르거나 두 손가락을 벌리면 커져요.' : '작게 본 그림은 원하는 곳을 두 번 누르면 커져요.');
   const fit = h('button', { class: 'btn tertiary', type: 'button', on: { click: () => {
     if (waitForDrag(state)) return;
+    if (state.fit !== undefined) {
+      fit.scrollIntoView?.({ block: 'start', inline: 'nearest' });
+      refitWorkbench(state, true);
+      return;
+    }
     const { box, size } = state.view;
     // The box shrinks with the picture; use the available viewport rather than its current height when fitting again.
     fit.scrollIntoView?.({ block: 'start', inline: 'nearest' });
@@ -481,22 +509,12 @@ function zoomControls(state) {
   return h('div', { class: 'zoom-controls', role: 'group', 'aria-label': '그림 크기' }, decrease, value, increase, fit, readable, hint, notice, announcement);
 }
 
-function boxMetrics(box) {
-  const css = globalThis.getComputedStyle?.(box);
-  const number = (value, fallback) => Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
-  const left = number(css?.paddingLeft, 12), right = number(css?.paddingRight, 12);
-  const top = number(css?.paddingTop, 12), bottom = number(css?.paddingBottom, 12);
-  const borderX = number(css?.borderLeftWidth, 1), borderY = number(css?.borderTopWidth, 1);
-  return { insetX: left + borderX, insetY: top + borderY, horizontalPadding: left + right,
-    vertical: top + bottom + borderY + number(css?.borderBottomWidth, 1), maxHeight: number(css?.maxHeight, 650) };
-}
-
 function updateZoomControls(state) {
   const { decrease, increase, value, readable } = state.zoomUI;
   const focused = document.activeElement;
-  decrease.disabled = state.zoom <= MIN_ZOOM;
+  decrease.disabled = state.zoom <= (state.fit ?? MIN_ZOOM);
   increase.disabled = state.zoom >= MAX_ZOOM;
-  readable.hidden = state.zoom >= 1;
+  readable.hidden = !state.discussion && state.zoom >= 1;
   if (decrease.disabled && focused === decrease) increase.focus();
   if (increase.disabled && focused === increase) decrease.focus();
   if (readable.hidden && focused === readable) increase.focus();
@@ -509,13 +527,31 @@ function waitForDrag(state) {
   return true;
 }
 
-function changeZoom(state, wanted, x, y) {
+function refitWorkbench(state, requested = false) {
+  if (!state.view?.svg || state.dragNode || state.pinching) return;
+  const { box, size } = state.view;
+  if (!box.isConnected) return;
+  const maximum = state.discussion ? box.offsetHeight : boxMetrics(box).maxHeight;
+  const remaining = globalThis.innerHeight - Math.max(0, box.getBoundingClientRect().top);
+  const measured = canvasFit(box, size, remaining > 150 ? Math.min(remaining, maximum) : maximum);
+  if (measured === null) return;
+  const minimum = measured.zoom;
+  const wasFitted = state.fit === undefined || state.zoom === state.fit;
+  state.fit = minimum;
+  if (requested || wasFitted || state.zoom < minimum) changeZoom(state, minimum, undefined, undefined, true);
+  if (state.zoom === minimum && !measured.complete) state.zoomUI.notice.textContent = '그림이 너무 커서 전체를 한 화면에 담지 못했어요.';
+  updateZoomControls(state);
+}
+
+function changeZoom(state, wanted, x, y, center = false) {
   if (waitForDrag(state)) return;
   const { box, svg, size } = state.view;
-  const next = clampZoom(wanted);
+  const floor = state.fit ?? MIN_ZOOM;
+  const next = Math.max(floor, clampZoom(wanted));
   if (next === state.zoom) {
+    if (center) centerCanvas(box);
     if (!state.zoomUI.notice.textContent && next === MAX_ZOOM) state.zoomUI.notice.textContent = '그림은 200%까지 확대할 수 있어요.';
-    if (!state.zoomUI.notice.textContent && next === MIN_ZOOM) state.zoomUI.notice.textContent = '그림은 1%까지 축소할 수 있어요.';
+    if (!center && !state.zoomUI.notice.textContent && next === floor) state.zoomUI.notice.textContent = '이미 그림 전체가 보이는 크기예요.';
     return;
   }
   state.zoomUI.notice.textContent = '';
@@ -526,10 +562,13 @@ function changeZoom(state, wanted, x, y) {
   const left = zoomScroll(box.scrollLeft, centerX, state.zoom, next);
   const top = zoomScroll(box.scrollTop, centerY, state.zoom, next);
   state.zoom = next;
+  state.view.zoom = next;
   svg.setAttribute('width', size.width * next);
   svg.setAttribute('height', size.height * next);
-  box.scrollLeft = left;
-  box.scrollTop = top;
+  if (next < 0.64) svg.setAttribute('data-title-only', '');
+  else svg.removeAttribute('data-title-only');
+  if (center || next === state.fit) centerCanvas(box);
+  else { box.scrollLeft = left; box.scrollTop = top; }
   updateZoomControls(state);
   clearTimeout(state.zoomAnnouncement);
   state.zoomAnnouncement = setTimeout(() => { state.zoomUI.announcement.textContent = `그림 배율 ${state.zoomUI.value.textContent}`; }, 250);
@@ -599,25 +638,28 @@ function escape(state, event) {
 function drawSelected(state) {
   const box = state.selectedBox;
   const element = (state.ctx.data.diagram.elements ?? []).find((each) => each.key === state.selected);
+  const title = state.discussion ? '댓글과 답글' : WORKBENCH_WORDS.selected;
   if (element === undefined) {
-    fill(box, h('div', { class: 'ph' }, h('h2', {}, WORKBENCH_WORDS.selected)), h('p', {}, h('b', {}, THREAD_WORDS.whole)), threadsPart(state, null));
+    fill(box, h('div', { class: 'ph' }, h('h2', {}, title)), h('p', {}, h('b', {}, THREAD_WORDS.whole)), threadsPart(state, null));
     return;
   }
   const status = h('span', { class: 'copied', role: 'status' });
   const kindTag = h('span', { class: STICKIES.has(element.kind) ? `tag k-${element.kind}` : 'tag gray' }, tagWord(state.ctx.data.diagram, element));
   const apart = traceLine(state.ctx.data.diagram, element);
+  const discussion = threadsPart(state, element);
   fill(box,
-    h('div', { class: 'ph' }, h('h2', {}, WORKBENCH_WORDS.selected),
+    h('div', { class: 'ph' }, h('h2', {}, title),
       h('div', { class: 'btns' },
         h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => copy(copyText(element), status) } }, WORKBENCH_WORDS.copy),
         h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => whole(state) } }, THREAD_WORDS.wholeThreads))),
+    state.discussion ? discussion : null,
     h('div', { class: 'btns mid' }, kindTag,
       element.kind === 'command' && element.detail?.actor ? h('span', { class: 'small' }, `누가: ${element.detail.actor}`) : null,
       apart === null ? null : h('span', { class: 'small mono' }, apart)),
     nameBlock(state, element),
     status,
     moreBlock(state, element),
-    threadsPart(state, element));
+    state.discussion ? null : discussion);
 }
 
 // The IDs of an element, shown apart from its name: its trace ID; a flow box's node and the IDs it names; a state's or
@@ -883,7 +925,10 @@ function keydown(state, element, event) {
   // Keep arrow movement visible in screen pixels at every zoom level, as a drag is.
   const step = Math.round((event.shiftKey ? LONG_STEP : STEP) / state.zoom);
   const at = state.view.place.boxes.get(element.key);
-  const wanted = { x: at.x + way[0] * step, y: at.y + way[1] * step };
+  const shownY = state.view.projectY?.(at.y) ?? at.y;
+  const targetY = shownY + way[1] * step;
+  const logicalY = Math.round(state.view.unprojectY?.(targetY) ?? targetY);
+  const wanted = { x: at.x + way[0] * step, y: logicalY === at.y ? at.y + way[1] : logicalY };
   const to = { x: positionBound(wanted.x), y: positionBound(wanted.y) };
   moveTo(state, element.key, to);
   if (Math.abs(wanted.x) > 1_000_000 || Math.abs(wanted.y) > 1_000_000) {
@@ -902,7 +947,7 @@ function pointerdown(state, element, event) {
   const at = state.view.place.boxes.get(element.key);
   const shape = state.view.shapes.get(element.key) ?? null;
   const drag = { key: element.key, start: { x: event.clientX, y: event.clientY }, at, holder, shape, moved: false, to: at, zoom: state.zoom,
-    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM };
+    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM, projectY: state.view.projectY, unprojectY: state.view.unprojectY };
   if (!state.dragListeners.has(node)) {
     node.addEventListener('pointermove', (move) => dragged(state.drags.get(node), move));
     node.addEventListener('pointerup', (up) => dropped(state, node, up));
@@ -922,9 +967,10 @@ function dragged(drag, event) {
   const dy = event.clientY - drag.start.y;
   if (!drag.moved && Math.hypot(dx, dy) < drag.threshold) return;
   drag.moved = true;
-  drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(drag.at.y + Math.round(dy / drag.zoom)) };
+  const targetY = (drag.projectY?.(drag.at.y) ?? drag.at.y) + dy / drag.zoom;
+  drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(Math.round(drag.unprojectY?.(targetY) ?? targetY)) };
   drag.holder.setAttribute('x', drag.to.x - PAD);
-  drag.holder.setAttribute('y', drag.to.y - PAD);
+  drag.holder.setAttribute('y', (drag.projectY?.(drag.to.y) ?? drag.to.y) - PAD);
   // A flow box's shape is drawn apart from its button: it follows by an SVG transform, never a style.
   drag.shape?.setAttribute('transform', `translate(${drag.to.x - drag.at.x} ${drag.to.y - drag.at.y})`);
 }
@@ -938,7 +984,7 @@ function cancelled(state, node) {
   updateHistoryControls(state);
   if (drag === undefined || !drag.moved) return;
   drag.holder.setAttribute('x', drag.at.x - PAD);
-  drag.holder.setAttribute('y', drag.at.y - PAD);
+  drag.holder.setAttribute('y', (drag.projectY?.(drag.at.y) ?? drag.at.y) - PAD);
   drag.shape?.removeAttribute('transform');
 }
 

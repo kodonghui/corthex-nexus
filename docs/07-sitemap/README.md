@@ -58,6 +58,8 @@ One project: its 13 stages with state and the date of the last checkpoint, the N
 
 From the 2026-11-21 mockup: New. The hub already links to /p/{project}#data, which stage 06 kept.
 
+`?panel={stage}` opens a stage panel from a project link. Add `part` or `d` to identify its part or picture. Browser Back closes a panel opened from the project page.
+
 ### SCR-145 Stage workbench
 
 The diagram view: the stage tabs, the stage's diagram or item table, and the work panel with the diagram's state and confirmation, its AI proposals, and the selected element with its threads. While a workshop is open, stage 01 shows the workshop board here, with one frame per step and free sticky notes, as the domain design gives the workshop commands from this read model. {part} is _ for a project without parts.
