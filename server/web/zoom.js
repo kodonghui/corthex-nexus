@@ -29,3 +29,63 @@ export function fitZoom(width, height, availableWidth, availableHeight) {
 export function zoomScroll(scroll, pointer, oldScale, newScale) {
   return Math.max(0, (scroll + pointer) * newScale / oldScale - pointer);
 }
+
+export function wheelZoom(box, change) {
+  box.addEventListener('wheel', (event) => {
+    if ((!event.ctrlKey && !event.metaKey) || !event.deltaY) return;
+    event.preventDefault();
+    const rect = box.getBoundingClientRect();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.clientHeight : 1;
+    change(Math.exp(-event.deltaY * unit * 0.002), event.clientX - rect.left, event.clientY - rect.top);
+  }, { passive: false });
+}
+
+export function dragCanvas(box) {
+  if (typeof box.setPointerCapture !== 'function') return;
+  let drag = null;
+  let dragged = false;
+  box.addEventListener('pointerdown', (event) => {
+    dragged = false;
+    if (event.pointerType === 'touch' || event.button !== 0 || event.target.closest('a, button, path[tabindex], [role="button"]')) return;
+    const rect = box.getBoundingClientRect();
+    if (event.clientX >= rect.left + box.clientLeft + box.clientWidth ||
+        event.clientY >= rect.top + box.clientTop + box.clientHeight) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop };
+    // Capture only after movement so a click can still place a pin.
+  });
+  box.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const x = drag.x - event.clientX;
+    const y = drag.y - event.clientY;
+    if (!dragged) {
+      if (Math.hypot(x, y) < 5) return;
+      dragged = true;
+      box.setPointerCapture?.(event.pointerId);
+      box.setAttribute('data-panning', '');
+    }
+    box.scrollLeft = drag.left + x;
+    box.scrollTop = drag.top + y;
+  });
+  const stop = () => {
+    drag = null;
+    box.removeAttribute('data-panning');
+  };
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) box.addEventListener(event, stop);
+  box.addEventListener('pointerleave', () => { if (!dragged) stop(); });
+  box.addEventListener('click', (event) => {
+    if (!dragged || event.detail === 0) return;
+    dragged = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+}
+
+export function boxMetrics(box) {
+  const css = globalThis.getComputedStyle?.(box);
+  const number = (value, fallback) => Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
+  const left = number(css?.paddingLeft, 12), right = number(css?.paddingRight, 12);
+  const top = number(css?.paddingTop, 12), bottom = number(css?.paddingBottom, 12);
+  const borderX = number(css?.borderLeftWidth, 1), borderY = number(css?.borderTopWidth, 1);
+  return { insetX: left + borderX, insetY: top + borderY, horizontalPadding: left + right,
+    vertical: top + bottom + borderY + number(css?.borderBottomWidth, 1), maxHeight: number(css?.maxHeight, 650) };
+}

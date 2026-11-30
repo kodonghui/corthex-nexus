@@ -27,6 +27,8 @@ export async function browser(t) {
   };
   chrome.on('error', fail);
   chrome.on('exit', () => fail(new Error('Chromium exited')));
+  chrome.stdio[3].on('error', fail);
+  chrome.stdio[4].on('error', fail);
   chrome.stdio[4].setEncoding('utf8').on('data', (chunk) => {
     received += chunk;
     const messages = received.split('\0');
@@ -64,8 +66,12 @@ export async function browser(t) {
   const query = (selector) => 'document.querySelector(' + JSON.stringify(selector) + ')';
   const visible = (selector) => 'Boolean(' + query(selector) + '?.getBoundingClientRect().width)';
   const until = async (probe) => {
-    for (let attempt = 0; attempt < 80; attempt += 1) {
-      if (await evaluate(probe)) return;
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      try {
+        if (await evaluate(probe)) return;
+      } catch (error) {
+        if (!/context was destroyed|cannot find context|Cannot find default execution context/i.test(error.message)) throw error;
+      }
       await delay(50);
     }
     throw new Error('Timed out: ' + probe);

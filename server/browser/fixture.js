@@ -34,7 +34,11 @@ function populate(db) {
       name: kind === 'ddd_board' || kind === 'item_table'
         ? 'A detailed description of a user action and its expected result '.repeat(4) + index
         : node + '_' + index,
-      detail: { box: { x: 30 + 220 * (index % 8), y: 30 + 230 * Math.floor(index / 8), width: 148, height: 80 } },
+      detail: { box: {
+        // Leave background space where a reader can drag without moving an editable card.
+        x: 30 + 220 * (index % 8) + (index % 8 && kind === 'ddd_board' ? 375 : 0),
+        y: 30 + 230 * Math.floor(index / 8), width: 148, height: 80,
+      } },
     })));
     if (kind === 'ddd_board') {
       data.thread(diagram, { target: 'diagram' });
@@ -59,6 +63,10 @@ export async function startFixture({ folder, port = 0 } = {}) {
   const settings = Object.freeze({ host: '127.0.0.1', port });
   const app = createApp({ settings, routes: ROUTES, log: jsonLines({ write() {} }), store: db, gate: local.gate, pages: createPages() });
   const server = createServer((request, response) => {
+    if (request.headers.host !== `${settings.host}:${server.address().port}`) {
+      response.writeHead(421).end();
+      return;
+    }
     request.headers['cf-access-jwt-assertion'] = signIn;
     app(request, response);
   });

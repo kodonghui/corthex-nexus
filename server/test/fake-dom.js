@@ -13,6 +13,9 @@ class FakeText {
   get textContent() {
     return this.text;
   }
+
+  get data() { return this.text; }
+  set data(value) { this.text = value; }
 }
 
 export class FakeElement {
@@ -182,6 +185,14 @@ export function fakePage({ pathname = '/', search = '', session = {}, local = {}
     createElement: (tag) => new FakeElement(tag, document),
     getElementById: (id) => app.descendants().find((element) => element.getAttribute('id') === id) ?? null,
     createElementNS: (namespace, tag) => new FakeElement(tag, document),
+    createTreeWalker(root) {
+      function* texts(node) {
+        if (node instanceof FakeText) yield node;
+        else for (const child of node.children) yield* texts(child);
+      }
+      const nodes = texts(root);
+      return { nextNode: () => nodes.next().value ?? null };
+    },
     addEventListener(type, listener) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(listener);
@@ -224,11 +235,12 @@ export function fakePage({ pathname = '/', search = '', session = {}, local = {}
       for (const listener of windowListeners.get('popstate') ?? []) listener({ type: 'popstate' });
     },
     install() {
-      const names = ['document', 'location', 'history', 'sessionStorage', 'localStorage', 'matchMedia', 'setInterval', 'addEventListener', 'CSS'];
+      const names = ['document', 'NodeFilter', 'location', 'history', 'sessionStorage', 'localStorage', 'matchMedia', 'setInterval', 'addEventListener', 'CSS'];
       const before = Object.fromEntries(names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
       const ownClipboard = Object.getOwnPropertyDescriptor(globalThis.navigator, 'clipboard');
       const values = {
         document,
+        NodeFilter: { SHOW_TEXT: 4 },
         location,
         history: before.history?.value ?? history,
         sessionStorage: blocked ? BLOCKED : page.session,

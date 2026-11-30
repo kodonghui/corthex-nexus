@@ -2142,7 +2142,7 @@ describe('SCR-145 pictures', () => {
       assert.equal(group.getAttribute('aria-label'), FRAME_WORDS.group);
       assert.deepEqual(group.all('div', 'isobar')[0].children.map((child) => child.textContent), ['sandbox', FRAME_WORDS.bar]);
       let frame = group.all('iframe')[0];
-      assert.deepEqual(['src', 'sandbox', 'title', 'referrerpolicy'].map((name) => frame.getAttribute(name)), [path, 'allow-scripts', 'nexus-mockup.html', 'no-referrer']);
+      assert.deepEqual(['src', 'sandbox', 'title', 'referrerpolicy'].map((name) => frame.getAttribute(name)), [path + '?preview=1', 'allow-scripts', 'nexus-mockup.html', 'no-referrer']);
       assert.deepEqual(texts(page, 'p', 'mono'), ['nexus-mockup.html']);
       frame.dispatch('load');
       assert.deepEqual(group.all('div', 'frame-note')[0].children, []);
@@ -2150,7 +2150,7 @@ describe('SCR-145 pictures', () => {
       frame.setAttribute('src', 'about:blank');
       frame.dispatch('load');
       assert.deepEqual(group.all('div', 'frame-note')[0].all('b').map((b) => b.textContent), [FRAME_WORDS.reopened]);
-      assert.equal(frame.getAttribute('src'), path);
+      assert.equal(frame.getAttribute('src'), path + '?preview=1');
       frame.dispatch('load');
       assert.equal(group.all('iframe')[0], frame);
       // It goes elsewhere again: the view stops, with 다시 열기.
@@ -2163,7 +2163,7 @@ describe('SCR-145 pictures', () => {
       await page.settle();
       assert.equal(page.calls.filter((call) => call === path).length, reads + 1);
       frame = group.all('iframe')[0];
-      assert.equal(frame.getAttribute('src'), path);
+      assert.equal(frame.getAttribute('src'), path + '?preview=1');
     } finally {
       page.close();
     }
@@ -2392,7 +2392,7 @@ describe('SCR-145 against the server', () => {
       try {
         assert.deepEqual(texts(page, 'h1'), [titles[stage] ?? answer.json.name], stage);
         assert.doesNotMatch(page.app.all('main')[0].textContent, /\bdg_[0-9a-z]{12}\b/, stage);
-        if (stage === '09-mockup') assert.equal(page.app.all('iframe')[0].getAttribute('src'), `${diagramRead(stage)}/page`);
+        if (stage === '09-mockup') assert.equal(page.app.all('iframe')[0].getAttribute('src'), `${diagramRead(stage)}/page?preview=1`);
         else assert.ok(pictureBox(page).all('button').length > 0, stage);
       } finally {
         page.close();

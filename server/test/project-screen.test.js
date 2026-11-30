@@ -237,11 +237,12 @@ describe('SCR-144', () => {
       const open = mainOf(page).all('a', 'review-stage')[0];
       assert.equal(open.getAttribute('href'), `/p/${NAME}/_/01-domain?view=picture`);
       open.dispatch('click', { ctrlKey: true });
-      assert.equal(page.app.all('section', 'stage-panel').length, 0);
+      assert.equal(page.app.all('dialog', 'stage-panel').length, 0);
       open.click();
       await page.settle();
-      assert.equal(page.app.all('section', 'stage-panel')[0].hidden, false);
-      assert.ok(page.app.all('section', 'stage-panel')[0].textContent.includes('아직 보낸 것이 없어요.'));
+      const panel = page.app.all('dialog', 'stage-panel')[0];
+      assert.equal(panel.getAttribute('open'), '');
+      assert.ok(panel.textContent.includes('아직 보낸 것이 없어요.'));
     } finally { page.close(); }
   });
 

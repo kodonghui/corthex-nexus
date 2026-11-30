@@ -115,8 +115,11 @@ function leftOutList(diagram) {
 // The SVG of a board, an ERD, a sitemap or a user flow, in its scrolling box, with the boxes change sets add in a row
 // under it.
 function svgPicture(view) {
-  const { diagram, place, model } = view;
+  const { diagram, model } = view;
   const board = diagram.kind === 'ddd_board';
+  const place = board ? expandBoard(view) : view.place;
+  view.displayPlace = place;
+  const rendered = { ...view, place };
   const ghostSize = board ? GHOST.board : GHOST.other;
   const ghostBoxes = new Map();
   model.ghosts.forEach((ghost, index) => ghostBoxes.set(ghost.key, {
@@ -132,13 +135,13 @@ function svgPicture(view) {
   // A moved box is painted after the others, so that where it lies over one it shows whole (relayout.js's 'over').
   const layers = { back: [], lines: [], boxes: [], moved: [], over: [] };
   for (const element of diagram.elements ?? []) {
-    if (LANES.has(element.kind)) laneOf(view, element, layers);
-    else if (FRAMES.has(element.kind)) frameOf(view, element, layers);
-    else if (STICKIES.has(element.kind)) boxOf(view, element, layers, stickyContent(view, element), `stk k-${element.kind}${element.status === 'answered' ? ' answered' : ''}`);
-    else if (element.kind === 'table') boxOf(view, element, layers, tableContent(view, element), 'pbox tbl');
-    else if (element.kind === 'screen') boxOf(view, element, layers, screenContent(view, element), 'pbox scr');
-    else if (FLOW_BOXES.has(element.kind)) flowBoxOf(view, element, layers);
-    else if (endsOf(element) !== null) lineOf(view, element, layers);
+    if (LANES.has(element.kind)) laneOf(rendered, element, layers);
+    else if (FRAMES.has(element.kind)) frameOf(rendered, element, layers);
+    else if (STICKIES.has(element.kind)) boxOf(rendered, element, layers, stickyContent(view, element), `stk k-${element.kind}${element.status === 'answered' ? ' answered' : ''}`);
+    else if (element.kind === 'table') boxOf(rendered, element, layers, tableContent(view, element), 'pbox tbl');
+    else if (element.kind === 'screen') boxOf(rendered, element, layers, screenContent(view, element), 'pbox scr');
+    else if (FLOW_BOXES.has(element.kind)) flowBoxOf(rendered, element, layers);
+    else if (endsOf(element) !== null) lineOf(rendered, element, layers);
   }
   for (const ghost of model.ghosts) layers.over.push(ghostOf(ghost, ghostBoxes.get(ghost.key), board));
   for (const link of model.links) {
@@ -160,6 +163,7 @@ function svgPicture(view) {
   });
   const svg = s('svg', {
     class: `pic k-${diagram.kind}`, width: width * (view.zoom ?? 1), height: height * (view.zoom ?? 1), viewBox: `${x} ${y} ${width} ${height}`,
+    'data-title-only': view.zoom < 0.64 ? '' : null,
   }, layers.back, layers.lines, layers.boxes, layers.moved, layers.over);
   // The workbench keeps the box's scroll across redraws and opens a picture at its first box (workbench.js).
   view.box = h('div', { class: 'boardbox' }, h('div', { class: 'pic-wrap', role: 'group', 'aria-label': labelOf(diagram, place) }, svg));
@@ -265,6 +269,98 @@ function stickyContent(view, element) {
     nameWith(shownName(element), over),
     whereLine(element),
   ];
+}
+
+// Expand each band of overlapping sticky rows enough for its longest text. An invertible
+// projection keeps old pin coordinates and saved positions tied to the same logical drawing.
+const boardSizes = new WeakMap();
+
+function expandBoard(view) {
+  const { diagram, place } = view;
+  if (!document.body?.getBoundingClientRect) return place;
+  let sizing = boardSizes.get(diagram);
+  if (!sizing) {
+    const loading = document.fonts?.status === 'loading';
+    sizing = sizeBoard(view, loading);
+    if (!loading) boardSizes.set(diagram, sizing);
+  }
+  const { heights, project, unproject } = sizing;
+  view.projectY = project;
+  view.unprojectY = unproject;
+  const point = (value) => ({ ...value, y: project(value.y) });
+  const box = (value) => ({ ...point(value), height: project(value.y + value.height) - project(value.y) });
+  const boxes = new Map([...place.boxes].map(([key, value]) => {
+    const display = box(value);
+    display.height = Math.max(display.height, heights.get(key) ?? 0);
+    return [key, display];
+  }));
+  return {
+    ...place,
+    bounds: grow(box(place.bounds), [...boxes.values()]),
+    boxes,
+    lines: new Map([...place.lines].map(([key, points]) => [key, points.map(point)])),
+    labels: new Map([...place.labels].map(([key, value]) => [key, value ? box(value) : value])),
+  };
+}
+
+function sizeBoard(view, loading) {
+  const { diagram } = view;
+  const measure = s('svg', { class: 'sticky-measure', 'aria-hidden': 'true', width: 0, height: 0 });
+  const cards = [];
+  for (const element of diagram.elements) {
+    // Build the bands from the drawing so they stay put when the owner moves a card.
+    const box = element.detail?.box;
+    if (!box || !STICKIES.has(element.kind)) continue;
+    const content = h('div', { class: 'stk' }, stickyContent(view, element));
+    measure.append(s('foreignObject', { width: box.width + PAD * 2, height: 1 }, h('div', { class: 'fo' }, content)));
+    cards.push({ key: element.key, box, content });
+  }
+  document.body.append(measure);
+  const heights = new Map();
+  const rows = cards.map(({ key, box, content }) => {
+    const height = Math.ceil(content.getBoundingClientRect().height) + (loading ? 18 : 0);
+    heights.set(key, height);
+    return { start: box.y, end: box.y + box.height, scale: Math.max(1, height / box.height) };
+  }).sort((a, b) => a.start - b.start);
+  measure.remove();
+  const bands = [];
+  for (const row of rows) {
+    const band = bands.at(-1);
+    if (!band || row.start >= band.end) bands.push(row);
+    else {
+      band.end = Math.max(band.end, row.end);
+      band.scale = Math.max(band.scale, row.scale);
+    }
+  }
+  let offset = 0;
+  const grown = bands.filter((band) => band.scale > 1);
+  for (const band of grown) {
+    band.top = band.start + offset;
+    offset += (band.end - band.start) * (band.scale - 1);
+    band.bottom = band.end + offset;
+  }
+  // Find the last band beginning at or before the point, in either coordinate space.
+  const locate = (value, key) => {
+    let low = 0;
+    let high = grown.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (grown[mid][key] <= value) low = mid + 1;
+      else high = mid;
+    }
+    return grown[low - 1];
+  };
+  function project(y) {
+    const band = locate(y, 'start');
+    if (!band) return y;
+    return y < band.end ? band.top + (y - band.start) * band.scale : y + band.bottom - band.end;
+  }
+  function unproject(y) {
+    const band = locate(y, 'top');
+    if (!band) return y;
+    return y < band.bottom ? band.start + (y - band.top) / band.scale : y - band.bottom + band.end;
+  }
+  return { heights, project, unproject };
 }
 
 // A lane of the timeline, or the Hotspots lane: its band, and its name at its start, which is chosen.

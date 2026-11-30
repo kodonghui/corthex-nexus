@@ -45,7 +45,7 @@ export function parseAddress(pathname, search = '') {
   const place = { project, part: parts[3] === '_' ? '' : parts[3], stage: parts[4], diagram: query.get('d') };
   if (parts.length === 5) return {
     screen: 'SCR-145', ...place, thread: query.get('thread'),
-    ...(query.get('view') === 'picture' ? { view: 'picture' } : {}),
+    ...(query.get('view') === 'picture' ? { view: 'picture', ...(query.get('preview') === 'large' ? { large: true } : {}) } : {}),
   };
   return parts[5] === 'changes' ? { screen: 'SCR-146', ...place } : null;
 }

@@ -11,7 +11,7 @@ export function stageGrid(project, shell) {
     if (!groups.has(row.part)) groups.set(row.part, []);
     groups.get(row.part).push({ ...row, diagrams: row.diagrams.map((diagram) => ({ ...diagram })) });
   }
-  const panel = h('section', { class: 'stage-panel', hidden: true, 'aria-label': '단계 보기' });
+  const panel = h('dialog', { class: 'stage-panel', 'aria-label': '단계 보기' });
   const cells = new Map();
   const updatedRows = new WeakMap();
   let opener = null;
@@ -19,9 +19,21 @@ export function stageGrid(project, shell) {
   let arrival = 0;
   let viewer = null;
   const escape = (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || panel.querySelector('dialog[open]') || event.target?.closest?.('textarea')) return;
-    hide();
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || panel.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      hide();
+    }
   };
+  panel.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    hide();
+  });
+  panel.addEventListener('click', (event) => {
+    if (event.target !== panel || panel.getAttribute('aria-modal') !== 'true') return;
+    const box = panel.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) hide();
+  });
 
   function hide() {
     const restore = opener;
@@ -36,10 +48,12 @@ export function stageGrid(project, shell) {
     active = null;
     viewer?.end();
     viewer = null;
-    panel.hidden = true;
+    panel.close?.();
+    panel.removeAttribute('open');
     fill(panel);
     globalThis.removeEventListener?.('keydown', escape);
     shell.setStageCrumb?.(null);
+    shell.setStagePanel?.(null, null);
     opener = null;
   }
 
@@ -52,12 +66,13 @@ export function stageGrid(project, shell) {
     viewer = null;
     const stage = stageOf(row.stage);
     shell.setStageCrumb?.({ text: `${stage.number} ${stage.name}`, close: hide, project: project.title });
-    shell.setStagePanel?.(panel, end);
-    panel.hidden = false;
+    if (!previouslyOpen) shell.setStagePanel?.(panel, end);
     if (!previouslyOpen) globalThis.addEventListener?.('keydown', escape);
-    fill(panel, h('div', { class: 'review-panel-loading' }, h('h1', {}, stage.name),
+    fill(panel, h('div', { class: 'review-panel-loading' }, h('h1', { tabindex: '-1' }, stage.name),
       h('button', { class: 'btn review-control', type: 'button', on: { click: hide } }, '닫기'),
       h('p', { role: 'status' }, '불러오는 중이에요.')));
+    panel.scrollTop = 0;
+    panel.querySelector('h1')?.focus();
     let diagram = null;
     if (id !== null) {
       const result = await shell.readFresh(diagramApi(project.name, id));

@@ -33,7 +33,7 @@ import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
 import { workshopEntry } from './workshop.js';
-import { clampZoom, fitZoom, MAX_ZOOM, MIN_ZOOM, zoomScroll, zoomStep } from './zoom.js';
+import { boxMetrics, clampZoom, dragCanvas, fitZoom, MAX_ZOOM, MIN_ZOOM, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 export const STEP = 8;
 export const LONG_STEP = 40;
@@ -347,17 +347,8 @@ function drawPicture(state) {
         const rect = view.box.getBoundingClientRect();
         changeZoom(state, Math.min(1, state.zoom * 4), event.clientX - rect.left, event.clientY - rect.top);
       }, true);
-      view.box.addEventListener('wheel', (event) => {
-        if (!event.ctrlKey) return;
-        event.preventDefault();
-        if (state.dragNode) {
-          state.zoomUI.notice.textContent = ZOOM_WAIT_DRAG;
-          return;
-        }
-        const rect = view.box.getBoundingClientRect();
-        const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? view.box.clientHeight : 1);
-        changeZoom(state, state.zoom * Math.exp(-delta * 0.002), event.clientX - rect.left, event.clientY - rect.top);
-      }, { passive: false });
+      wheelZoom(view.box, (factor, x, y) => changeZoom(state, state.zoom * factor, x, y));
+      dragCanvas(view.box);
       let pinch = null;
       // Touch.target stays where each finger started, even when it moves across the page.
       const pictureTouches = (event) => Array.from(event.touches ?? []).filter((touch) =>
@@ -419,7 +410,7 @@ function drawPicture(state) {
 // first lane's start, a flow at its start and a sitemap at its root. The box is in the page only once the shell has
 // put the body there, so a box not yet in the page scrolls after that.
 function scrollTo(view, scroll) {
-  const { box, origin, place } = view;
+  const { box, origin, displayPlace: place } = view;
   const apply = () => {
     if (scroll !== null) {
       box.scrollLeft = scroll.left;
@@ -481,16 +472,6 @@ function zoomControls(state) {
   return h('div', { class: 'zoom-controls', role: 'group', 'aria-label': '그림 크기' }, decrease, value, increase, fit, readable, hint, notice, announcement);
 }
 
-function boxMetrics(box) {
-  const css = globalThis.getComputedStyle?.(box);
-  const number = (value, fallback) => Number.isFinite(Number.parseFloat(value)) ? Number.parseFloat(value) : fallback;
-  const left = number(css?.paddingLeft, 12), right = number(css?.paddingRight, 12);
-  const top = number(css?.paddingTop, 12), bottom = number(css?.paddingBottom, 12);
-  const borderX = number(css?.borderLeftWidth, 1), borderY = number(css?.borderTopWidth, 1);
-  return { insetX: left + borderX, insetY: top + borderY, horizontalPadding: left + right,
-    vertical: top + bottom + borderY + number(css?.borderBottomWidth, 1), maxHeight: number(css?.maxHeight, 650) };
-}
-
 function updateZoomControls(state) {
   const { decrease, increase, value, readable } = state.zoomUI;
   const focused = document.activeElement;
@@ -528,6 +509,8 @@ function changeZoom(state, wanted, x, y) {
   state.zoom = next;
   svg.setAttribute('width', size.width * next);
   svg.setAttribute('height', size.height * next);
+  if (next < 0.64) svg.setAttribute('data-title-only', '');
+  else svg.removeAttribute('data-title-only');
   box.scrollLeft = left;
   box.scrollTop = top;
   updateZoomControls(state);
@@ -883,7 +866,10 @@ function keydown(state, element, event) {
   // Keep arrow movement visible in screen pixels at every zoom level, as a drag is.
   const step = Math.round((event.shiftKey ? LONG_STEP : STEP) / state.zoom);
   const at = state.view.place.boxes.get(element.key);
-  const wanted = { x: at.x + way[0] * step, y: at.y + way[1] * step };
+  const shownY = state.view.projectY?.(at.y) ?? at.y;
+  const targetY = shownY + way[1] * step;
+  const logicalY = Math.round(state.view.unprojectY?.(targetY) ?? targetY);
+  const wanted = { x: at.x + way[0] * step, y: logicalY === at.y ? at.y + way[1] : logicalY };
   const to = { x: positionBound(wanted.x), y: positionBound(wanted.y) };
   moveTo(state, element.key, to);
   if (Math.abs(wanted.x) > 1_000_000 || Math.abs(wanted.y) > 1_000_000) {
@@ -902,7 +888,7 @@ function pointerdown(state, element, event) {
   const at = state.view.place.boxes.get(element.key);
   const shape = state.view.shapes.get(element.key) ?? null;
   const drag = { key: element.key, start: { x: event.clientX, y: event.clientY }, at, holder, shape, moved: false, to: at, zoom: state.zoom,
-    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM };
+    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM, projectY: state.view.projectY, unprojectY: state.view.unprojectY };
   if (!state.dragListeners.has(node)) {
     node.addEventListener('pointermove', (move) => dragged(state.drags.get(node), move));
     node.addEventListener('pointerup', (up) => dropped(state, node, up));
@@ -922,9 +908,10 @@ function dragged(drag, event) {
   const dy = event.clientY - drag.start.y;
   if (!drag.moved && Math.hypot(dx, dy) < drag.threshold) return;
   drag.moved = true;
-  drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(drag.at.y + Math.round(dy / drag.zoom)) };
+  const targetY = (drag.projectY?.(drag.at.y) ?? drag.at.y) + dy / drag.zoom;
+  drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(Math.round(drag.unprojectY?.(targetY) ?? targetY)) };
   drag.holder.setAttribute('x', drag.to.x - PAD);
-  drag.holder.setAttribute('y', drag.to.y - PAD);
+  drag.holder.setAttribute('y', (drag.projectY?.(drag.to.y) ?? drag.to.y) - PAD);
   // A flow box's shape is drawn apart from its button: it follows by an SVG transform, never a style.
   drag.shape?.setAttribute('transform', `translate(${drag.to.x - drag.at.x} ${drag.to.y - drag.at.y})`);
 }
@@ -938,7 +925,7 @@ function cancelled(state, node) {
   updateHistoryControls(state);
   if (drag === undefined || !drag.moved) return;
   drag.holder.setAttribute('x', drag.at.x - PAD);
-  drag.holder.setAttribute('y', drag.at.y - PAD);
+  drag.holder.setAttribute('y', (drag.projectY?.(drag.at.y) ?? drag.at.y) - PAD);
   drag.shape?.removeAttribute('transform');
 }
 

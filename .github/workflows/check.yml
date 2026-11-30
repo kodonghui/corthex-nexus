@@ -50,6 +50,9 @@ jobs:
           node-version: '24'
       - run: node --test
         working-directory: server
+      - name: Exercise the viewer with Chromium input
+        run: node --test browser/interactions.js
+        working-directory: server
 
   # The public-content rules and Gitleaks over the whole history, v2's included.
   public-safety:

@@ -127,7 +127,10 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     setStageCrumb: (stage) => header.stage(stage),
     setStagePanel: (panel, close) => {
       closeStagePanel = close;
-      if (panel.parentElement !== panelHost) fill(panelHost, panel);
+      fill(panelHost, panel ?? []);
+      if (panel) root.setAttribute('data-stage-open', '');
+      else root.removeAttribute('data-stage-open');
+      syncStageModal();
     },
     read: (path) => {
       if (!round.has(path)) round.set(path, read(path));
@@ -169,10 +172,34 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   const tabs = screen.tabs && address.view !== 'picture' ? stageTabs(address) : null;
   const view = h('div', { class: 'view' });
   const panelHost = h('div', { class: 'stage-panel-host' });
+  const narrow = globalThis.matchMedia?.('(width < 840px)');
+  function syncStageModal() {
+    const panel = panelHost.querySelector('dialog');
+    const modal = Boolean(panel && narrow?.matches);
+    const wasModal = panel?.getAttribute('aria-modal') === 'true';
+    for (const region of [header.element, header.sidebar, pendingArea, noticeArea, view]) region.inert = modal;
+    if (modal) {
+      root.setAttribute('data-stage-modal', '');
+      panel.setAttribute('aria-modal', 'true');
+    } else {
+      root.removeAttribute('data-stage-modal');
+      panel?.removeAttribute('aria-modal');
+    }
+    if (panel && (!panel.open || wasModal !== modal)) {
+      const focus = document.activeElement;
+      if (panel.open) panel.close();
+      if (modal) panel.showModal();
+      else if (panel.show) panel.show();
+      else panel.setAttribute('open', '');
+      if (panel.contains(focus)) focus.focus({ preventScroll: true });
+    }
+  }
+  narrow?.addEventListener?.('change', syncStageModal);
+  leaving.push(() => narrow?.removeEventListener?.('change', syncStageModal));
   const reviewNotice = h('div');
   const reviewBody = h('div');
   const reviewMain = h('main', { class: 'review-full' }, reviewNotice, reviewBody);
-  fill(root, header.element, header.sidebar, tabs, pendingArea, noticeArea, view, panelHost);
+  fill(root, header.element, header.sidebar, pendingArea, noticeArea, view, panelHost);
   drawPending();
 
   // Let a pointer's click finish before replacing its target with a deferred redraw.
@@ -471,8 +498,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (loading || failure !== null || gone !== null) {
       afterComposition = null;
       closeStagePanel?.();
-      closeStagePanel = null;
-      fill(panelHost);
+      shell.setStagePanel(null, null);
       fill(reviewBody);
     }
     clocks = [];
@@ -481,6 +507,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       document.title = 'NEXUS';
       tag = null;
       fill(view, h('main', { class: 'center' },
+        tabs,
         h('h1', {}, message(gone.code)),
         gone.sub ? h('p', { class: 'sec' }, gone.sub) : null,
         h('a', { class: 'btn tertiary', href: (gone.link ?? { href: TODO_HREF }).href }, (gone.link ?? { text: '내 차례' }).text)));
@@ -503,6 +530,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     document.title = title === null ? 'NEXUS' : `${title} · NEXUS`;
     tag = h('span', { class: 'tag gray', hidden: true });
     const top = [];
+    if (tabs) top.push(tabs);
     if (screen.crumb !== undefined && answered) top.push(crumbOf(screen.crumb(known)));
     else if (screen.crumb !== undefined && loading) top.push(h('span', { class: 'sk line w160', 'aria-hidden': 'true' }));
     // The title's own tags and buttons, such as the workshop's 열림 and 스티커 더하기, once the data came.
@@ -521,9 +549,13 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       if (content.parentElement !== reviewBody) fill(reviewBody, content);
       if (reviewMain.parentElement !== view) fill(view, reviewMain);
     } else if (screen.layout === 'workbench') {
-      fill(view, h('div', { class: 'wb' },
-        h('main', { class: 'board-col' }, top, body),
-        h('aside', { class: 'panel-col', 'aria-label': '작업 패널' }, panel)));
+      const detail = h('aside', { class: 'panel-col', 'aria-label': screen.panelLabel ?? '작업 패널' }, panel);
+      if (screen.panelLabel) {
+        fill(view, h('main', { class: 'comparison' }, h('div', { class: 'comparison-head' }, top),
+          h('div', { class: 'wb wb-comparison' }, detail, h('div', { class: 'board-col' }, body))));
+      } else {
+        fill(view, h('div', { class: address.thread ? 'wb wb-thread' : 'wb' }, h('main', { class: 'board-col' }, top, body), detail));
+      }
     } else {
       fill(view, h('main', { class: 'main' }, top, body));
     }

@@ -32,6 +32,7 @@ python tools/fetch_hub_ref.py --destination <path-outside-this-checkout>
 python -m unittest discover -s tests -v
 python tools/public_history_check.py HEAD
 (cd server && node --test)
+(cd server && node --test browser/interactions.js)
 ```
 
-The tests check the hub pin, the public-safety rules on the tree, and the pinned hub reading `.corthex/` and running the push job's lines on this tree without a server. `node --test` runs the v3 server's tests in `server/` with Node's own test runner; the server has no dependency to install. `.github/workflows/check.yml` runs them all, the history check and Gitleaks over the whole history, and reports `all-checks`. When more v3 code arrives, add its tests and build to that workflow and to this list. No test uses real credentials or a paid API.
+The tests check the hub pin, the public-safety rules on the tree, and the pinned hub reading `.corthex/` and running the push job's lines on this tree without a server. `node --test` runs the v3 server's tests in `server/` with Node's own test runner. The browser suite uses the installed Chrome executable, or a Chromium executable selected with `CHROME_PATH`. The server has no dependency to install. `.github/workflows/check.yml` runs them all, the history check and Gitleaks over the whole history, and reports `all-checks`. When more v3 code arrives, add its tests and build to that workflow and to this list. No test uses real credentials or a paid API.

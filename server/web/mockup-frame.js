@@ -13,7 +13,7 @@
 // Its state lives in its nodes: the workbench keeps the same frame while the owner chooses tokens, and a new view of
 // the screen, after a read that changed the data, makes a new frame.
 
-import { diagramApi } from './address.js';
+import { diagramApi, pictureHref } from './address.js';
 import { fill, h } from './dom.js';
 
 export const FRAME_WORDS = Object.freeze({
@@ -31,22 +31,37 @@ export function pagePath(project, diagram) {
 }
 
 // The frame of diagram (API-265's Diagram) in a group with its bar, and its watcher.
-export function mockupFrame({ diagram, shell, review = null }) {
-  const path = pagePath(diagram.project, diagram.id) + (review ? '?review=1' : '');
+export const PREVIEW_DEVICE_WIDTH = 824;
+
+export function mockupFrame({ diagram, shell, review = null, large = false, onEscape }) {
+  const path = pagePath(diagram.project, diagram.id);
+  const framedPath = path + (review ? '?review=1' : '?preview=1');
+  const largeHref = pictureHref(diagram.project, diagram.part ?? '', diagram.stage ?? '09-mockup', diagram.id) + '&preview=large';
   let frameWindow = null;
   let placing = false;
   let pins = [];
   let locateRequest = 0;
   let pendingLocate = null;
+  const canFit = globalThis.CSS?.supports('zoom', 'calc(2px / 1px)') ?? false;
+  let fit = canFit && !(large && globalThis.matchMedia?.('(width < 840px)').matches);
+  let scale = 1;
   const channel = 'nexus-picture';
   const send = (type, fields) => frameWindow?.postMessage({ channel, type, ...fields }, '*');
   const show = () => send('show', { placing, pins });
   const receive = (event) => {
-    if (event.source !== frameWindow || event.origin !== 'null' || event.data?.channel !== channel) return;
-    if (event.data.type === 'point' && placing) review.choosePoint(event.data);
+    if (!frameWindow || event.source !== frameWindow || event.origin !== 'null' || event.data?.channel !== channel) return;
+    if (event.data.type === 'escape' && document.activeElement?.contentWindow === frameWindow) onEscape?.();
+    if (event.data.type === 'scroll') {
+      const { fraction, scrollable } = event.data;
+      if (Number.isFinite(fraction) && fraction >= 0 && fraction <= 1) {
+        scrollPosition.value = fraction;
+        scrollPosition.hidden = scrollable !== true;
+      }
+    }
+    if (event.data.type === 'point' && placing) review?.choosePoint(event.data);
     if (event.data.type === 'located' && pendingLocate !== null && event.data.request === pendingLocate) {
       pendingLocate = null;
-      if (Number.isFinite(event.data.x)) slot.scrollLeft = Math.max(0, event.data.x - slot.clientWidth / 2);
+      if (Number.isFinite(event.data.x)) slot.scrollLeft = Math.max(0, event.data.x * scale - slot.clientWidth / 2);
     }
   };
   const ready = (current) => {
@@ -54,20 +69,40 @@ export function mockupFrame({ diagram, shell, review = null }) {
     pendingLocate = null;
     review?.onReady(Boolean(current));
   };
-  if (review) globalThis.addEventListener('message', receive);
+  globalThis.addEventListener?.('message', receive);
   const notice = h('div', { class: 'frame-note' });
   const slot = h('div', { class: 'frame-slot' }, h('span', { class: 'sk frame', 'aria-hidden': 'true' }));
-  const group = h('div', { class: 'isolated', role: 'group', 'aria-label': FRAME_WORDS.group },
+  const percent = h('output', { 'aria-label': '목업 배율' }, '100%');
+  const scrollPosition = h('progress', { class: 'frame-scroll-position', max: '1', value: '0', 'aria-label': '목업 세로 스크롤 위치', hidden: true });
+  const mode = (label, value) => h('button', { class: 'btn tertiary', type: 'button', 'aria-pressed': String(fit === value), disabled: value && !canFit,
+    on: { click: () => { fit = value; resize(); } } }, label);
+  const original = mode('100%', false);
+  const fitted = mode('너비에 맞춤', true);
+  const group = h('div', { class: 'isolated', 'data-preview-large': large ? '' : null, role: 'group', 'aria-label': FRAME_WORDS.group },
     h('div', { class: 'isobar' }, h('span', { class: 'tag gray' }, FRAME_WORDS.tag), h('span', {}, FRAME_WORDS.bar)),
     notice,
-    review ? h('p', { class: 'review-pan-help' }, '옆으로 밀어 목업 전체를 볼 수 있어요.') : null,
-    slot);
+    h('div', { class: 'frame-controls', 'aria-label': '목업 미리보기 크기' }, original, fitted, percent,
+      h('a', { class: 'btn tertiary', href: largeHref, target: '_blank', rel: 'noopener' }, '새 창에서 크게')),
+    scrollPosition, slot);
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+  observer?.observe(slot);
   let gone = false;
+  function resize() {
+    if (!slot.clientWidth) return;
+    scale = fit ? slot.clientWidth / PREVIEW_DEVICE_WIDTH : 1;
+    if (fit) {
+      slot.setAttribute('data-fit-width', '');
+      slot.scrollLeft = 0;
+    } else slot.removeAttribute('data-fit-width');
+    percent.textContent = `${Math.round(scale * 100)}%`;
+    original.setAttribute('aria-pressed', String(!fit));
+    fitted.setAttribute('aria-pressed', String(fit));
+  }
 
   // Reads the page's status, then frames it or says why not.
   async function open() {
     slot.replaceChildren(h('span', { class: 'sk frame', 'aria-hidden': 'true' }));
-    const outcome = await shell.probe(path);
+    const outcome = await shell.probe(review ? framedPath : path);
     if (gone) return;
     if (outcome.status === 200) return frame();
     if (outcome.status === 409) {
@@ -88,25 +123,30 @@ export function mockupFrame({ diagram, shell, review = null }) {
     let own = true;
     let reopened = false;
     const iframe = h('iframe', {
-      class: review ? 'mock pin-frame' : 'mock', src: path, sandbox: 'allow-scripts', title: diagram.name, referrerpolicy: 'no-referrer',
+      class: 'mock', src: framedPath, sandbox: 'allow-scripts', title: diagram.name, referrerpolicy: 'no-referrer',
     });
     iframe.addEventListener('load', () => {
       if (own) {
         own = false;
-        if (review) { ready(iframe.contentWindow); show(); }
+        ready(iframe.contentWindow);
+        send('measure');
+        if (review) show();
+        if (large) group.scrollIntoView({ block: 'start' });
         return;
       }
       ready(null);
+      scrollPosition.hidden = true;
       if (!reopened) {
         reopened = true;
         notice.replaceChildren(h('div', { class: 'nt warn', role: 'status' }, h('div', { class: 'b' }, h('b', {}, FRAME_WORDS.reopened))));
         own = true;
-        iframe.setAttribute('src', path);
+        iframe.setAttribute('src', framedPath);
         return;
       }
       stop();
     });
     slot.replaceChildren(iframe);
+    resize();
   }
 
   function stop() {
@@ -132,7 +172,8 @@ export function mockupFrame({ diagram, shell, review = null }) {
     end() {
       gone = true;
       frameWindow = null;
-      if (review) globalThis.removeEventListener('message', receive);
+      observer?.disconnect();
+      globalThis.removeEventListener?.('message', receive);
     },
   };
 }

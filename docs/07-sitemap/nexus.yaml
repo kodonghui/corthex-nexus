@@ -29,7 +29,7 @@
         - id: SCR-145
           name: Stage workbench
           path: /p/{project}/{part}/{stage}
-          query: "?view=picture opens the shared picture viewer in this tab. Optional d selects a diagram. Existing workbench and thread addresses retain their detail views."
+          query: "?view=picture opens the shared picture viewer in this tab. Optional d selects a diagram. preview=large enlarges a mockup in the same viewer. Workbench and thread addresses retain their detail views inside the shared shell."
           access: the owner, signed in through the gate
           status: active
           flows: [FL-001, FL-002, FL-003, FL-004, FL-005, FL-006, FL-007, FL-008, FL-012, FL-013]

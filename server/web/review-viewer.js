@@ -8,6 +8,7 @@ import { pictureOf } from './picture.js';
 import { placement } from './relayout.js';
 import { cleanReviewTree, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
+import { boxMetrics, clampZoom, dragCanvas, fitZoom, MAX_ZOOM, MIN_ZOOM, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 const SVG_KINDS = new Set(['ddd_board', 'erd', 'sitemap', 'user_flow']);
 const PIN_WORDS = { open: '봇이 고치기를 기다려요', fixed: '봇이 고쳤어요', closed: '확인 완료' };
@@ -71,14 +72,14 @@ function documentView(diagram) {
       element.detail?.links?.length ? h('p', { class: 'small' }, element.detail.links.join(' · ')) : null)));
 }
 
-export function pictureViewer({ project, row, diagram, shell, onClose, onChange = noop, onPick, onRefresh = () => shell.reload(), workshopOpen = false }) {
+export function pictureViewer({ project, row, diagram, shell, onClose, onChange = noop, onPick, onRefresh = () => shell.reload(), workshopOpen = false, comparison = false, large = false }) {
   const target = pictureHref(project, row.part, row.stage, diagram?.id);
   const stage = stageOf(row.stage);
   const title = diagram ? reviewName(diagram) : stage.name;
   const path = diagram ? diagramApi(project, diagram.id) : null;
   const discussion = diagram?.threads?.find((thread) => thread.state === 'open');
   const hasChanges = diagram?.since_confirmation || diagram?.overlays?.some((change) => change.state === 'accepted');
-  const reviewed = diagram && reviewKind(diagram.kind) && !diagram.removed;
+  const reviewed = !comparison && diagram && reviewKind(diagram.kind) && !diagram.removed;
   const visual = diagram && (SVG_KINDS.has(diagram.kind) || diagram.kind === 'screen_states' || diagram.kind === 'mockup');
   const drawable = diagram?.drawing?.status === 'drawn' && !diagram.removed;
   const shownDrawing = drawable ? diagram.drawing.id : diagram?.last_drawn?.id;
@@ -92,16 +93,17 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const controls = h('div', { class: 'review-tools' });
   const side = h('aside', { class: 'review-pins', 'aria-label': '핀과 기록' });
   const close = onClose ? button('닫기', onClose, { class: 'btn tertiary review-control' }) : null;
-  const root = h('section', { class: 'picture-viewer', 'aria-label': title },
+  const root = h('section', { class: 'picture-viewer', 'aria-label': title, 'data-picture-kind': diagram?.kind },
     h('div', { class: 'review-head' },
-      h('div', {}, h('p', { class: 'review-overline' }, `${stage.number} ${stage.name}`), h('h1', { tabindex: '-1' }, title)),
+      h('div', {}, h('p', { class: 'review-overline' }, `${stage.number} ${stage.name}`), h(comparison ? 'h2' : 'h1', { tabindex: '-1' }, title)),
       h('div', { class: 'review-head-links' },
         discussion ? h('a', { class: 'btn tertiary review-control',
-          href: stageHref(project, row.part, row.stage, { diagram: diagram.id, thread: discussion.id }) }, '대화 보기') : null,
-        hasChanges ? h('a', { class: 'btn tertiary review-control',
-          href: changesHref(project, row.part, row.stage, { diagram: diagram.id }) }, '바뀐 곳 보기') : null,
+          href: stageHref(project, row.part, row.stage, { diagram: diagram.id, thread: discussion.id }) }, '열린 댓글과 답글 보기') : null,
+        hasChanges && !comparison ? h('a', { class: 'btn tertiary review-control',
+          href: changesHref(project, row.part, row.stage, { diagram: diagram.id }) },
+        diagram.since_confirmation ? '확정 이후 변경 내역 보기' : '반영 대기 변경 내역 보기') : null,
         row.stage === '01-domain' && workshopOpen ? h('a', { class: 'btn tertiary review-control', href: stageHref(project, row.part, row.stage) }, '도메인 워크숍') : null,
-        onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener' }, '새 탭에서 열기') : null, close)),
+        onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null, close)),
     row.diagrams?.length > 1 ? h('nav', { class: 'review-variants', 'aria-label': '이 단계의 그림' },
       row.diagrams.map((other) => h('a', {
         class: 'btn tertiary review-control', href: pictureHref(project, row.part, row.stage, other.id),
@@ -155,7 +157,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const origin = view.origin ?? { x: 0, y: 0 };
     fill(layer, marks.map((pin) => {
       const left = (pin.x - origin.x) * zoom;
-      const top = (pin.y - origin.y) * zoom;
+      const top = ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom;
       const marker = button(pin.label, () => focusPin(pin.id), {
         class: `review-marker ${pin.author} ${pin.state}`, 'aria-label': `핀 ${pin.label}`, tabindex: pin.id ? '0' : '-1',
       });
@@ -178,16 +180,16 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const origin = view.origin ?? { x: 0, y: 0 };
     board.scrollTo({
       left: (pin.x - origin.x) * zoom - board.clientWidth / 2,
-      top: (pin.y - origin.y) * zoom - board.clientHeight / 2,
+      top: ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom - board.clientHeight / 2,
     });
   }
 
   function drawControls() {
     const zoomButtons = view?.svg ? [
-      button('−', () => changeZoom(Math.max(0.15, zoom / 1.25)), { 'aria-label': '축소', disabled: zoom <= 0.15 }),
+      button('−', () => changeZoom(zoomStep(zoom, -1)), { 'aria-label': '축소', disabled: zoom <= MIN_ZOOM }),
       button(`${Math.round(zoom * 100)}%`, () => changeZoom(1), { 'aria-label': '원래 크기' }),
-      button('+', () => changeZoom(Math.min(2, zoom * 1.25)), { 'aria-label': '확대', disabled: zoom >= 2 }),
-      button('전체 보기', () => changeZoom(Math.max(0.15, Math.min(1, (view.box.clientWidth - 8) / view.size.width, (view.box.clientHeight - 8) / view.size.height)))),
+      button('+', () => changeZoom(zoomStep(zoom, 1)), { 'aria-label': '확대', disabled: zoom >= MAX_ZOOM }),
+      button('전체 보기', () => changeZoom(Math.min(1, fitZoom(view.size.width, view.size.height, view.box.clientWidth, view.box.clientHeight)))),
     ] : [];
     fill(controls, zoomButtons, mayPin ? button(placing ? '핀 남기는 중 · 그만두기' : '핀 남기기', () => {
       placing = !placing;
@@ -200,13 +202,30 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     placing ? h('span', { class: 'review-point-help', role: 'status' }, '그림에서 고칠 곳을 누르세요.') : null);
   }
 
-  function changeZoom(next) {
-    const { box } = view;
-    const center = [(box.scrollLeft + box.clientWidth / 2) / zoom, (box.scrollTop + box.clientHeight / 2) / zoom];
+  function changeZoom(wanted, x, y) {
+    const next = clampZoom(wanted);
+    if (next === zoom) return;
+    const { box, size, svg } = view;
+    const { insetX, insetY } = boxMetrics(box);
+    const centerX = (x ?? (box.clientWidth / 2 + box.clientLeft)) - insetX;
+    const centerY = (y ?? (box.clientHeight / 2 + box.clientTop)) - insetY;
+    const left = zoomScroll(box.scrollLeft, centerX, zoom, next);
+    const top = zoomScroll(box.scrollTop, centerY, zoom, next);
+    const focus = document.activeElement;
     zoom = next;
-    drawPicture();
-    view.box.scrollTo(center[0] * zoom - view.box.clientWidth / 2, center[1] * zoom - view.box.clientHeight / 2);
-    controls.querySelector('[aria-label="원래 크기"]')?.focus();
+    svg.setAttribute('width', size.width * zoom);
+    svg.setAttribute('height', size.height * zoom);
+    if (zoom < 0.64) svg.setAttribute('data-title-only', '');
+    else svg.removeAttribute('data-title-only');
+    box.scrollLeft = left;
+    box.scrollTop = top;
+    drawMarkers();
+    const label = controls.contains(focus) ? focus.getAttribute('aria-label') : null;
+    drawControls();
+    if (label) {
+      const replacement = controls.querySelector(`[aria-label="${label}"]`);
+      (replacement?.disabled ? controls.querySelector('[aria-label="원래 크기"]') : replacement)?.focus();
+    }
   }
 
   function choosePoint(next) {
@@ -223,9 +242,9 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const initial = view === null;
     if (!visual) { fill(pictureSlot, documentView(display)); return; }
     if (diagram.kind === 'mockup') {
-      frame = mockupFrame({ diagram: display, shell, review: {
+      frame = mockupFrame({ diagram: display, shell, large, onEscape: onClose, review: reviewed ? {
         choosePoint, onReady(ready) { frameReady = ready; drawControls(); },
-      } });
+      } : null });
       fill(pictureSlot, frame.element);
       return;
     }
@@ -237,6 +256,18 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     for (const node of nodes) if (node) cleanReviewTree(node);
     const canvas = next.svg?.parentElement ?? h('div', { class: 'boardbox review-state-board' }, nodes);
     if (!next.box) next.box = canvas;
+    if (next.svg) {
+      wheelZoom(next.box, (factor, x, y) => changeZoom(zoom * factor, x, y));
+      dragCanvas(next.box);
+      next.box.setAttribute('tabindex', '0');
+      next.box.addEventListener('keydown', (event) => {
+        if (event.target !== next.box || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (['+', '=', '-'].includes(event.key)) {
+          event.preventDefault();
+          changeZoom(zoomStep(zoom, event.key === '-' ? -1 : 1));
+        }
+      });
+    }
     if (mayPin && next.svg) {
       next.markerLayer = s('svg', { class: 'review-marker-layer', width: '100%', height: '100%' });
       canvas.append(next.markerLayer);
@@ -245,9 +276,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         event.preventDefault();
         event.stopPropagation();
         const rect = next.svg.getBoundingClientRect();
+        const y = (event.clientY - rect.top) / zoom + (next.origin?.y ?? 0);
         choosePoint({
           x: (event.clientX - rect.left) / zoom + (next.origin?.x ?? 0),
-          y: (event.clientY - rect.top) / zoom + (next.origin?.y ?? 0),
+          y: next.unprojectY?.(y) ?? y,
         });
       }, true);
     }
@@ -257,7 +289,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (initial && next.svg) queueMicrotask(() => {
       if (ended || view !== next) return;
       const first = display.elements.find((element) => ['event', 'table', 'screen', 'terminal', 'step'].includes(element.kind));
-      const location = first ? next.place.boxes.get(first.key) : null;
+      const location = first ? next.displayPlace.boxes.get(first.key) : null;
       if (!location) return;
       next.box.scrollLeft = Math.max(0, location.x - next.origin.x - 24);
       next.box.scrollTop = Math.max(0, location.y - next.origin.y - 28);

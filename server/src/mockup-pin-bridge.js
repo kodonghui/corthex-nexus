@@ -1,8 +1,36 @@
 // This script runs inside the opaque mockup sandbox. Messages carry only viewer coordinates and labels.
 (() => {
+  const review = document.currentScript.hasAttribute('data-review');
   function start() {
     if (window.parent === window) return;
     const channel = 'nexus-picture';
+    const notify = (type, fields = {}) => window.parent.postMessage({ channel, type, ...fields }, '*');
+    let scheduled = false;
+    function scrollPosition() {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        const root = document.scrollingElement;
+        const range = Math.max(0, root.scrollHeight - root.clientHeight);
+        notify('scroll', { fraction: range ? Math.min(1, Math.max(0, root.scrollTop / range)) : 0, scrollable: range > 0 });
+      });
+    }
+    addEventListener('scroll', scrollPosition, { passive: true });
+    addEventListener('resize', scrollPosition);
+    addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data?.channel === channel && event.data.type === 'measure') scrollPosition();
+    });
+    addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !event.isTrusted || event.isComposing || event.keyCode === 229 ||
+          document.querySelector('dialog[open], [aria-modal="true"]') ||
+          event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+      setTimeout(() => { if (!event.defaultPrevented) notify('escape'); }, 0);
+    });
+    const size = new ResizeObserver(scrollPosition);
+    size.observe(document.body);
+    scrollPosition();
+    if (!review) return;
     const scrub = /(?:https?:\/\/[^\s<]+|\b(?:CTX|TERM|REQ|SPEC|FL|SCR|API|TBL|DEC|TASK|TC|BUG|H|SCENE|NFR)-\d{1,6}\b|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b)/g;
     const marks = document.createElement('div');
     marks.setAttribute('aria-hidden', 'true');
@@ -53,7 +81,7 @@
         }
         requestAnimationFrame(() => {
           window.scrollTo(Math.max(0, data.x - innerWidth / 2), Math.max(0, data.y - innerHeight / 2));
-          window.parent.postMessage({ channel, type: 'located', x: data.x - window.scrollX, request: data.request }, '*');
+          notify('located', { x: data.x - window.scrollX, request: data.request });
         });
       }
     });
@@ -76,7 +104,7 @@
       event.stopImmediatePropagation();
       placing = false;
       document.documentElement.style.cursor = '';
-      window.parent.postMessage({ channel, type: 'point', x: event.pageX, y: event.pageY, screen: screen() }, '*');
+      notify('point', { x: event.pageX, y: event.pageY, screen: screen() });
     }, true);
 
     // Presentation-only fields can contain tracking keys in older uploaded mockups.

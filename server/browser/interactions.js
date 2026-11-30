@@ -51,11 +51,16 @@ test('NEXUS interactions in Chromium', async (t) => {
       const [x, y] = await page.point(board);
       const before = await canvasSize();
       const scale = await read('visualViewport.scale');
+      await read(`window.checkedWheels = [];
+        addEventListener('wheel', event => setTimeout(() => {
+          window.checkedWheels.push(event.defaultPrevented);
+        }, 0), { capture: true, passive: true });`);
       await page.wheel(x, y, -110, 2);
       const ctrl = await canvasSize();
       await page.wheel(x, y, -110, 4);
       const meta = await canvasSize();
-      if (!(ctrl > before && meta > ctrl && await read('visualViewport.scale') === scale)) failures.push(route + ' zoom');
+      if (!(ctrl > before && meta > ctrl && await read('visualViewport.scale') === scale &&
+          await read('checkedWheels.length === 2 && checkedWheels.every(Boolean)'))) failures.push(route + ' zoom');
       await read("document.querySelector('.boardbox:has(svg.pic)').scrollTop = 0");
       await page.wheel(x, y, 90);
       if (!(await scroll() > 0 && await canvasSize() === meta)) failures.push(route + ' wheel');
@@ -138,7 +143,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     const destinations = [await named('열린 댓글과 답글 보기'), await named('확정 이후 변경 내역 보기')];
     await open(thread, board);
     const threadShell = await geometry();
-    await open(changes, '.view main');
+    await open(changes, '.page-part .empty, .page-part .group');
     const changesShell = await geometry();
     assert.ok(await read("Boolean(document.querySelector('.page-part'))"), 'changes content renders');
     assert.deepEqual({ destinations, threadShell, changesShell }, { destinations: [thread, changes], threadShell: main, changesShell: main });
