@@ -1,6 +1,7 @@
 {
   "widths": [
     1440,
+    1024,
     390
   ],
   "shell": [
@@ -329,7 +330,7 @@
           "wait_for": ".discussion-detail .cmt"
         },
         {
-          "click": ".zoom-controls .zoom-readable"
+          "click": ".review-tools [aria-label=\"원래 크기\"]"
         }
       ],
       "expect": [
@@ -345,7 +346,7 @@
       "path": "/p/interaction-demo/_/01-domain/changes?d=dg_000000000001",
       "do": [
         {
-          "hover": ".page-part .empty, .page-part .group"
+          "wait_for": ".review-tools [aria-label=\"원래 크기\"]"
         },
         {
           "click": ".review-tools [aria-label=\"원래 크기\"]"

@@ -33,7 +33,7 @@ import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
 import { workshopEntry } from './workshop.js';
-import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, fitZoom, MAX_ZOOM, MIN_ZOOM, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
+import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, fitZoom, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 export const STEP = 8;
 export const LONG_STEP = 40;
@@ -188,6 +188,7 @@ function build(ctx, row) {
   state.dragNotice = h('div', { class: 'wb-notice' });
   if (state.history.needsRefresh && state.history.pendingWrites === 0) queueMicrotask(() => recoverInterrupted(state, state.history.interruptedOutcome));
   state.pictureBox = h('div', { class: 'wb-picture', on: { keydown: (event) => escape(state, event) } });
+  state.discussionTools = state.discussion ? h('div', { class: 'discussion-tool-slot' }) : null;
   state.selectedBox = h('section', { class: 'panel', 'aria-label': WORKBENCH_WORDS.selected, on: { keydown: (event) => escape(state, event) } });
   state.tokenBox = null;
   state.selectChanged = (key) => {
@@ -241,7 +242,7 @@ function build(ctx, row) {
   else panel.push(state.selectedBox);
   drawSelected(state);
   drawChanges(state);
-  return { body, panel };
+  return { body, panel, tools: state.discussionTools };
 }
 
 // The stage's diagrams above the picture, when there are several or a removed one is listed (SCR-145's data), after
@@ -343,7 +344,9 @@ function drawPicture(state) {
       const prior = state.zoomUI;
       const focusIndex = prior ? [prior.decrease, prior.increase, prior.fit, prior.readable].indexOf(document.activeElement) : -1;
       const oldNotice = prior?.notice.textContent ?? '';
-      fill(state.pictureBox, zoomControls(state), controls, picture);
+      const zoom = zoomControls(state);
+      if (state.discussionTools) fill(state.discussionTools, zoom);
+      fill(state.pictureBox, state.discussionTools ? null : zoom, controls, picture);
       state.zoomUI.notice.textContent = oldNotice;
       if (pinchInterrupted) state.zoomUI.notice.textContent = '그림이 바뀌어 확대를 멈췄어요. 두 손가락으로 다시 확대해 주세요.';
       const newControls = [state.zoomUI.decrease, state.zoomUI.increase, state.zoomUI.fit, state.zoomUI.readable];
@@ -444,6 +447,23 @@ function scrollTo(view, scroll) {
 }
 
 function zoomControls(state) {
+  if (state.discussion) {
+    const tools = viewerZoomControls({
+      decrease: () => changeZoom(state, zoomStep(state.zoom, -1)),
+      increase: () => changeZoom(state, zoomStep(state.zoom, 1)),
+      fit: () => {
+        if (waitForDrag(state)) return;
+        state.view.box.scrollIntoView?.({ block: 'nearest' });
+        refitWorkbench(state, true);
+      },
+      original: () => changeZoom(state, 1, undefined, undefined, true),
+    });
+    const notice = h('span', { role: 'status' });
+    const announcement = h('span', { class: 'sr-only', 'aria-live': 'polite' });
+    state.zoomUI = { ...tools, notice, announcement };
+    updateZoomControls(state);
+    return h('div', { class: 'review-tools', role: 'group', 'aria-label': '그림 크기' }, Object.values(tools), notice, announcement);
+  }
   const decrease = h('button', { class: 'btn tertiary', type: 'button', 'aria-label': '그림 축소', on: { click: () => changeZoom(state, zoomStep(state.zoom, -1)) } }, '−');
   const increase = h('button', { class: 'btn tertiary', type: 'button', 'aria-label': '그림 확대', on: { click: () => changeZoom(state, zoomStep(state.zoom, 1)) } }, '+');
   const value = h('output', { 'aria-live': 'off', 'aria-label': '그림 배율' });
@@ -483,7 +503,7 @@ function zoomControls(state) {
       ? '그림이 너무 커서 전체를 한 화면에 담지 못했어요.' : '';
     box.scrollLeft = 0;
     box.scrollTop = 0;
-  } } }, state.discussion ? '전체 보기' : '화면에 맞추기');
+  } } }, '화면에 맞추기');
   state.zoomUI = { decrease, increase, fit, value, notice, readable, announcement };
   updateZoomControls(state);
   return h('div', { class: 'zoom-controls', role: 'group', 'aria-label': '그림 크기' }, decrease, value, increase, fit, readable, hint, notice, announcement);
@@ -494,7 +514,7 @@ function updateZoomControls(state) {
   const focused = document.activeElement;
   decrease.disabled = state.zoom <= (state.fit ?? MIN_ZOOM);
   increase.disabled = state.zoom >= MAX_ZOOM;
-  readable.hidden = state.zoom >= 1;
+  readable.hidden = !state.discussion && state.zoom >= 1;
   if (decrease.disabled && focused === decrease) increase.focus();
   if (increase.disabled && focused === increase) decrease.focus();
   if (readable.hidden && focused === readable) increase.focus();

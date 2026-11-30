@@ -276,7 +276,7 @@ describe('SCR-145 "이 그림"', () => {
           assert.deepEqual(shownTexts(section, 'p', 'small'), [CONFIRM_WORDS.untilRecorded], which);
           // The open pull request is not shown before the record (choice 3).
           assert.deepEqual([section.all('a').length, section.all('time').length], [0, 0], which);
-          assert.deepEqual(buttonsIn(section), ['확정 취소'], which);
+          assert.deepEqual(buttonsIn(section), [CONFIRM_WORDS.cancelConfirmation], which);
           assert.equal(byId(page, 'cancel-confirmation').getAttribute('class'), 'btn tertiary wide');
         } finally {
           page.close();
@@ -294,7 +294,7 @@ describe('SCR-145 "이 그림"', () => {
       const section = diagramSection(page);
       assert.deepEqual(tagsIn(section), ['확정함', '그려지지 않음']);
       assert.ok(shownTexts(section, 'p').includes(CONFIRM_WORDS.confirmedHere));
-      assert.deepEqual(buttonsIn(section), ['확정 취소']);
+      assert.deepEqual(buttonsIn(section), [CONFIRM_WORDS.cancelConfirmation]);
     } finally { page.close(); }
   });
 
@@ -311,7 +311,7 @@ describe('SCR-145 "이 그림"', () => {
           0, 'PR #12 ↗', `${REPOSITORY}/pull/12`, '_blank', 'noopener noreferrer',
         ]);
         assert.deepEqual(section.all('time').map((time) => time.textContent), ['기록됨 · 3분 전']);
-        assert.deepEqual(buttonsIn(section), ['확정 취소']);
+        assert.deepEqual(buttonsIn(section), [CONFIRM_WORDS.cancelConfirmation]);
       } finally {
         page.close();
       }
@@ -383,7 +383,7 @@ describe('SCR-145 "이 그림"', () => {
       const section = diagramSection(live);
       assert.deepEqual(tagsIn(section), ['확정함', waitingCount(1)]);
       assert.deepEqual(shownTexts(section, 'p'), [CONFIRM_WORDS.confirmedHere, CONFIRM_WORDS.untilRecorded]);
-      assert.deepEqual(buttonsIn(section), [CHANGE_WORDS.cancelEdit, '확정 취소']);
+      assert.deepEqual(buttonsIn(section), [CHANGE_WORDS.cancelEdit, CONFIRM_WORDS.cancelConfirmation]);
     } finally {
       live.close();
     }
@@ -456,7 +456,7 @@ describe('SCR-145 "이 그림"', () => {
       answer.release();
       await page.settle();
       assert.deepEqual(tagsIn(diagramSection(page)), ['확정함']);
-      assert.deepEqual(buttonsIn(diagramSection(page)), ['확정 취소']);
+      assert.deepEqual(buttonsIn(diagramSection(page)), [CONFIRM_WORDS.cancelConfirmation]);
       focused(page, byId(page, 'diagram-heading'), '"이 그림" has the focus');
     } finally {
       page.close();

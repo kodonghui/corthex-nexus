@@ -7,9 +7,9 @@ import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
 import { pictureOf, refreshBoardFonts } from './picture.js';
 import { placement } from './relayout.js';
-import { cleanReviewTree, reviewName, reviewRowName, reviewText } from './review-text.js';
+import { cleanReviewTree, documentReferences, documentText, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
-import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, MAX_ZOOM, MIN_ZOOM, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
+import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 const SVG_KINDS = new Set(['ddd_board', 'erd', 'sitemap', 'user_flow']);
 const PIN_WORDS = { open: '봇이 고치기를 기다려요', fixed: '봇이 고쳤어요', closed: '확인 완료' };
@@ -61,8 +61,7 @@ function safePicture(diagram) {
       }
       if (Array.isArray(detail.links)) detail.links = detail.links.map((link) => reviewText(link?.name ?? link)).filter(Boolean);
       if (Array.isArray(detail.responses)) detail.responses = detail.responses.map((item) => reviewText(item)).filter(Boolean);
-      const name = element.kind === 'row' ? reviewRowName(element.name) : reviewText(element.name, '이름 없는 항목');
-      return { ...element, name, detail };
+      return { ...element, name: reviewText(element.name, '이름 없는 항목'), detail };
     }),
   };
 }
@@ -71,8 +70,17 @@ function documentView(diagram) {
   if (!diagram.elements?.length) return h('p', { class: 'empty' }, '아직 표시할 내용이 없어요.');
   return h('section', { class: 'review-document' }, diagram.elements
     .filter((element) => element.kind === 'row' && element.status !== 'removed')
-    .map((element) => h('article', {}, h('p', {}, element.name),
-      element.detail?.links?.length ? h('p', { class: 'small' }, element.detail.links.join(' · ')) : null)));
+    .map((element) => {
+      const links = Array.isArray(element.detail?.links) ? element.detail.links : [];
+      const subjects = links.map((link) => documentText(link?.name ?? link)).filter(Boolean);
+      const title = documentText(element.name) || subjects[0] || '제목 없는 항목';
+      const description = [...new Set(subjects)].filter((subject) => subject !== title);
+      const linkIds = links.map((link) => link?.id ?? link);
+      const trace = [...new Set([element.trace_id, element.name, ...linkIds].flatMap(documentReferences))];
+      return h('article', {}, h('p', {}, title),
+        description.length ? h('p', { class: 'small' }, description.join(' · ')) : null,
+        trace.length ? h('details', { class: 'small review-trace' }, h('summary', {}, '추적 정보'), h('span', {}, trace.join(', '))) : null);
+    }));
 }
 
 export function viewerHeading(stage, title, links, level = 'h1', tags = null) {
@@ -97,7 +105,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const target = pictureHref(project, row.part, row.stage, diagram?.id);
   const stage = stageOf(row.stage);
   const labels = variantNames(row);
-  const title = diagram ? labels.get(diagram.id) ?? reviewName(diagram, row.stage) : stage.title;
+  const title = comparison ? CONFIRM_WORDS.title : diagram ? labels.get(diagram.id) ?? reviewName(diagram, row.stage) : stage.title;
   const path = diagram ? diagramApi(project, diagram.id) : null;
   const discussion = diagram?.threads?.find((thread) => thread.state === 'open');
   const hasChanges = diagram?.since_confirmation || diagram?.overlays?.some((change) => change.state === 'accepted');
@@ -115,6 +123,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const controls = h('div', { class: 'review-tools' });
   const fitNotice = h('span', { class: 'small', role: 'status', hidden: true });
   const side = h('aside', { class: 'review-pins', 'aria-label': '핀과 기록' });
+  const comparisonDetail = comparison ? h('aside', { class: 'panel-col comparison-detail', id: 'comparison-detail', tabindex: '-1', 'aria-label': '확정 이후 변경 내역' }) : null;
+  const comparisonMeta = comparison ? h('div', { class: 'comparison-meta' }) : null;
   const close = onClose ? button('닫기', onClose, { class: 'btn tertiary review-control' }) : null;
   const root = h('section', { class: 'picture-viewer', 'aria-label': title, 'data-picture-kind': diagram?.kind },
     viewerHeading(stage, title, [
@@ -124,7 +134,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
           href: changesHref(project, row.part, row.stage, { diagram: diagram.id }) },
         diagram.since_confirmation ? '그림 확정 이후 변경 내역 보기' : '반영 대기 변경 내역 보기') : null,
         row.stage === '01-domain' && workshopOpen ? h('a', { class: 'btn tertiary review-control', href: stageHref(project, row.part, row.stage) }, '도메인 워크숍') : null,
-        onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null, close], comparison ? 'h2' : 'h1'),
+        comparison ? h('a', { class: 'btn tertiary review-control', href: target }, '그림으로') : null,
+        onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null, close]),
+    controls,
+    comparisonMeta,
     row.diagrams?.length > 1 ? h('nav', { class: 'review-variants', 'aria-label': '이 단계의 그림' },
       row.diagrams.map((other) => h('a', {
         class: 'btn tertiary review-control',
@@ -137,8 +150,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         } },
       }, labels.get(other.id)))) : null,
     actions, drawingNotice, notice,
-    h('div', { class: reviewed ? 'review-content with-pins' : 'review-content' },
-      h('div', { class: 'review-media' }, controls, pictureSlot), reviewed ? side : null));
+    h('div', { class: reviewed || comparison ? 'review-content with-pins' : 'review-content' },
+      h('div', { class: 'review-media' }, pictureSlot), reviewed ? side : comparisonDetail));
   if (!diagram) {
     fill(pictureSlot, h('p', { class: 'empty' }, '아직 보낸 것이 없어요.'));
     return { element: root, end: noop };
@@ -146,8 +159,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
 
   let current = diagram;
   let lastRead = diagram;
-  const display = safePicture(diagram);
-  const model = overlayModel(display);
+  const display = visual ? safePicture(diagram) : diagram;
+  const model = visual ? overlayModel(display) : null;
   let ended = false;
   let zoom = 1;
   let minimum = MIN_ZOOM;
@@ -211,14 +224,18 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   }
 
   function drawControls() {
-    const zoomButtons = view?.svg ? [
-      button('−', () => changeZoom(zoomStep(zoom, -1)), { 'aria-label': '축소', disabled: zoom <= minimum }),
-      h('output', { 'aria-label': '그림 배율' }, `${Math.round(zoom * 1000) / 10}%`),
-      button('+', () => changeZoom(zoomStep(zoom, 1)), { 'aria-label': '확대', disabled: zoom >= MAX_ZOOM }),
-      button('전체 보기', () => { controls.scrollIntoView?.({ block: 'nearest' }); refit(true); }),
-      button('100%', () => changeZoom(1, undefined, undefined, true), { 'aria-label': '원래 크기' }),
-      fitNotice,
-    ] : [];
+    const tools = view?.svg ? viewerZoomControls({
+      decrease: () => changeZoom(zoomStep(zoom, -1)),
+      increase: () => changeZoom(zoomStep(zoom, 1)),
+      fit: () => { controls.scrollIntoView?.({ block: 'nearest' }); refit(true); },
+      original: () => changeZoom(1, undefined, undefined, true),
+    }) : null;
+    if (tools) {
+      tools.decrease.disabled = zoom <= minimum;
+      tools.increase.disabled = zoom >= MAX_ZOOM;
+      tools.value.textContent = `${Math.round(zoom * 1000) / 10}%`;
+    }
+    const zoomButtons = tools ? [...Object.values(tools), fitNotice] : [];
     fill(controls, zoomButtons, mayPin ? button(placing ? '핀 남기는 중 · 그만두기' : '핀 남기기', () => {
       placing = !placing;
       point = null;
@@ -364,7 +381,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
           : current.since_confirmation && current.confirmation?.state === 'invalidated'
             ? h('span', {}, `바뀐 곳 ${['added', 'changed', 'removed'].reduce((sum, key) => sum + (current.since_confirmation[key]?.length ?? 0), 0)}개`)
             : null),
-      confirmed ? button('확정 취소하고 다음 단계 멈추기', () => writeConfirmation(true), { class: 'btn review-control review-cancel', disabled: busy })
+      confirmed ? button(CONFIRM_WORDS.cancelConfirmation, () => writeConfirmation(true), { class: 'btn review-control review-cancel', disabled: busy })
         : button(CHANGE_WORDS.confirm, ask, {
           class: 'btn primary review-control', disabled: busy || waiting || !drawable,
         }),
@@ -505,6 +522,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   if (reviewed) loadPins();
   return {
     element: root,
+    comparison: comparison ? (meta, panel) => {
+      fill(comparisonDetail, panel);
+      fill(comparisonMeta, meta(comparisonDetail));
+    } : null,
     update(next) {
       if (next === lastRead) return;
       const confirmation = JSON.stringify(next.confirmation) === JSON.stringify(lastRead.confirmation)

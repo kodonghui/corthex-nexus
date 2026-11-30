@@ -210,6 +210,8 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.notEqual(await read('location.pathname + location.search'), linked);
     const { currentIndex, entries } = await page.send('Page.getNavigationHistory');
     await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id });
+    await page.waitFor('.stage-panel .review-document');
+    await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 2].id });
     await page.until("location.search === '' && !document.querySelector('.stage-panel[open]')");
     assert.equal(await read('location.pathname'), project);
     await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex].id });
@@ -257,7 +259,7 @@ test('NEXUS interactions in Chromium', async (t) => {
   await t.test('Walk 6. QA row headings keep grouped references and remove orphan separators', async () => {
     await openPanel(qa, '.review-document');
     assert.deepEqual(await read("[...document.querySelectorAll('.review-document article > p:first-child')].slice(0, 4).map(el => el.textContent)"),
-      [qaReference, '업그레이드', '2회 실패', '20% 증가']);
+      [qaTitle, '업그레이드', '2회 실패', '20% 증가']);
   });
 
   await t.test('Walk 7. A 850px window uses a modal before the project column becomes too narrow', async () => {
@@ -359,6 +361,8 @@ test('NEXUS interactions in Chromium', async (t) => {
       const name = document.querySelector('.header-project-name[open] a');
       return name?.textContent === ${JSON.stringify(projectTitle)} && name.scrollWidth <= name.clientWidth + 1 && name.getBoundingClientRect().height > 0;
     })()`));
+    await page.pressEscape();
+    assert.ok(await read("!document.querySelector('.header-project-name[open]') && document.activeElement.matches('.header-project-name summary')"));
   });
 
   await t.test('Re-walk 6. Picture, comments and changes put the same picture controls first', async () => {

@@ -564,7 +564,7 @@ describe('the shell', () => {
         ['독서 모임 앱', '/p/reading-club'],
         ['01 도메인', `/p/reading-club/_/01-domain?d=${DIAGRAM}`],
       ]);
-      assert.equal(page.app.all('nav', 'tabs').length, 1);
+      assert.equal(page.app.all('nav', 'tabs').length, 0);
     } finally {
       page.close();
     }

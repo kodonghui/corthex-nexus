@@ -27,7 +27,7 @@ export const CONFIRM_WORDS = Object.freeze({
   askConfirm: '이 그림을 확정하고 AI에게 기록을 맡길까요?',
   yes: '확정하고 기록 요청',
   stop: '취소',
-  cancelConfirmation: '확정 취소',
+  cancelConfirmation: '확정 취소하고 다음 단계 멈추기',
   nothingYet: '확정할 그림이 아직 없어요.',
   removed: '뺌',
   removedFrom: '문서에서 뺐어요',

@@ -525,11 +525,12 @@ table.items .rowpick .nm{font-weight:600}
 @media(max-width:500px){.theme-control{min-width:44px;justify-content:center}}
 
 /* Project navigation and the picture viewer shared by the panel and the full page. */
-.nx{--project-sidebar-width:248px;--shell-height:56px}
+.nx{--project-sidebar-width:248px;--shell-height:56px;--stage-panel-width:min(50vw,calc(100% - var(--project-sidebar-width) - 400px))}
 html{scrollbar-gutter:stable}
 .nx>.hd{position:sticky;top:0;z-index:8;height:var(--shell-height)}
 .header-project-crumb{display:block;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--nexus-shell-text);text-decoration:none}
 .header-project-crumb:not(:empty){margin-inline:8px}
+.header-project-name{display:none}
 .header-stage-crumb{white-space:nowrap;color:var(--nexus-shell-text-secondary)}
 .project-sidebar{position:fixed;inset:var(--shell-height) auto 0 0;width:var(--project-sidebar-width);padding:22px 16px;background:var(--layer-01);border-inline-end:1px solid var(--border-subtle-01);overflow:auto}
 .project-sidebar .project-sidebar-title{display:block;padding:0 8px 16px;font-weight:700}
@@ -551,9 +552,9 @@ html{scrollbar-gutter:stable}
 .review-stage-title{display:flex;gap:8px;font-weight:700}
 .review-stage-number{color:var(--text-secondary);font-variant-numeric:tabular-nums}
 .review-stage-state{color:var(--text-secondary)}
-.nx[data-stage-open]:not([data-stage-modal]) > .view{margin-inline-end:50vw}
+.nx[data-stage-open]:not([data-stage-modal]) > .view{margin-inline-end:var(--stage-panel-width)}
 .nx[data-stage-open]:not([data-stage-modal]) .review-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.stage-panel{position:fixed;z-index:9;inset:var(--shell-height) 0 0 auto;width:50vw;height:calc(100dvh - var(--shell-height));max-width:none;max-height:none;padding:0;margin:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block-start:144px;background:var(--background);color:var(--text-primary);border:0;border-inline-start:1px solid var(--border-subtle-01);animation:review-in 240ms cubic-bezier(.2,0,0,1)}
+.stage-panel{position:fixed;z-index:9;inset:var(--shell-height) 0 0 auto;width:var(--stage-panel-width);height:calc(100dvh - var(--shell-height));max-width:none;max-height:none;padding:0;margin:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block-start:144px;background:var(--background);color:var(--text-primary);border:0;border-inline-start:1px solid var(--border-subtle-01);animation:review-in 240ms cubic-bezier(.2,0,0,1)}
 .stage-panel::backdrop{background:#0009}
 html:has(.nx[data-stage-modal]){overflow:hidden;scrollbar-gutter:auto}
 .nx[data-stage-modal]{padding-inline-end:attr(data-stage-scrollbar px,0px)}
@@ -565,6 +566,7 @@ html:has(.nx[data-stage-modal]){overflow:hidden;scrollbar-gutter:auto}
 .stage-panel .review-head{position:sticky;top:0;z-index:2;padding-block:12px;background:var(--background);border-block-end:1px solid var(--border-subtle-01)}
 .stage-panel .review-content.with-pins{grid-template-columns:minmax(0,1fr)}
 .review-stage-title,.review-stage-state,.review-head h1{min-width:0;overflow-wrap:anywhere}
+.nx[data-stage-open]:not([data-stage-modal]) .review-stage-title{word-break:keep-all;overflow-wrap:normal}
 .view .tabs{align-self:stretch;max-width:100%}
 .comparison-head{display:grid;gap:12px;padding:24px 24px 0}
 .comparison-jump.btn{display:none}
@@ -589,13 +591,16 @@ html:has(.nx[data-stage-modal]){overflow:hidden;scrollbar-gutter:auto}
 .review-notice:not(:empty){margin:8px 0;padding:8px 12px;border:1px solid var(--support-error);border-radius:8px}
 .review-content{margin-top:12px}
 .review-content.with-pins{display:grid;grid-template-columns:minmax(0,1fr) minmax(208px,255px);align-items:start;gap:16px}
-.discussion-detail{display:flex;flex-direction:column;gap:16px;min-width:0}
+.discussion-detail,.comparison-detail{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media(min-width:1056px){
   .discussion-viewer .discussion-detail{grid-area:1/2}
   .discussion-viewer .review-media{grid-area:1/1}
 }
 .review-media,.review-picture{min-width:0}
-.review-tools{min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.review-tools{min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-block:12px 8px}
+.review-full :is(.picture-viewer > .review-tools,.discussion-tool-slot){position:sticky;top:var(--shell-height);z-index:2;background:var(--background)}
+.discussion-tool-slot .review-tools{margin-block:0;padding-block:0}
+.discussion-tool-slot{margin-block:12px 8px}
 .review-tools output{min-width:4em;text-align:center}
 .review-tools:empty{display:none}
 .review-control.btn{min-height:44px;justify-content:center;text-align:center}
@@ -627,10 +632,13 @@ html:has(.nx[data-stage-modal]){overflow:hidden;scrollbar-gutter:auto}
 .review-dialog-actions{justify-content:flex-end}
 .review-document{display:grid;max-width:900px;gap:8px}
 .review-document article{padding:12px;background:var(--layer-01);border:1px solid var(--border-subtle-01);border-radius:8px}
+.review-trace{margin-block-start:4px}
+.review-trace summary{cursor:pointer;width:max-content}
 @media(max-width:1055px){
   .nx{--project-sidebar-width:192px}
   .review-stage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .review-content.with-pins{grid-template-columns:minmax(0,1fr)}
+  .comparison-meta .comparison-jump.btn{display:inline-flex;margin-block-start:12px}
 }
 @media(width < 840px){
   .comparison-jump.btn{display:inline-flex;margin:12px 24px 0}
@@ -660,7 +668,11 @@ html:has(.nx[data-stage-modal]){overflow:hidden;scrollbar-gutter:auto}
 .picture-viewer h1:focus{outline:none}
 
 @media(max-width:671px){
-  .nx>.hd.has-stage-crumb .header-project-crumb{display:block;max-width:33vw;margin-inline:0 4px}
+  .nx>.hd.has-stage-crumb .header-project-name{display:block;min-width:0;max-width:33vw}
+  .header-project-name summary{display:flex;align-items:center;min-height:44px;cursor:pointer}
+  .header-project-name summary::after{content:'⌄';margin-inline-start:4px}
+  .header-project-name summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .header-project-name a{display:block;position:absolute;inset:var(--shell-height) 8px auto;padding:12px;background:var(--layer-01);color:var(--link-primary);border:1px solid var(--border-subtle-01);border-radius:8px;overflow-wrap:anywhere}
   .nx>.hd.has-stage-crumb .pm .proj{display:none}
   .nx>.hd.has-stage-crumb .pm .hb{min-width:44px;justify-content:center}
   .nx>.hd.has-stage-crumb .brand{display:none}

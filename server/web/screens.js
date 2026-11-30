@@ -198,6 +198,7 @@ export const SCREENS = Object.freeze({
     instead: ({ address }, gone) => (gone.code === 'diagram_not_found' ? { href: stageHref(address.project, address.part, address.stage), note: 'gone' } : null),
     skeleton: () => [h('div', { class: 'boardbox', 'aria-hidden': 'true' }, h('span', { class: 'sk board' }))],
     panelSkeleton: ({ shell }) => panelSkeleton(shell.isPhone()),
+    viewerTools: (ctx) => workbenchOf(ctx, stageRow(ctx.data.project, ctx.address)).tools,
     // SCR-145#workshop on stage 01 while the workshop shows (workshop.js); SCR-145#empty when nothing was sent for the
     // stage; otherwise the workbench's pictures (workbench.js). On stage 01 with no workshop open, 워크숍 열기 comes first.
     render: (ctx) => {
@@ -245,6 +246,7 @@ export const SCREENS = Object.freeze({
     panelSkeleton: changesSkeleton,
     render: (ctx) => ctx.data.diagram ? [sharedPicture(ctx, true)] : [],
     panel: changesBody,
+    viewerDetails: (ctx, meta, panel) => stageViewers.get(ctx.shell).viewer.comparison(meta, panel),
   },
 });
 

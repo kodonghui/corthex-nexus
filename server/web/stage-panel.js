@@ -59,6 +59,7 @@ export function stageGrid(project, shell) {
       const { diagram } = selection;
       const id = diagram && row.diagrams.some((item) => item.id === diagram) ? diagram : firstPicture(row)?.id ?? null;
       if (row !== active || id !== activeId) show(row, id, trigger ?? triggers.get(row));
+      else if (trigger) panel.querySelector('h1')?.focus({ preventScroll: true });
       return;
     }
     if (!active) return;

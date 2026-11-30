@@ -1,7 +1,22 @@
+import { h } from './dom.js';
+
 // SPEC-053: the geometry is kept separate from the picture so viewing never writes a saved position.
 export const MIN_ZOOM = 0.01;
 export const MAX_ZOOM = 2;
 export const ZOOM_STEP = 0.1;
+
+export function viewerZoomControls({ decrease, increase, fit, original }) {
+  const button = (label, action, name = null) => h('button', {
+    type: 'button', class: 'btn review-control', 'aria-label': name, on: { click: action },
+  }, label);
+  return {
+    decrease: button('−', decrease, '축소'),
+    value: h('output', { 'aria-label': '그림 배율' }),
+    increase: button('+', increase, '확대'),
+    fit: button('전체 보기', fit),
+    readable: button('100%', original, '원래 크기'),
+  };
+}
 
 export function clampZoom(value) {
   return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));

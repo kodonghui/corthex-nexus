@@ -13,13 +13,16 @@ export function reviewText(value, fallback = '') {
     .replace(/ {2,}/g, ' ').trim() || fallback;
 }
 
-export function reviewRowName(name) {
-  if (typeof name !== 'string') return '항목';
-  const description = reviewText(name.replace(DOCUMENT_REFERENCES, '')).replace(SEPARATORS, '');
-  if (description) return description;
-  // Some QA rows have no label besides a group of references. Keep each group whole.
-  const references = name.match(DOCUMENT_REFERENCES) ?? [];
-  return references.length ? references.join(', ') : '항목';
+export function documentText(value) {
+  if (typeof value !== 'string') return '';
+  return reviewText(value.replace(DOCUMENT_REFERENCES, ''))
+    .replace(/\([\s·,:~–]*\)|\[[\s·,:~–]*\]/g, '')
+    .replace(/(?:\s*·\s*){2,}/g, ' · ')
+    .replace(SEPARATORS, '');
+}
+
+export function documentReferences(value) {
+  return typeof value === 'string' ? value.match(DOCUMENT_REFERENCES) ?? [] : [];
 }
 
 export function reviewName(diagram, stage = diagram.stage, { stripReferences = true } = {}) {
