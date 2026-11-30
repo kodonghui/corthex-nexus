@@ -9754,16 +9754,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CredentialList"
+                $ref: "#/components/schemas/ConnectorCredentialList"
               examples:
                 credentials:
                   value:
                     credentials:
-                      - id: ac_4n6p8q0r2s4t
+                      - id: cc_4n6p8q0r2s4t
                         name: laptop
                         issued_at: "2026-11-23T01:00:00.000Z"
                         revoked_at: null
-                        last_used_at: null
         "401":
           description: "Refused: no valid credential or sign-in"
           content:
@@ -9843,32 +9842,30 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/IssuedCredential"
+                $ref: "#/components/schemas/IssuedConnectorCredential"
               examples:
                 issued:
                   value:
                     credential:
-                      id: ac_4n6p8q0r2s4t
+                      id: cc_4n6p8q0r2s4t
                       name: laptop
                       issued_at: "2026-11-23T01:00:00.000Z"
                       revoked_at: null
-                      last_used_at: null
                     secret: example-secret-shown-once-00000000000000000
         "200":
           description: Issued before
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/IssuedCredential"
+                $ref: "#/components/schemas/IssuedConnectorCredential"
               examples:
                 repeat:
                   value:
                     credential:
-                      id: ac_4n6p8q0r2s4t
+                      id: cc_4n6p8q0r2s4t
                       name: laptop
                       issued_at: "2026-11-23T01:00:00.000Z"
                       revoked_at: null
-                      last_used_at: null
                     secret: null
                   summary: The same request again
         "400":
@@ -10007,7 +10004,7 @@ paths:
       security:
         - ownerSignIn: []
       parameters:
-        - $ref: "#/components/parameters/credential"
+        - $ref: "#/components/parameters/connectorCredential"
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
@@ -10022,18 +10019,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RevokeAnswer"
+                $ref: "#/components/schemas/RevokeConnectorAnswer"
               examples:
                 revoked:
                   value:
                     credential:
-                      id: ac_4n6p8q0r2s4t
+                      id: cc_4n6p8q0r2s4t
                       name: laptop
                       issued_at: "2026-11-23T01:00:00.000Z"
                       revoked_at: "2026-11-23T02:05:00.000Z"
-                      last_used_at: null
                     changed: true
-                    claims_released: 0
         "400":
           description: "Refused: the request is not valid"
           content:
@@ -10166,12 +10161,12 @@ paths:
     post:
       operationId: recordCurrentView
       summary: Record a current view in memory
-      description: "A transient report; it expires after 90 seconds and does not use a request key."
+      description: "A transient report; it expires after 90 seconds, checks that any reported picture belongs to this project and stage, and does not use a request key."
       tags: [owner]
       x-corthex:
         id: API-302
         spec: [SPEC-059]
-        tables: []
+        tables: [TBL-147, TBL-151, TBL-152]
         release: Must
         family: owner
         omit:
@@ -10926,9 +10921,16 @@ components:
       name: credential
       in: path
       required: true
-      description: An agent credential. A value in another form gets the 404 of what it names.
+      description: An agent credential; connector IDs and other unknown IDs get 404.
       schema:
-        $ref: "#/components/schemas/CredentialId"
+        $ref: "#/components/schemas/CredentialPathId"
+    connectorCredential:
+      name: credential
+      in: path
+      required: true
+      description: A connector credential; agent IDs and other unknown IDs get 404.
+      schema:
+        $ref: "#/components/schemas/CredentialPathId"
     link:
       name: link
       in: path
@@ -13338,6 +13340,63 @@ components:
               type: integer
               minimum: 0
               maximum: 1000000
+    CredentialPathId:
+      type: string
+      maxLength: 15
+      pattern: "^(ac|cc)_[0-9a-hjkmnp-tv-z]{12}$"
+    ConnectorCredentialId:
+      type: string
+      maxLength: 15
+      pattern: "^cc_[0-9a-hjkmnp-tv-z]{12}$"
+    ConnectorCredential:
+      type: object
+      required: [id, name, issued_at, revoked_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/ConnectorCredentialId"
+        name:
+          type: string
+          maxLength: 64
+        issued_at:
+          $ref: "#/components/schemas/Time"
+        revoked_at:
+          anyOf:
+            - $ref: "#/components/schemas/Time"
+            - type: "null"
+    ConnectorCredentialList:
+      type: object
+      required: [credentials]
+      additionalProperties: false
+      properties:
+        credentials:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/ConnectorCredential"
+    IssuedConnectorCredential:
+      type: object
+      required: [credential, secret]
+      additionalProperties: false
+      properties:
+        credential:
+          $ref: "#/components/schemas/ConnectorCredential"
+        secret:
+          anyOf:
+            - type: string
+              minLength: 43
+              maxLength: 43
+              pattern: "^[A-Za-z0-9_-]{43}$"
+            - type: "null"
+    RevokeConnectorAnswer:
+      type: object
+      required: [credential, changed]
+      additionalProperties: false
+      properties:
+        credential:
+          $ref: "#/components/schemas/ConnectorCredential"
+        changed:
+          type: boolean
     Credential:
       type: object
       required: [id, name, issued_at, revoked_at, last_used_at]

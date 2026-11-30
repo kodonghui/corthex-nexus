@@ -27,7 +27,7 @@ export const FORMS = Object.freeze({
   confirmation_not_found: matching(ID('nk')),
   entry_not_found: matching(/^n[cdek]_[0-9a-hjkmnp-tv-z]{12}$/),
   diagram_not_found: matching(ID('dg')),
-  credential_not_found: matching(ID('ac')),
+  credential_not_found: matching(/^(?:ac|cc)_[0-9a-hjkmnp-tv-z]{12}$/),
   tool_link_not_found: matching(ID('tl')),
   note_not_found: matching(ID('sn')),
   note_link_not_found: matching(ID('sl')),

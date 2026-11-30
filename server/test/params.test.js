@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { FORMS, malformedParameter } from '../src/params.js';
 import { contract, operations, resolve, validate } from './contract.js';
 
-const PREFIXES = ['nc', 'np', 'ne', 'nk', 'nd', 'dg', 'dw', 'ac', 'tl', 'sn', 'sl', 'ws', 'nw', 'xx'];
+const PREFIXES = ['nc', 'np', 'ne', 'nk', 'nd', 'dg', 'dw', 'ac', 'cc', 'tl', 'sn', 'sl', 'ws', 'nw', 'xx'];
 // Values each form takes or refuses: IDs of every prefix in the right and wrong shapes, project names and steps.
 const SAMPLES = [
   ...PREFIXES.flatMap((prefix) => [

@@ -3,7 +3,7 @@ import { idOf, keyOf } from './ids.js';
 import { invalidRequest, Problem } from './problem.js';
 
 const digest = (value) => createHash('sha256').update(value).digest('hex');
-const show = (row) => ({ id: idOf('ac', Number(row.id)), name: row.name, issued_at: row.issued_at, revoked_at: row.revoked_at, last_used_at: null });
+const show = (row) => ({ id: idOf('cc', Number(row.id)), name: row.name, issued_at: row.issued_at, revoked_at: row.revoked_at });
 
 export function checkConnector(store, authorization) {
   const match = typeof authorization === 'string' && /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(authorization);
@@ -26,12 +26,12 @@ function issue({ store, body, now }) {
 }
 function revoke({ store, params, body, now }) {
   if (Object.keys(body).length) throw invalidRequest('body', 'body must be empty');
-  const id = keyOf('ac', params.credential);
+  const id = keyOf('cc', params.credential);
   const row = store.prepare('SELECT id, name, issued_at, revoked_at FROM connector_credentials WHERE id = ?').get(id);
   if (!row) throw new Problem('credential_not_found');
   const at = row.revoked_at ?? new Date(now()).toISOString();
   if (row.revoked_at === null) store.prepare('UPDATE connector_credentials SET revoked_at = ? WHERE id = ?').run(at, id);
-  return { body: { credential: show({ ...row, revoked_at: at }), changed: row.revoked_at === null, claims_released: 0 } };
+  return { body: { credential: show({ ...row, revoked_at: at }), changed: row.revoked_at === null } };
 }
 
 export const CONNECTOR_CREDENTIAL_ROUTES = Object.freeze([

@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { startFixture } from '../browser/fixture.js';
 import { ROUTES } from '../src/routes.js';
+import { isWrite } from '../src/writes.js';
 import { idOf } from '../src/ids.js';
 import { localGate, newId, startServer, testStore } from './support.js';
 import { checkTables, recordTables } from './tables.js';
@@ -18,6 +19,9 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   });
   assert.equal(issue.status, 201);
   const { credential, secret } = await issue.json();
+  assert.match(credential.id, /^cc_/);
+  assert.equal(Object.hasOwn(credential, 'last_used_at'), false);
+  assert.equal(isWrite(ROUTES.find(route => route.action === 'recordCurrentView')), false);
   const send = (body, extra = {}) => fetch(`${server.url}/mcp`, {
     method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-03-26', ...extra },
     body: JSON.stringify(body),
@@ -46,9 +50,12 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   assert.ok(documents.paths.includes('/items/06-api'));
   assert.equal((await invoke('get_document', { project: 'interaction-demo', path: '/missing' })).isError, true);
   const picture = JSON.parse((await invoke('get_picture', { project: 'interaction-demo', diagram: server.diagram })).content[0].text);
-  assert.equal(picture.elements.length, 20);
-  assert.equal(picture.next_offset, 20);
+  assert.equal(picture.elements.length, 40);
+  assert.equal(picture.next_offset, null);
   const pin = { project: 'interaction-demo', diagram: server.diagram, drawing: picture.drawing.id, x: 12, y: 13, note: 'test pin', idempotency_key: key().slice(1, -1) };
+  const stale = await invoke('add_pin', { ...pin, drawing: 'dw_00000000000z' });
+  assert.equal(stale.isError, true);
+  assert.equal(JSON.parse(stale.content[0].text).code, 'document_changed');
   const first = await invoke('add_pin', pin);
   const repeated = await invoke('add_pin', pin);
   assert.deepEqual(first, repeated);
@@ -133,6 +140,27 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   const picture = { diagram: 'dg_000000000001', drawing: 'dw_000000000001' };
   const first = { device: randomUUID(), path: '/p/demo/_/01-domain?view=picture', selection: 'CTX-001', picture, visible: true };
   const second = { device: randomUUID(), path: '/p/demo', selection: null, visible: false };
+  data.project('other');
+  assert.equal((await request('POST', '/api/current-view', owner, { ...first, path: '/p/other/_/01-domain' })).status, 400);
+  assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);
+  time += 10_000;
+  assert.equal((await request('POST', '/api/current-view', owner, second)).status, 200);
+  for (let i = 0; i < 98; i += 1) {
+    assert.equal((await request('POST', '/api/current-view', owner, { device: randomUUID(), path: '/p/demo', selection: '\u0000'.repeat(200), visible: false })).status, 200);
+  }
+  let viewOffset = 0;
+  let allViews = 0;
+  do {
+    const page = await request('POST', '/mcp', headers, { ...rpc, params: { ...rpc.params, arguments: { offset: viewOffset } } });
+    assert.equal(page.status, 200);
+    assert.notEqual(page.json.result.isError, true);
+    assert.ok(page.text.length < 150_000);
+    const data = JSON.parse(page.json.result.content[0].text);
+    allViews += data.views.length;
+    viewOffset = data.next_offset;
+  } while (viewOffset !== null);
+  assert.equal(allViews, 100);
+  time += 91_000;
   assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);
   time += 10_000;
   assert.equal((await request('POST', '/api/current-view', owner, second)).status, 200);
@@ -162,4 +190,29 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   checkTables(recorder, 'issueConnectorCredential');
   checkTables(recorder, 'revokeConnectorCredential');
   checkTables(recorder, 'recordCurrentView');
+});
+
+test('a busy connector cannot spend another connector credential allowance', async (t) => {
+  const server = await startFixture();
+  t.after(() => server.close());
+  async function issue(name) {
+    const reply = await fetch(`${server.url}/api/connector-credentials`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': `"${newId('nw')}"` }, body: JSON.stringify({ name }),
+    });
+    assert.equal(reply.status, 201);
+    return reply.json();
+  }
+  const first = await issue('one');
+  const second = await issue('two');
+  const send = credential => fetch(`${server.url}/mcp`, {
+    method: 'POST', headers: { authorization: `Bearer ${credential.secret}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+  });
+  for (let i = 0; i < 120; i += 1) assert.equal((await send(first)).status, 200);
+  assert.equal((await send(first)).status, 429);
+  assert.equal((await send(second)).status, 200);
+  const wrongFamily = await fetch(`${server.url}/api/credentials/${first.credential.id}/revoke`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': `"${newId('nw')}"` }, body: '{}',
+  });
+  assert.equal(wrongFamily.status, 404);
 });

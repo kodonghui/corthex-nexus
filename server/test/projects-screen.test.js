@@ -137,7 +137,7 @@ describe('the projects and the credentials (SCR-143)', () => {
   test('a connector secret is shown once and revocation removes it from the page', async () => {
     const secret = randomBytes(32).toString('base64url');
     const board = clipboard();
-    const connector = credential(15, 'my Claude');
+    const connector = { id: idOf('cc', 15), name: 'my Claude', issued_at: '2026-11-20T03:00:00.000Z', revoked_at: null };
     let issued = false;
     let revoked = false;
     const path = '/api/connector-credentials';
@@ -145,7 +145,7 @@ describe('the projects and the credentials (SCR-143)', () => {
       reads: { [path]: () => json(200, { credentials: issued ? [{ ...connector, revoked_at: revoked ? new Date().toISOString() : null }] : [] })() },
       writes: {
         [path]: () => { issued = true; return json(201, { credential: connector, secret })(); },
-        [`${path}/${connector.id}/revoke`]: () => { revoked = true; return json(200, { credential: connector, changed: true, claims_released: 0 })(); },
+        [`${path}/${connector.id}/revoke`]: () => { revoked = true; return json(200, { credential: connector, changed: true })(); },
       },
     });
     try {

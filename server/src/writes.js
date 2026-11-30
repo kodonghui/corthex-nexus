@@ -1,6 +1,6 @@
 // Writes: one at a time, in the order they arrive (rule 4), each in one transaction with its request key (rule 3).
 //
-// Every operation whose method is not GET writes. A write arrives when its request is routed, admitted and its body
+// Every operation whose method is not GET writes, except explicitly transient memory-only reports. A write arrives when its request is routed, admitted and its body
 // read and checked; it then waits in one queue for the whole server and runs when the writes before it have ended.
 // Rule 4 asks this of writes to one project; one queue is stricter, and it is what the store allows: the store is one
 // SQLite connection, which holds one transaction at a time. So a long write, such as a large snapshot, holds the
@@ -30,7 +30,7 @@ export function createQueue() {
 }
 
 export function isWrite(route) {
-  return route.method !== 'GET';
+  return route.method !== 'GET' && route.memoryOnly !== true;
 }
 
 // write(route, context, request) runs route.handle(context) as a write and returns its answer (see answer.js), or the

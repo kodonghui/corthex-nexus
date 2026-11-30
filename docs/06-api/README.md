@@ -14,11 +14,11 @@ The connector operation is API-298. The owner lists, issues and revokes connecto
 
 The connector uses JSON responses and does not offer a server-initiated event stream. It checks supported protocol-version headers as described in the [MCP Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports); its static bearer credential is the explicitly chosen first-stage authentication, pending a later OAuth design.
 
-The process allows 120 requests per minute from valid connector credentials combined and 120 invalid attempts separately. This permits short interactive bursts while bounding work; separating the buckets prevents invalid tokens from consuming a valid connector's allowance. A busy valid credential can still exhaust the shared valid allowance. Current views report every 30 seconds and expire after 90 seconds, allowing two missed reports; background tab throttling can shorten their useful lifetime.
+The process allows 120 requests per minute per valid connector credential and 120 invalid attempts separately. This permits short interactive bursts while bounding work; separate buckets prevent invalid requests or a busy credential from exhausting another credential's allowance. Current views report every 30 seconds and expire after 90 seconds, allowing two missed reports; at most 100 recent tabs are kept to bound process memory, evicting the oldest when another arrives. Any reported picture must belong to the reported project and stage; background tab throttling can shorten their useful lifetime.
 
 | Connector tool | Arguments and result |
 | --- | --- |
-| `get_current_view` | No arguments; recent tab views with their age, visibility, screen, project, stage, drawing and selection. |
+| `get_current_view` | Optional `offset`; recent tab views with their age, visibility, screen, project, stage, drawing and selection, with `next_offset` to continue. |
 | `list_projects` | Optional `offset`; project summaries and `next_offset`. |
 | `get_project` | `project`, optional stage `offset` and `diagram_offset`; one stage and its diagrams, with continuation offsets. |
 | `get_picture` | `project`, `diagram`, optional `offset`; drawing and paged elements including their relationships. |

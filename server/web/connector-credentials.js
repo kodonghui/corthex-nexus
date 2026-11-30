@@ -29,7 +29,7 @@ export function connectorCredentials(data, missed, shell) {
         } } }, '비밀값 복사'), h('span', { role: 'status' }, page.copied ? '복사했어요' : '')] : h('p', {}, '비밀값을 다시 보여 줄 수 없어요. 자격을 폐기하고 새로 발급하세요.')) : null,
     page.error ? h('p', { role: 'alert', class: 'err-text' }, page.error) : null,
     missed ? h('div', { role: 'alert' }, 'Claude 연결을 불러오지 못했어요. ', h('button', { type: 'button', class: 'btn tertiary sm', on: { click: () => shell.reload() } }, '다시 불러오기')) : null,
-    list ? (list.length ? h('ul', {}, list.map(item => h('li', {}, item.name, ' · ', item.revoked_at ? '폐기됨' : '사용 중',
+    list ? (list.length ? h('ul', {}, list.map(item => h('li', {}, item.name, ' · ', item.revoked_at ? '폐기됨' : '연결됨',
       item.revoked_at ? null : page.asking === item.id ? h('span', { 'data-pc-only': true, on: { keydown: e => { if (e.key === 'Escape') { e.preventDefault(); page.asking = null; shell.redraw(); } } } }, ' 폐기할까요? ',
         h('button', { type: 'button', class: 'btn danger sm', disabled: page.pending, on: { click: () => revoke(item) } }, '폐기'),
         h('button', { type: 'button', class: 'btn ghost sm', on: { click: () => { page.asking = null; shell.redraw(); } } }, '취소')) :
