@@ -104,10 +104,15 @@ test('NEXUS interactions in Chromium', async (t) => {
     const [right, parent] = await read("(() => { const f = document.querySelector('iframe.mock'); return [f.getBoundingClientRect().right, f.closest('.frame-slot').getBoundingClientRect().right]; })()");
     assert.ok(right <= parent + 1);
     await page.waitFor('.frame-scroll-position:not([hidden])');
+    await page.frame();
     const start = await read("document.querySelector('.frame-scroll-position')?.value");
     const [x, y] = await page.point(frame);
-    await page.wheel(x, y, 380);
-    assert.ok(await read("document.querySelector('.frame-scroll-position')?.value") > start);
+    const progressed = "document.querySelector('.frame-scroll-position')?.value > " + start;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await page.wheel(x, y, 380);
+      if (await read(progressed)) break;
+    }
+    await page.until(progressed);
   });
 
   await t.test('6. Close stays reachable at the bottom of a document and Escape restores focus', async () => {

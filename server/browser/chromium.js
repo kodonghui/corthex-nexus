@@ -91,10 +91,14 @@ export async function browser(t) {
       await send('Page.navigate', { url });
       await until('location.href === ' + JSON.stringify(url) + ' && ' + visible(selector));
     },
-    point(selector) {
-      return evaluate(`(() => { const el = ${query(selector)};
-        el.scrollIntoView({ block: 'center', inline: 'nearest' });
-        const r = el.getBoundingClientRect();
+    async point(selector) {
+      await evaluate(query(selector) + ".scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })");
+      // Let compositor hit testing catch up after scrolling, including for remote frames.
+      await send('Runtime.evaluate', {
+        expression: 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))', awaitPromise: true,
+      });
+      return evaluate(`(() => {
+        const r = ${query(selector)}.getBoundingClientRect();
         return [r.left + Math.min(r.width, innerWidth) / 2, r.top + r.height / 2]; })()`);
     },
     async click(selector) {
@@ -117,6 +121,7 @@ export async function browser(t) {
         type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27,
       });
     },
+    until,
     waitFor: (selector) => until(visible(selector)),
     async frame() {
       for (let attempt = 0; attempt < 100; attempt += 1) {
