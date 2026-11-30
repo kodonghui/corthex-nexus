@@ -66,7 +66,7 @@ test('NEXUS interactions in Chromium', async (t) => {
       assert.ok(names.some(n => n.text.includes('접속 통제')));
       assert.ok(names.every(n => n.full && n.renderedFont >= 12), `fit at ${width}: ${JSON.stringify(names)}`);
       assert.ok(names.every((a, i) => names.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), `overlap at ${width}: ${JSON.stringify(names)}`);
-      await page.point('.ctx-label:last-of-type .ctx-head');
+      await page.point('.ctx-label:not(:has(~ .ctx-label)) .ctx-head');
       assert.ok(await read(`(() => { const box = document.querySelector('.boardbox:has(svg.pic)').getBoundingClientRect(); const r = [...document.querySelectorAll('.ctx-head')].at(-1).getBoundingClientRect(); return r.bottom <= box.bottom + 1 && r.right <= box.right + 1; })()`), `last heading reachable at ${width}`);
       await page.click('[aria-label="원래 크기"]');
       names = await measure();
@@ -83,8 +83,14 @@ test('NEXUS interactions in Chromium', async (t) => {
     await openPanel(domain, label, 390);
     assert.ok((await measure()).every(n => n.full && n.renderedFont >= 12));
     await open(domain, '.ctx-head', 1440);
-    await page.click('.ctx-label:last-of-type .ctx-head');
-    assert.equal(await read("document.querySelector('.ctx-label:last-of-type .ctx-head').getAttribute('aria-pressed')"), 'true');
+    await page.waitFor('.question-pin');
+    await read("document.addEventListener('click', e => { if (e.target.closest('.question-pin')) { e.preventDefault(); e.stopPropagation(); window.pinClicked = true; } }, { capture: true })");
+    await page.click('.question-pin');
+    assert.equal(await read('window.pinClicked'), true);
+    await page.click('.ctx-label:not(:has(~ .ctx-label)) .ctx-head');
+    assert.equal(await read("document.querySelector('.ctx-label:not(:has(~ .ctx-label)) .ctx-head').getAttribute('aria-pressed')"), 'true');
+    const redrawn = await measure();
+    assert.ok(redrawn.every((a, i) => redrawn.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)));
   });
 
   await t.test('1. Wide panel pushes the project and narrow panel makes it inert', async () => {

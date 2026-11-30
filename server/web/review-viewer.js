@@ -378,6 +378,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     view = next;
     fill(pictureSlot, next.svg ? nodes : canvas);
     if (next.svg) {
+      updateContextHeads(next.svg, zoom);
       sizeObserver?.observe(next.box, { box: 'border-box' });
       refit();
       if (initial && !sizeObserver) queueMicrotask(refit);

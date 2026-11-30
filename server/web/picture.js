@@ -168,7 +168,7 @@ function svgPicture(view) {
   const svg = s('svg', {
     class: `pic k-${diagram.kind}`, width: width * (view.zoom ?? 1), height: height * (view.zoom ?? 1), viewBox: `${x} ${y} ${width} ${height}`,
     'data-title-only': view.zoom < 0.64 ? '' : null,
-  }, layers.back, layers.lines, layers.boxes, layers.moved, layers.over, layers.leaders, layers.heads);
+  }, layers.back, layers.lines, layers.boxes, layers.moved, layers.leaders, layers.heads, layers.over);
   // The workbench keeps the box's scroll across redraws and opens a picture at its first box (workbench.js).
   const extender = s('svg', { class: 'ctx-extender', width: 0, height: 0, 'aria-hidden': 'true' });
   view.box = h('div', { class: 'boardbox' }, h('div', { class: 'pic-wrap', role: 'group', 'aria-label': labelOf(diagram, place) }, svg, extender));

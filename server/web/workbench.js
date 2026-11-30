@@ -347,6 +347,7 @@ function drawPicture(state) {
       const zoom = zoomControls(state);
       if (state.discussionTools) fill(state.discussionTools, zoom);
       fill(state.pictureBox, state.discussionTools ? null : zoom, controls, picture);
+      updateContextHeads(view.svg, state.zoom);
       state.zoomUI.notice.textContent = oldNotice;
       if (pinchInterrupted) state.zoomUI.notice.textContent = '그림이 바뀌어 확대를 멈췄어요. 두 손가락으로 다시 확대해 주세요.';
       const newControls = [state.zoomUI.decrease, state.zoomUI.increase, state.zoomUI.fit, state.zoomUI.readable];

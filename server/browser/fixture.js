@@ -63,10 +63,11 @@ function populate(db) {
       data.elements(diagram.drawing, [
         { key: 'context-a', kind: 'context', name: 'Context A', detail: { box: { x: 30, y: 1240, width: 360, height: 220 } } },
         { key: 'context-b', kind: 'context', status: 'removed', name: 'Context B', detail: { box: { x: 454, y: 1240, width: 360, height: 220 } } },
-        { key: 'context-i', kind: 'context', name: '접속 통제', detail: { box: { x: 878, y: 1240, width: 180, height: 220 } } },
+        { key: 'context-i', kind: 'context', name: '접속 통제 및 여러 기기와 계정의 연결을 확인하는 매우 긴 컨텍스트 이름', detail: { box: { x: 878, y: 1240, width: 180, height: 220 } } },
       ]);
       const discussion = data.thread(diagram, { target: 'diagram', body: question });
       data.comment(discussion, { body: '첫 단계 카드에서 열 수 있어요.' });
+      data.thread(diagram, { elementKey: 'context-a', author: 'agent', body: '이 컨텍스트를 확인해 주세요.' });
       data.confirm(space, diagram);
       data.snapshot(space, { title: projectTitle });
       const newDrawing = data.drawing(space, diagram.id);
