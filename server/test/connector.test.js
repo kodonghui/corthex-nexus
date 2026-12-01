@@ -49,13 +49,15 @@ test('connector credential and stateless MCP lifecycle', async (t) => {
   assert.ok(tools.every(tool => tool.title && typeof tool.annotations.readOnlyHint === 'boolean' && tool.annotations.destructiveHint === false));
   const result = await send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_projects', arguments: {} } });
   assert.equal(result.status, 200);
-  assert.ok((await result.json()).result.content.length);
+  const projects = JSON.parse((await result.json()).result.content[0].text);
+  assert.equal(projects.url, 'https://nexus.example.test/p');
+  assert.equal(projects.projects.find(item => item.name === 'interaction-demo').url, 'https://nexus.example.test/p/interaction-demo');
   const invoke = async (name, args) => {
     const reply = await send({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name, arguments: args } });
     assert.equal(reply.status, 200);
     return (await reply.json()).result;
   };
-  await fetch(`${server.url}/api/current-view`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: randomUUID(), path: '/p/interaction-demo', selection: null, visible: true }) });
+  assert.equal((await fetch(`${server.url}/api/current-view`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ device: randomUUID(), path: '/p/interaction-demo', selection: null, visible: true }) })).status, 200);
   const view = JSON.parse((await invoke('get_current_view', {})).content[0].text);
   assert.equal(view.most_recent_visible.url, 'https://nexus.example.test/p/interaction-demo');
   const project = JSON.parse((await invoke('get_project', { project: 'interaction-demo' })).content[0].text);
@@ -258,7 +260,7 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   const sharedDoc = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 22, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'multi', path: '/items/06-api' } } });
   assert.equal(JSON.parse(sharedDoc.json.result.content[0].text).url, 'https://nexus.example.test/p/multi/_/06-api');
   const multiDoc = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 20, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'multi', path: '/parts/api/06-api.md' } } });
-  assert.equal(JSON.parse(multiDoc.json.result.content[0].text).url, 'https://nexus.example.test/p/multi');
+  assert.equal(JSON.parse(multiDoc.json.result.content[0].text).url, 'https://nexus.example.test/p/multi/api/06-api');
   const missingDoc = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 21, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'missing', stage: '06-api' } } });
   assert.equal(missingDoc.json.result.isError, true);
   data.project('other');

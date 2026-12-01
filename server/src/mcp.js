@@ -23,7 +23,7 @@ const string = { type: 'string' };
 const tools = [
   ['get_current_view', 'Current views', 'Read reported views and ages in tab-ID order, not focus order. most_recent_visible is the most recently reported visible tab, not proof of focus. A displayed diagram can differ from a stale address. Follow next_after with after to continue.', { after: { type: 'string', pattern: '^[0-9a-fA-F-]{36}$' } }, []],
   ['list_projects', 'List projects', 'Read the available projects; use offset to continue.', { offset: { type: 'integer', minimum: 0 } }, []],
-  ['get_project', 'Read a project', 'Read one project stage at a time. Follow both next_offset and next_diagram_offset; start each new stage at diagram offset zero.', { project: string, offset: { type: 'integer', minimum: 0 }, diagram_offset: { type: 'integer', minimum: 0 } }, ['project']],
+  ['get_project', 'Read a project', 'Read one project stage at a time. For a picture link, call get_picture. Follow both next_offset and next_diagram_offset; start each new stage at diagram offset zero.', { project: string, offset: { type: 'integer', minimum: 0 }, diagram_offset: { type: 'integer', minimum: 0 } }, ['project']],
   ['get_picture', 'Read a picture', 'Read a picture and its elements and relationships. Use pin_drawing for add_pin; null means pins are unavailable. Follow next_offset; for a large element concatenate element_fragment using next_element_offset, then parse the joined JSON.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 }, element_offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
   ['get_document', 'Read a document', 'Give a stage to list its document paths, then give a path to read that document in chunks. Use the returned offset to continue.', { project: string, stage: string, path: string, offset: { type: 'integer', minimum: 0 } }, ['project']],
   ['list_pins', 'List pins', 'Read pins on a picture; use offset to continue.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
@@ -100,6 +100,8 @@ export function createMcp({ store, settings, now, write, log }) {
     if (!row) throw new ToolError('project not found');
     const parts = projectHead(store, row).parts;
     if (!STAGES.includes(stage)) return link(projectHref(project));
+    const partPath = path?.match(/^\/parts\/([^/]+)\//);
+    if (partPath && parts.includes(partPath[1])) return link(stageHref(project, partPath[1], stage));
     if (path?.startsWith('/items/')) return link(stageHref(project, '', stage));
     const picture = path?.match(/^\/pictures\/[^/]+(?:\/([^/]+))?$/);
     if (picture && (!picture[1] || parts.includes(picture[1]))) return link(stageHref(project, picture[1] ?? '', stage));
@@ -120,6 +122,7 @@ export function createMcp({ store, settings, now, write, log }) {
         const path = new URL(view.path, 'https://local.invalid');
         const exists = view.diagram && view.project && store.prepare('SELECT 1 FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.id = ?').get(view.project, keyOf('dg', view.diagram));
         if (exists) path.searchParams.set('d', view.diagram);
+        else if (view.diagram) path.searchParams.delete('d');
         return { ...view, url: link(path.pathname + path.search) };
       });
       const most_recent = current[0] ?? null;
@@ -130,7 +133,7 @@ export function createMcp({ store, settings, now, write, log }) {
     }
     if (name === 'list_projects') {
       const list = listProjects(store).projects;
-      return pageRows(list, offset, 50, (projects, next_offset) => ({ projects, next_offset }));
+      return pageRows(list, offset, 50, (projects, next_offset) => ({ url: link('/p'), projects: projects.map(item => ({ ...item, url: link(projectHref(item.name)) })), next_offset }));
     }
     if (name === 'get_project') {
       const value = readProject(store, project);

@@ -26,7 +26,7 @@ The process allows 120 requests per minute per valid connector credential and 12
 | `list_pins` | `project`, `diagram`, optional `offset`; paged pins. |
 | `add_pin` | `project`, `diagram`, `drawing`, `x`, `y`, `note`, optional `screen`, and `idempotency_key`. Use `nw_` and 12 characters from `0123456789abcdefghjkmnpqrstvwxyz`; retry the same write with the same key. A stale drawing is refused. |
 
-Connector results for current views, projects, pictures, documents and pins include an absolute HTTPS `url` for the corresponding screen, based on the configured public host. Current views carry a URL per view; document reads link to their stage when unambiguous, or their project when the part is ambiguous. Connector instructions tell clients to provide these links, avoid other NEXUS addresses and browser tools, and speak of names rather than IDs.
+Connector results for current views, projects, pictures, documents and pins include an absolute HTTPS `url` for the corresponding screen, based on the configured public host. Current views carry a URL per view and a top-level URL for the most recently reported visible view, or the most recent view if none is visible, or home if no views exist; project lists include a URL for the list and each project; document reads link to their stage when unambiguous, or their project when the part is ambiguous. Connector instructions tell clients to provide these links, avoid other NEXUS addresses and browser tools, and speak of names rather than IDs.
 
 Set `NEXUS_PUBLIC_HOST` to the public screen hostname when `NEXUS_MCP_HOST` is enabled. The server refuses to start if it is missing or is not a lowercase hostname without a port; configure the deployment default outside this public repository.
 
