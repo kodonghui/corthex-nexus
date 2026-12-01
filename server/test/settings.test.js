@@ -27,22 +27,22 @@ const NO_TOOLS = { notion: null, jira: null };
 test('the defaults listen on loopback port 8787', () => {
   assert.deepEqual(
     readSettings(withGate({ NEXUS_DATA_DIR: DATA })),
-    { host: '127.0.0.1', mcpHost: '', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: '127.0.0.1', mcpHost: '', publicHost: '', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
   assert.deepEqual(
     readSettings(withGate({ NEXUS_HOST: '', NEXUS_PORT: '', NEXUS_DATA_DIR: DATA })),
-    { host: '127.0.0.1', mcpHost: '', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: '127.0.0.1', mcpHost: '', publicHost: '', port: 8787, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
 });
 
 test('the environment sets the host, the port and the data folder', () => {
   assert.deepEqual(
     readSettings(withGate({ NEXUS_HOST: '::1', NEXUS_PORT: '9000', NEXUS_DATA_DIR: DATA })),
-    { host: '::1', mcpHost: '', port: 9000, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: '::1', mcpHost: '', publicHost: '', port: 9000, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
   assert.deepEqual(
     readSettings(withGate({ NEXUS_HOST: 'localhost', NEXUS_PORT: '0', NEXUS_DATA_DIR: DATA })),
-    { host: 'localhost', mcpHost: '', port: 0, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
+    { host: 'localhost', mcpHost: '', publicHost: '', port: 0, dataDirectory: DATA, backup: BACKUP, gate: GATE, tools: NO_TOOLS },
   );
   // The folder is kept in its plain form.
   assert.equal(readSettings(withGate({ NEXUS_DATA_DIR: join(DATA, 'sub', '..') })).dataDirectory, DATA);
@@ -52,7 +52,7 @@ test('the environment sets the host, the port and the data folder', () => {
 
 test('the connector host is optional and must be an exact hostname', () => {
   const env = withGate({ NEXUS_DATA_DIR: DATA });
-  assert.equal(readSettings({ ...env, NEXUS_MCP_HOST: 'example.test' }).mcpHost, 'example.test');
+  assert.equal(readSettings({ ...env, NEXUS_MCP_HOST: 'example.test', NEXUS_PUBLIC_HOST: 'nexus.example.test' }).mcpHost, 'example.test');
   for (const value of ['https://example.test', 'example.test:443', 'EXAMPLE.TEST', '127.0.0.1']) {
     assert.throws(() => readSettings({ ...env, NEXUS_MCP_HOST: value }), error => error.setting === 'NEXUS_MCP_HOST');
   }
@@ -218,4 +218,13 @@ test('the data folder names its drive on Windows, so it does not depend on where
   if (process.platform === 'win32') {
     assert.throws(() => readSettings(withGate({ NEXUS_DATA_DIR: '\\nexus-data' })), { setting: 'NEXUS_DATA_DIR' });
   }
+});
+
+test('public host must be configured and safe when the connector is enabled', () => {
+  const env = withGate({ NEXUS_DATA_DIR: DATA, NEXUS_MCP_HOST: 'example.test' });
+  assert.throws(() => readSettings(env), error => error.setting === 'NEXUS_PUBLIC_HOST');
+  for (const host of ['https://example.test', 'example.test/path', 'example.test:443', 'example.test?wrong=1']) {
+    assert.throws(() => readSettings({ ...env, NEXUS_PUBLIC_HOST: host }), error => error.setting === 'NEXUS_PUBLIC_HOST');
+  }
+  assert.equal(readSettings({ ...env, NEXUS_PUBLIC_HOST: 'nexus.example.test' }).publicHost, 'nexus.example.test');
 });

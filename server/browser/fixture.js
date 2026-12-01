@@ -96,7 +96,7 @@ export async function startFixture({ folder, port = 0 } = {}) {
   if (temporary) populate(db);
   const local = localGate();
   const signIn = local.token();
-  const settings = Object.freeze({ host: '127.0.0.1', port, allowLocalMcp: true });
+  const settings = Object.freeze({ host: '127.0.0.1', port, allowLocalMcp: true, publicHost: 'nexus.example.test' });
   const app = createApp({ settings, routes: ROUTES, log: jsonLines({ write() {} }), store: db, gate: local.gate, pages: createPages() });
   const server = createServer((request, response) => {
     if (request.headers.host !== `${settings.host}:${server.address().port}`) {
