@@ -83,7 +83,8 @@ export function readSettings(env = process.env) {
   const mcpHost = valueOf(env, 'NEXUS_MCP_HOST');
   if (mcpHost && !HOST_NAME.test(mcpHost)) throw new SettingsError('NEXUS_MCP_HOST', 'must be a lowercase host name without a port');
   const publicHost = valueOf(env, 'NEXUS_PUBLIC_HOST');
-  if ((mcpHost && !publicHost) || (publicHost && !HOST_NAME.test(publicHost))) throw new SettingsError('NEXUS_PUBLIC_HOST', 'must be a lowercase host name without a port');
+  if (mcpHost && !publicHost) throw new SettingsError('NEXUS_PUBLIC_HOST', 'is required when the connector is enabled');
+  if (publicHost && !HOST_NAME.test(publicHost)) throw new SettingsError('NEXUS_PUBLIC_HOST', 'must be a lowercase host name without a port');
   return Object.freeze({
     host,
     mcpHost,

@@ -246,6 +246,15 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   assert.equal((await request('POST', '/api/current-view', owner, staleAddress)).status, 200);
   const staleView = await request('POST', '/mcp', headers, rpc);
   assert.equal(JSON.parse(staleView.json.result.content[0].text).most_recent_visible.url, `https://nexus.example.test/p/demo/_/01-domain?d=${picture.diagram}`);
+  assert.equal((await request('POST', '/api/current-view', owner, { ...staleAddress, picture: { ...picture, drawing: null } })).status, 200);
+  const undrawnView = await request('POST', '/mcp', headers, rpc);
+  assert.equal(JSON.parse(undrawnView.json.result.content[0].text).most_recent_visible.url, `https://nexus.example.test/p/demo/_/01-domain?d=${picture.diagram}`);
+  const multi = data.project('multi', { parts: ['web', 'api'] });
+  data.document(multi, '/parts/api/06-api.md', '06-api', 'API document');
+  const multiDoc = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 20, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'multi', path: '/parts/api/06-api.md' } } });
+  assert.equal(JSON.parse(multiDoc.json.result.content[0].text).url, 'https://nexus.example.test/p/multi');
+  const missingDoc = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 21, method: 'tools/call', params: { name: 'get_document', arguments: { project: 'missing', stage: '06-api' } } });
+  assert.equal(missingDoc.json.result.isError, true);
   data.project('other');
   assert.equal((await request('POST', '/api/current-view', owner, { ...first, path: '/p/other/_/01-domain' })).status, 400);
   assert.equal((await request('POST', '/api/current-view', owner, first)).status, 200);

@@ -3,9 +3,11 @@ import { currentViews } from './current-view.js';
 import { readDiagram } from './diagram.js';
 import { needsPictureReview } from './picture-review.js';
 import { requestKeyOf } from './keys.js';
+import { keyOf } from './ids.js';
+import { diagramPart } from './todo.js';
 import { listProjects } from './owner.js';
 import { PIN_ROUTES } from './pins.js';
-import { readProject } from './project.js';
+import { projectHead, readProject } from './project.js';
 import { BodyAborted, readJson } from './body.js';
 import { Problem } from './problem.js';
 import { projectHref, stageHref } from '../web/address.js';
@@ -89,14 +91,16 @@ export function createMcp({ store, settings, now, write, log }) {
     return `https://${settings.publicHost}${path}`;
   };
   const pictureLink = (project, diagram) => {
-    const value = readDiagram(store, project, diagram);
-    if (typeof value === 'string') throw new ToolError('picture not found');
-    return link(stageHref(project, value.part, value.stage, { diagram }));
+    const row = store.prepare(`SELECT d.id, d.stage, d.kind, d.source_key FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.id = ?`).get(project, keyOf('dg', diagram));
+    if (!row) return null;
+    return link(stageHref(project, diagramPart(store, row), row.stage, { diagram }));
   };
   const documentLink = (project, stage) => {
-    if (!STAGES.includes(stage)) return link(projectHref(project));
-    const row = readProject(store, project)?.stages.find(item => item.stage === stage);
-    return link(stageHref(project, row?.part ?? '', stage));
+    const row = store.prepare('SELECT id, name, held_commit FROM project_spaces WHERE name = ?').get(project);
+    if (!row) throw new ToolError('project not found');
+    const parts = projectHead(store, row).parts;
+    if (!STAGES.includes(stage) || parts.length > 1) return link(projectHref(project));
+    return link(stageHref(project, parts[0] ?? '', stage));
   };
   function limited(kind) {
     const at = now();
@@ -109,7 +113,7 @@ export function createMcp({ store, settings, now, write, log }) {
   async function call(name, args, credential) {
     const { project, diagram, offset = 0 } = args;
     if (name === 'get_current_view') {
-      const current = currentViews(store, now).map(view => ({ ...view, url: view.drawing && view.diagram ? pictureLink(view.project, view.diagram) : link(view.path) }));
+      const current = currentViews(store, now).map(view => ({ ...view, url: view.diagram && view.project ? pictureLink(view.project, view.diagram) ?? link(view.path) : link(view.path) }));
       const most_recent_visible = current.find(view => view.visible) ?? null;
       const sorted = current.sort((a, b) => a.device < b.device ? -1 : a.device > b.device ? 1 : 0);
       const remaining = args.after === undefined ? sorted : sorted.filter(view => view.device > args.after);
@@ -135,7 +139,7 @@ export function createMcp({ store, settings, now, write, log }) {
       const value = readDiagram(store, project, diagram);
       if (typeof value === 'string') throw new ToolError('picture not found');
       const elements = value.elements ?? [];
-      return pageRows(elements, offset, 100, (items, next_offset) => ({ url: pictureLink(project, diagram), id: value.id, project: value.project, part: value.part,
+      return pageRows(elements, offset, 100, (items, next_offset) => ({ url: link(stageHref(project, value.part, value.stage, { diagram })), id: value.id, project: value.project, part: value.part,
         stage: value.stage, kind: value.kind, name: value.name, drawing: value.drawing, last_drawn: value.last_drawn,
         pin_drawing: !value.removed && needsPictureReview(value.kind) ? (value.drawing?.status === 'drawn' ? value.drawing : value.last_drawn)?.id ?? null : null,
         elements: items, next_offset }), args.element_offset ?? 0);
@@ -164,8 +168,7 @@ export function createMcp({ store, settings, now, write, log }) {
       const list = route.handle({ store, params }).body.pins;
       return pageRows(list, offset, 20, (pins, next_offset) => ({ url: pictureLink(project, diagram), pins, next_offset }));
     }
-    const target = readDiagram(store, project, diagram);
-    const url = typeof target === 'string' ? null : link(stageHref(project, target.part, target.stage, { diagram }));
+    const url = pictureLink(project, diagram);
     const key = requestKeyOf({ 'idempotency-key': `"${args.idempotency_key}"` });
     const body = { action: 'add', drawing: args.drawing, x: args.x, y: args.y, screen: args.screen ?? null, note: args.note };
     const result = await write(route, { store, params, body, caller: `connector:${credential.id}`, now }, {
