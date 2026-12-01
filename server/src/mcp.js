@@ -95,12 +95,15 @@ export function createMcp({ store, settings, now, write, log }) {
     if (!row) return null;
     return link(stageHref(project, diagramPart(store, row), row.stage, { diagram }));
   };
-  const documentLink = (project, stage) => {
+  const documentLink = (project, stage, path = null) => {
     const row = store.prepare('SELECT id, name, held_commit FROM project_spaces WHERE name = ?').get(project);
     if (!row) throw new ToolError('project not found');
     const parts = projectHead(store, row).parts;
-    if (!STAGES.includes(stage) || parts.length > 1) return link(projectHref(project));
-    return link(stageHref(project, parts[0] ?? '', stage));
+    if (!STAGES.includes(stage)) return link(projectHref(project));
+    if (path?.startsWith('/items/')) return link(stageHref(project, '', stage));
+    const picture = path?.match(/^\/pictures\/[^/]+(?:\/([^/]+))?$/);
+    if (picture && (!picture[1] || parts.includes(picture[1]))) return link(stageHref(project, picture[1] ?? '', stage));
+    return parts.length === 0 ? link(stageHref(project, '', stage)) : link(projectHref(project));
   };
   function limited(kind) {
     const at = now();
@@ -113,11 +116,17 @@ export function createMcp({ store, settings, now, write, log }) {
   async function call(name, args, credential) {
     const { project, diagram, offset = 0 } = args;
     if (name === 'get_current_view') {
-      const current = currentViews(store, now).map(view => ({ ...view, url: view.diagram && view.project ? pictureLink(view.project, view.diagram) ?? link(view.path) : link(view.path) }));
+      const current = currentViews(store, now).map(view => {
+        const path = new URL(view.path, 'https://local.invalid');
+        const exists = view.diagram && view.project && store.prepare('SELECT 1 FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.id = ?').get(view.project, keyOf('dg', view.diagram));
+        if (exists) path.searchParams.set('d', view.diagram);
+        return { ...view, url: link(path.pathname + path.search) };
+      });
+      const most_recent = current[0] ?? null;
       const most_recent_visible = current.find(view => view.visible) ?? null;
       const sorted = current.sort((a, b) => a.device < b.device ? -1 : a.device > b.device ? 1 : 0);
       const remaining = args.after === undefined ? sorted : sorted.filter(view => view.device > args.after);
-      return pageRows(remaining, 0, 20, (views, next_offset) => ({ url: most_recent_visible?.url ?? link('/'), views, next_after: next_offset !== null && views.length ? views.at(-1).device : null, most_recent_visible }));
+      return pageRows(remaining, 0, 20, (views, next_offset) => ({ url: most_recent_visible?.url ?? most_recent?.url ?? link('/'), views, next_after: next_offset !== null && views.length ? views.at(-1).device : null, most_recent_visible }));
     }
     if (name === 'list_projects') {
       const list = listProjects(store).projects;
@@ -160,7 +169,7 @@ export function createMcp({ store, settings, now, write, log }) {
       if (offset > 0 && low(text.charCodeAt(offset)) && high(text.charCodeAt(offset - 1))) throw new ToolError('invalid document offset');
       let end = Math.min(offset + 10_000, text.length);
       if (end < text.length && high(text.charCodeAt(end - 1)) && low(text.charCodeAt(end))) end -= 1;
-      return { url: documentLink(project, row.stage), text: text.slice(offset, end), next_offset: end < text.length ? end : null };
+      return { url: documentLink(project, row.stage, args.path), text: text.slice(offset, end), next_offset: end < text.length ? end : null };
     }
     const route = PIN_ROUTES.find(r => r.action === (name === 'list_pins' ? 'listPicturePins' : 'changeAgentPin'));
     const params = { project, diagram };
