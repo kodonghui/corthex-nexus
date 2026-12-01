@@ -10337,7 +10337,7 @@ paths:
           "404": The endpoint names no resource.
           "409": Pin idempotency conflicts are tool errors in JSON-RPC.
           default: Transport errors are deliberately limited to generic JSON errors.
-      description: "JSON-RPC Streamable HTTP without a session. A connector credential is restricted to the seven read and pin tools; confirmation and cancellation are unavailable. Unsupported MCP-Protocol-Version headers receive 400; GET receives 405 because no server-initiated stream is offered."
+      description: "JSON-RPC Streamable HTTP without a session. A connector credential is restricted to the seven read and pin tools; confirmation and cancellation are unavailable. Screen results carry absolute HTTPS URLs built from the configured public hostname. Current-view top-level url selects the most recently reported visible view, otherwise the most recent view, otherwise home. Project lists include list and project links. Server and tool instructions tell clients to share those links without opening a browser, using names in conversation. Unsupported MCP-Protocol-Version headers receive 400; GET receives 405 because no server-initiated stream is offered."
       security:
         - connectorBearer: []
       requestBody:

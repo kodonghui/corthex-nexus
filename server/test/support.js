@@ -49,7 +49,7 @@ export function testStore(t) {
 export async function startServer({ routes = [], store = null, gate = null, now, pages = null, mcpHost = '' } = {}) {
   const text = [];
   const stream = { write: (chunk) => text.push(chunk) };
-  const settings = Object.freeze({ host: '127.0.0.1', port: 0, mcpHost });
+  const settings = Object.freeze({ host: '127.0.0.1', port: 0, mcpHost, publicHost: 'nexus.example.test' });
   const server = createNexusServer({ settings, routes, log: jsonLines(stream), store, gate, now, pages });
   server.listen(settings.port, settings.host);
   await once(server, 'listening');
