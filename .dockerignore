@@ -1,13 +1,17 @@
 **
 !server/
+server/**
 !server/package.json
 !server/src/
 !server/src/**
 !server/web/
 !server/web/**
 !db/
+db/**
 !db/migrations/
 !db/migrations/**
 !deploy/
+deploy/**
 !deploy/seoul/
+deploy/seoul/**
 !deploy/seoul/Dockerfile

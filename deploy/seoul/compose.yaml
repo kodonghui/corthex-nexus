@@ -56,8 +56,18 @@ services:
     cpus: 0.5
     command: ["tunnel", "--config", "/config/tunnel.yml", "run"]
     volumes:
-      - ${NEXUS_TUNNEL_CONFIG:?set NEXUS_TUNNEL_CONFIG}:/config/tunnel.yml:ro
-      - ${NEXUS_TUNNEL_CREDENTIALS:?set NEXUS_TUNNEL_CREDENTIALS}:/config/credentials.json:ro
+      - type: bind
+        source: ${NEXUS_TUNNEL_CONFIG:?set NEXUS_TUNNEL_CONFIG}
+        target: /config/tunnel.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${NEXUS_TUNNEL_CREDENTIALS:?set NEXUS_TUNNEL_CREDENTIALS}
+        target: /config/credentials.json
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       nexus:
         condition: service_healthy
