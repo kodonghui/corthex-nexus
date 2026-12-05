@@ -1,0 +1,16 @@
+# Compose deployment
+
+Build from a clean checkout matching the running release, with no untracked or ignored files in `server/`. The server image includes the server and database migrations; secrets and data stay outside the image and repository. Both services run as UID and GID 1000. The app starts with umask 0077. The tunnel uses a separate private configuration and read-only credentials.
+
+Set the following variables in a private Compose environment file outside the checkout: `NEXUS_ENV_FILE` (the existing server environment file), `NEXUS_DATA_PATH`, `NEXUS_BACKUP_PATH`, `NEXUS_PUBLIC_HOST`, `NEXUS_MCP_HOST`, `NEXUS_RELEASE`, `NEXUS_BIND_PORT`, `NEXUS_TUNNEL_CONFIG`, and `NEXUS_TUNNEL_CREDENTIALS`. The tunnel configuration must refer to `/config/credentials.json` and route the public hostname to `http://nexus:<container-port>`. Keep the original tunnel configuration for systemd rollback. Set `NEXUS_BIND_PORT` for an isolated test; do not start a second server against the production data or backup directory. Set `NEXUS_CONTAINER_PORT` to override the container port, and leave `NEXUS_MCP_HOST` empty to disable the connector. Build a fresh image for each release tag before starting it. Keep all configuration files private.
+
+Use a unique project name with every Compose command. Build and test against a restored copy of the data and a separate backup directory, without the tunnel profile. Before the switch, stop and disable the original server and tunnel units, and ensure the data and backup directories already exist and are writable by UID 1000. For production, start with `--profile tunnel up -d`. Check the service health, local HTTP response, public access, and scheduled backup settings. The environment file's backup time is preserved and the backup directory is mounted at `/backups`.
+
+If the switch fails, stop the Compose project before restarting the original units:
+
+```sh
+sg docker -c 'docker compose --env-file <private-compose-env> -p nexus-v3 -f deploy/seoul/compose.yaml --profile tunnel down'
+systemctl --user enable --now <server-unit> <tunnel-unit>
+```
+
+Restore a backup only when needed: stop whichever app instance is running, verify the checksum, and copy the saved data into the original data directory with its private permissions. Restart only one instance. A backup restores the state at its creation time and therefore discards later writes.

@@ -33,6 +33,8 @@ python -m unittest discover -s tests -v
 python tools/public_history_check.py HEAD
 (cd server && node --test)
 (cd server && node --test browser/interactions.js)
+NEXUS_ENV_FILE=/dev/null NEXUS_DATA_PATH=/tmp/nexus-data-example NEXUS_BACKUP_PATH=/tmp/nexus-backup-example NEXUS_PUBLIC_HOST=example.invalid NEXUS_MCP_HOST=example.invalid NEXUS_RELEASE=test NEXUS_BIND_PORT=18787 NEXUS_TUNNEL_CONFIG=/tmp/tunnel-example.yml NEXUS_TUNNEL_CREDENTIALS=/tmp/credentials-example.json docker compose -p nexus-ci -f deploy/seoul/compose.yaml --profile tunnel config --quiet
+docker build -t nexus-ci-test -f deploy/seoul/Dockerfile .
 ```
 
 The tests check the hub pin, the public-safety rules on the tree, and the pinned hub reading `.corthex/` and running the push job's lines on this tree without a server. `node --test` runs the v3 server's tests in `server/` with Node's own test runner. The browser suite uses the installed Chrome executable, or a Chromium executable selected with `CHROME_PATH`. The server has no dependency to install. `.github/workflows/check.yml` runs them all, the history check and Gitleaks over the whole history, and reports `all-checks`. When more v3 code arrives, add its tests and build to that workflow and to this list. No test uses real credentials or a paid API.
