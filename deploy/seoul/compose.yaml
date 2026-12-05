@@ -1,0 +1,73 @@
+services:
+  nexus:
+    build:
+      context: ../..
+      dockerfile: deploy/seoul/Dockerfile
+    image: nexus-v3:${NEXUS_RELEASE:?set NEXUS_RELEASE}
+    user: "1000:1000"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    mem_limit: 512m
+    cpus: 1.0
+    env_file:
+      - ${NEXUS_ENV_FILE:?set NEXUS_ENV_FILE}
+    environment:
+      NEXUS_HOST: 0.0.0.0
+      NEXUS_PORT: ${NEXUS_CONTAINER_PORT:-8787}
+      NEXUS_DATA_DIR: /data
+      NEXUS_BACKUP_DIR: /backups
+      NEXUS_MCP_HOST: ${NEXUS_MCP_HOST?set NEXUS_MCP_HOST}
+      NEXUS_PUBLIC_HOST: ${NEXUS_PUBLIC_HOST:?set NEXUS_PUBLIC_HOST}
+    volumes:
+      - type: bind
+        source: ${NEXUS_DATA_PATH:?set NEXUS_DATA_PATH}
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${NEXUS_BACKUP_PATH:?set NEXUS_BACKUP_PATH}
+        target: /backups
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:${NEXUS_BIND_PORT:?set NEXUS_BIND_PORT}:${NEXUS_CONTAINER_PORT:-8787}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:' + process.env.NEXUS_PORT + '/', r => {r.resume(); process.exit(r.statusCode === 200 ? 0 : 1)}).on('error', () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 15s
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    user: "1000:1000"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    mem_limit: 256m
+    cpus: 0.5
+    command: ["tunnel", "--config", "/config/tunnel.yml", "run"]
+    volumes:
+      - type: bind
+        source: ${NEXUS_TUNNEL_CONFIG:?set NEXUS_TUNNEL_CONFIG}
+        target: /config/tunnel.yml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${NEXUS_TUNNEL_CREDENTIALS:?set NEXUS_TUNNEL_CREDENTIALS}
+        target: /config/credentials.json
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      nexus:
+        condition: service_healthy

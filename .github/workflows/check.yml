@@ -50,6 +50,20 @@ jobs:
           node-version: '24'
       - run: node --test
         working-directory: server
+      - name: Validate Compose and build the image
+        env:
+          NEXUS_ENV_FILE: /dev/null
+          NEXUS_DATA_PATH: /tmp/nexus-data-example
+          NEXUS_BACKUP_PATH: /tmp/nexus-backup-example
+          NEXUS_PUBLIC_HOST: example.invalid
+          NEXUS_MCP_HOST: example.invalid
+          NEXUS_RELEASE: test
+          NEXUS_BIND_PORT: 18787
+          NEXUS_TUNNEL_CONFIG: /tmp/tunnel-example.yml
+          NEXUS_TUNNEL_CREDENTIALS: /tmp/credentials-example.json
+        run: |
+          docker compose -p nexus-ci -f deploy/seoul/compose.yaml --profile tunnel config --quiet
+          docker build -t nexus-ci-test -f deploy/seoul/Dockerfile .
       - name: Exercise the viewer with Chromium input
         env:
           CHROME_PATH: /opt/google/chrome/chrome
