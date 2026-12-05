@@ -25,7 +25,7 @@ NEXUS v3 is rebuilt from stage 01 in this repository, starting on 2026-11-22. v2
 
 ## Checks
 
-Use Python 3.12 or later, Node 24, Git and Bash. Prepare a clean checkout of the exact hub pin outside this checkout and set `CORTHEX_HUB_CHECKOUT` to it; the tests fetch nothing. Run before every commit:
+Use Python 3.12 or later, Node 24, Git, Bash, Docker and Docker Compose. Prepare a clean checkout of the exact hub pin outside this checkout and set `CORTHEX_HUB_CHECKOUT` to it; the tests fetch nothing; the image build may fetch its pinned base image. Run before every commit:
 
 ```sh
 python tools/fetch_hub_ref.py --destination <path-outside-this-checkout>
