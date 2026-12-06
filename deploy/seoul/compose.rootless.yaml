@@ -1,0 +1,6 @@
+# Container root maps to the rootless Docker user's host UID and GID.
+services:
+  nexus:
+    user: "0:0"
+  tunnel:
+    user: "0:0"
