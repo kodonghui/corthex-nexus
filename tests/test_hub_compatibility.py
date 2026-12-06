@@ -356,7 +356,7 @@ class HubCompatibilityTest(HubCheckoutCase):
         self.assertEqual(snapshot["schema"], OLD)
         self.assert_snapshot(snapshot)
 
-    def test_the_v2_configured_workflow_sends_03_to_a_v3_server(self):
+    def test_the_v3_workflow_sends_03_to_a_v3_server(self):
         # The credential pair goes in the headers that the contract's security schemes name.
         pair = {"CORTHEX_NEXUS_CLIENT_ID": "ac_" + "fixture", "CORTHEX_NEXUS_CLIENT_SECRET": "fixture" + "-pair"}
         with LoopbackServer({("GET", HELD_PATH): self.v3_held()}) as server:
@@ -368,14 +368,14 @@ class HubCompatibilityTest(HubCheckoutCase):
         self.assert_text_pictures(sent[0])
         self.assert_requests_match_the_contract(server)
         schemes = self.doc["components"]["securitySchemes"]
-        # The actual workflow explicitly keeps the legacy headers while its target is v2.
+        # The actual workflow uses the dedicated headers for v3.
         for request in server.requests:
-            for scheme, variable in (("agentClientId", "CORTHEX_NEXUS_CLIENT_ID"),
-                                     ("agentClientSecret", "CORTHEX_NEXUS_CLIENT_SECRET")):
+            for scheme, variable in (("nexusAgentClientId", "CORTHEX_NEXUS_CLIENT_ID"),
+                                     ("nexusAgentClientSecret", "CORTHEX_NEXUS_CLIENT_SECRET")):
                 self.assertEqual(request["headers"].get(schemes[scheme]["name"].lower()), pair[variable], scheme)
-            for scheme in ("nexusAgentClientId", "nexusAgentClientSecret"):
+            for scheme in ("agentClientId", "agentClientSecret"):
                 self.assertFalse(schemes[scheme]["name"].lower() in request["headers"],
-                                 "dedicated credential header unexpectedly present")
+                                 "legacy credential header unexpectedly present")
         self.assertEqual((code, row["outcome"], row["answer"]["sent"]), (0, "done", True), row)
 
     def test_a_v3_push_job_uses_dedicated_headers_after_override_removal(self):
@@ -438,7 +438,8 @@ class HubCompatibilityTest(HubCheckoutCase):
     # TASK-431: the running v2.
 
     def test_a_v2_server_gets_02_from_the_push_job(self):
-        pair = {"CORTHEX_NEXUS_CLIENT_ID": "ac_fixture", "CORTHEX_NEXUS_CLIENT_SECRET": "fixture-pair"}
+        pair = {"CORTHEX_NEXUS_CLIENT_ID": "ac_fixture", "CORTHEX_NEXUS_CLIENT_SECRET": "fixture-pair",
+                "CORTHEX_NEXUS_AUTH_HEADERS": "cf-access"}
         with LoopbackServer({("GET", HELD_PATH): self.v2_held()}) as server:
             server.answers[("POST", PUSH_PATH)] = (200, self.v2_pushed(8))
             code, row = self.push_job(server, **pair)
