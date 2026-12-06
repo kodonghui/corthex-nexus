@@ -437,7 +437,7 @@ class HubCompatibilityTest(HubCheckoutCase):
 
     # TASK-431: the running v2.
 
-    def test_a_v2_server_gets_02_from_the_push_job(self):
+    def test_a_v2_server_gets_02_from_the_push_job_with_legacy_override(self):
         pair = {"CORTHEX_NEXUS_CLIENT_ID": "ac_fixture", "CORTHEX_NEXUS_CLIENT_SECRET": "fixture-pair",
                 "CORTHEX_NEXUS_AUTH_HEADERS": "cf-access"}
         with LoopbackServer({("GET", HELD_PATH): self.v2_held()}) as server:
