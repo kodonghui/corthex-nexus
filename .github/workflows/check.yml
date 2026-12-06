@@ -63,6 +63,7 @@ jobs:
           NEXUS_TUNNEL_CREDENTIALS: /tmp/credentials-example.json
         run: |
           docker compose -p nexus-ci -f deploy/seoul/compose.yaml --profile tunnel config --quiet
+          docker compose -p nexus-ci -f deploy/seoul/compose.yaml -f deploy/seoul/compose.rootless.yaml --profile tunnel config --format json | python -c 'import json, sys; services = json.load(sys.stdin)["services"]; assert services["nexus"]["user"] == services["tunnel"]["user"] == "0:0"; assert all(port["host_ip"] == "127.0.0.1" for port in services["nexus"]["ports"])'
           docker build -t nexus-ci-test -f deploy/seoul/Dockerfile .
       - name: Exercise the viewer with Chromium input
         env:
