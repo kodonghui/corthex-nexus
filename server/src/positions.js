@@ -48,10 +48,15 @@ function statementsOf(store) {
   if (statements === undefined) {
     statements = {
       project: store.prepare('SELECT id FROM project_spaces WHERE name = ?'),
-      diagram: store.prepare('SELECT id, stage, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
+      diagram: store.prepare('SELECT id, stage, kind, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
       // The drawing the diagram shows: its latest that drew (SPEC-001).
       shown: store.prepare("SELECT id FROM drawings WHERE diagram_id = ? AND status = 'drawn' ORDER BY id DESC LIMIT 1"),
       element: store.prepare('SELECT element_key, kind, detail FROM elements WHERE drawing_id = ? AND element_key = ?'),
+      // Match flowDiagram's legacy reflow: a context still contains a positioned row sticky.
+      legacyFlow: store.prepare(`SELECT 1 AS legacy FROM elements e JOIN elements c
+        ON c.drawing_id = e.drawing_id AND c.element_key = e.parent_key AND c.kind = 'context'
+        WHERE e.drawing_id = ? AND e.kind IN ('event','command','aggregate','policy','read_model','hotspot','external')
+        AND json_type(e.detail, '$.box') = 'object' LIMIT 1`),
       position: store.prepare('SELECT x, y FROM element_positions WHERE diagram_id = ? AND element_key = ?'),
       reset: store.prepare('DELETE FROM element_positions WHERE diagram_id = ? AND element_key = ?'),
       move: store.prepare(
@@ -129,6 +134,12 @@ function moveElement({ store, params, body, now }) {
   if (expected !== undefined) {
     const current = statements.position.get(diagramId, element) ?? JSON.parse(row.detail).box;
     if (current.x !== expected.x || current.y !== expected.y) throw new Problem('position_changed');
+  }
+  // The legacy flow view rebuilds these boxes in new coordinates; reject even a stale
+  // client's write rather than store a place that will be ignored on the next read.
+  if (diagram.kind === 'ddd_board' && ['external', 'hotspot'].includes(row.kind)
+    && statements.legacyFlow.get(Number(shown.id)) !== undefined) {
+    throw invalidRequest('element', 'this legacy flow element cannot keep a new position until its drawing is updated');
   }
   const time = new Date(now()).toISOString();
   if (reset === true) {

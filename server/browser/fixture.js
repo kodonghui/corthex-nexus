@@ -19,6 +19,9 @@ export const project = '/p/interaction-demo';
 export const domain = project + '/_/01-domain';
 export const contextDemo = '/p/context-demo/_/01-domain';
 export const contextReview = '/p/context-map-review/_/01-domain';
+export const contextLegacy = '/p/context-legacy/_/01-domain';
+export const contextMove = '/p/context-move/_/01-domain';
+export const contextLegacyRemoved = '/p/context-legacy-removed/_/01-domain';
 export const document = project + '/_/02-prd';
 export const flow = project + '/_/03-user-flow';
 export const erd = project + '/_/05-erd';
@@ -137,6 +140,33 @@ function populate(db, contextReferences) {
   data.thread(map, { elementKey: 'context-review', author: 'agent', body: '이 이름을 사용할까요?' });
   const edit = data.changeSet(review, map);
   data.change(edit, { element: 'context-review', name: '도서 대여 기록과 반환 날짜 확인' });
+
+  // The old drawing uses row boxes in the context. The new one has only flow geometry.
+  // Both have an external summary and an unassigned hotspot; old coordinates are historical.
+  for (const [legacy, removed] of [[true,false], [false,false], [true,true]]) {
+    const name = removed ? 'context-legacy-removed' : legacy ? 'context-legacy' : 'context-move';
+    const space = data.project(name, { title: removed ? '지운 흐름 보드 예시' : legacy ? '이전 흐름 보드 예시' : '새 흐름 보드 예시' });
+    const diagram = data.diagram(space, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: '이동 검증', removed });
+    data.elements(diagram.drawing, [
+      { key: 'move-lane', kind: 'lane', name: '예약', detail: { box: { x: 30, y: 30, width: 400, height: 100 } } },
+      { key: 'move-event', kind: 'event', parent: 'move-lane', name: '예약됨', detail: { box: { x: 150, y: 40, width: 148, height: 80 } } },
+      { key: 'CTX-001', kind: 'context', trace_id: 'CTX-001', name: '예약', detail: { rows: [['move-command']],
+        box: { x: 30, y: 180, width: legacy ? 820 : 260, height: legacy ? 360 : 132 } } },
+      { key: 'move-command', kind: 'command', parent: 'CTX-001', name: '예약하기',
+        detail: legacy ? { box: { x: 200, y: 250, width: 148, height: 80 } } : { card: true } },
+      { key: 'move-external', kind: 'external', name: '예약 서비스', detail: {
+        box: { x: legacy ? 920 : 350, y: 180, width: 260, height: 132 } } },
+      { key: 'move-questions', kind: 'hotspot_lane', name: '핫스팟', detail: {
+        box: { x: 30, y: legacy ? 590 : 370, width: 450, height: 100 } } },
+      { key: 'move-hotspot', kind: 'hotspot', parent: 'move-questions', name: '휴관일은?', detail: {
+        box: { x: 150, y: legacy ? 600 : 380, width: 148, height: 80 } } },
+    ]);
+    if (legacy) {
+      data.position(diagram.id, 'move-external', { x: 1200, y: 410 });
+      data.position(diagram.id, 'move-hotspot', { x: 430, y: 700 });
+    }
+    if (removed) data.thread(diagram, { elementKey: 'move-external', body: '이전 기록을 확인해 주세요.' });
+  }
 }
 
 export async function startFixture({ folder, port = 0, contextReferences = false } = {}) {
@@ -163,6 +193,9 @@ export async function startFixture({ folder, port = 0, contextReferences = false
     thread: idOf('nc', 1),
     diagram: idOf('dg', 1),
     views: () => currentViews(db, Date.now),
+    positionsOf: (name) => db.prepare(`SELECT p.element_key AS key, p.x, p.y FROM element_positions p
+      JOIN diagrams d ON d.id = p.diagram_id JOIN project_spaces s ON s.id = d.project_id
+      WHERE s.name = ? ORDER BY p.element_key`).all(name).map((row) => ({ ...row })),
     openWorkshop: () => {
       const project = db.prepare("SELECT id FROM project_spaces WHERE name = 'interaction-demo'").get();
       const workshop = Number(db.prepare("INSERT INTO workshops (project_id, state, opened_at) VALUES (?, 'open', ?)").run(project.id, new Date().toISOString()).lastInsertRowid);

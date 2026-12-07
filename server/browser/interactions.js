@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { contextDemo, contextReview, contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
+import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -172,7 +172,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     await page.open(server.url + contextDemo + '?view=picture', '.pin-toggle', 1440);
     await page.until("!document.querySelector('.pin-toggle').disabled");
     await page.click('.pin-toggle');
-    await page.click('.domain-card .domain-purpose');
+    await page.click('#CTX-002 .domain-purpose');
     await page.waitFor('.review-pin-draft textarea');
     await read(`(() => { const field = document.querySelector('.review-pin-draft textarea'); field.value = '대출 기간을 확인해 주세요.'; field.dispatchEvent(new Event('input', {bubbles:true})); })()`);
     await page.click('.review-pin-draft button[type=submit]');
@@ -189,12 +189,145 @@ test('NEXUS interactions in Chromium', async (t) => {
       await page.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await page.until(`(() => {
         const marker = document.querySelector('.domain-pin-layer .review-marker');
-        const target = document.querySelector('.domain-card .domain-purpose');
+        const target = document.querySelector('#CTX-002 .domain-purpose');
         if (!marker || !target) return false;
         const a=marker.getBoundingClientRect(), b=target.getBoundingClientRect();
         return a.left+a.width/2>=b.left-1 && a.left+a.width/2<=b.right+1 && a.top+a.height/2>=b.top-1 && a.top+a.height/2<=b.bottom+1;
       })()`);
     }
+  });
+
+  await t.test('A stored context pin scrolls the full page, stage panel, and phone modal to its marker', async () => {
+    const pin = '.review-pin-card button';
+    const marker = '.domain-pin-layer .review-marker';
+    for (const [width, inPanel] of [[1440, false], [1440, true], [390, true]]) {
+      if (inPanel) {
+        await page.open(server.url + '/p/context-demo', stage(contextDemo), width);
+        await page.click(stage(contextDemo));
+        await page.waitFor('.stage-panel .domain-card');
+        await delay(250);
+      } else {
+        await page.open(server.url + contextDemo + '?view=picture', '.domain-card', width);
+      }
+      await page.waitFor(pin);
+      await page.waitFor(marker);
+      // The pin is in the middle of a long card view, far from the list of saved pins.
+      // Use the same real pointer action in each viewport, including the fixed modal.
+      await page.point(pin);
+      const geometry = () => read(`(() => {
+        const marker = document.querySelector('${marker}').getBoundingClientRect();
+        const panel = document.querySelector('.stage-panel[open]');
+        const rect = panel?.getBoundingClientRect();
+        const top = rect?.top ?? 0, bottom = rect?.bottom ?? innerHeight;
+        const y = marker.top+marker.height/2;
+        return { visible:y>=top && y<=bottom, scroll:panel?.scrollTop ?? scrollY, page:scrollY, modal:!!panel?.matches(':modal') };
+      })()`);
+      const before = await geometry();
+      assert.equal(before.modal, inPanel && width === 390);
+      assert.equal(before.visible, false, `pin starts outside the scroll viewport: ${width}, ${inPanel}`);
+      await page.click(pin);
+      await page.until(`(() => { const m=document.querySelector('${marker}').getBoundingClientRect(), p=document.querySelector('.stage-panel[open]')?.getBoundingClientRect(); const y=m.top+m.height/2;return y>=(p?.top??0) && y<=(p?.bottom??innerHeight); })()`);
+      const after = await geometry();
+      assert.ok(after.visible && Math.abs(after.scroll-before.scroll)>100, `scroll to pin: ${width}, ${inPanel}`);
+      if (inPanel) assert.equal(after.page,before.page,'only the panel scrolls');
+    }
+  });
+
+  await t.test('Rebuilt legacy flow boxes cannot save a move that disappears; current flow moves survive redraw and reload', async () => {
+    const selectors = ['button.stk.k-external', 'button.stk.k-hotspot'];
+    const route = (path) => server.url + path + '#view=flow';
+    const geometry = (selector) => read(`(() => {
+      const button = document.querySelector(${JSON.stringify(selector)}), box = button.closest('foreignObject');
+      return {x:Number(box.getAttribute('x')),y:Number(box.getAttribute('y')),
+        fixed:button.hasAttribute('data-legacy-position-fixed'), movable:button.hasAttribute('data-diagram-movable'),cursor:getComputedStyle(button).cursor};
+    })()`);
+    const redraw = async () => {
+      await page.click('[data-domain-tab=contexts]');
+      await page.waitFor('.domain-card');
+      await page.click('[data-domain-tab=flow]');
+      await page.waitFor(selectors[0]);
+    };
+    const reload = async () => {
+      await read('window.beforeMoveReload = true');
+      await page.send('Page.reload');
+      await page.until(`window.beforeMoveReload === undefined && !!document.querySelector(${JSON.stringify(selectors[0])})`);
+    };
+    const arrow = async () => {
+      for (const type of ['keyDown','keyUp']) await page.send('Input.dispatchKeyEvent', {type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+    };
+    await page.open(route(contextLegacy), selectors[0], 1440);
+    const historical = server.positionsOf('context-legacy');
+    assert.equal(historical.length,2);
+    const fixedPositions = [];
+    for (const selector of selectors) {
+      const before = await geometry(selector);
+      assert.deepEqual([before.fixed,before.movable,before.cursor],[true,false,'pointer']);
+      assert.ok(await read(`(() => {const b=document.querySelector(${JSON.stringify(selector)}), hint=document.getElementById(b.getAttribute('aria-describedby'));return !!hint?.getBoundingClientRect().width && hint.textContent.includes('새 그림을 받은 뒤 옮길 수 있어요.');})()`),'visible and accessible move explanation');
+      fixedPositions.push(before);
+      const [x,y] = await page.point(selector);
+      await page.drag(x,y,x+40,y+20);
+      await page.click(selector);
+      assert.ok(await read("!document.body.textContent.includes('이전 그림의 이 요소는 위치를 옮길 수 없어요.')"),'selection alone is not a failed move');
+      await arrow();
+      await page.until("document.body.textContent.includes('이전 그림의 이 요소는 위치를 옮길 수 없어요.')");
+      assert.deepEqual(await geometry(selector),before);
+    }
+    await page.click('button.stk.k-event');
+    assert.ok(await read("!document.body.textContent.includes('이전 그림의 이 요소는 위치를 옮길 수 없어요.') && document.querySelector('button.stk.k-event').hasAttribute('data-diagram-movable')"),'selecting a different movable element clears the notice');
+    await delay(600);
+    assert.deepEqual(server.positionsOf('context-legacy'),historical,'no impossible new positions are written');
+    await redraw();
+    for (const [i,selector] of selectors.entries()) assert.deepEqual(await geometry(selector),fixedPositions[i]);
+    await reload();
+    for (const [i,selector] of selectors.entries()) assert.deepEqual(await geometry(selector),fixedPositions[i]);
+    assert.deepEqual(server.positionsOf('context-legacy'),historical);
+    await page.open(server.url + contextLegacy + '?view=picture#view=flow', '.stk.k-external',1440);
+    assert.ok(await read("!document.querySelector('.stk.k-external').hasAttribute('data-legacy-position-fixed')"));
+    await page.open(route(contextLegacyRemoved),selectors[0],1440);
+    await page.click(selectors[0]);
+    await arrow();
+    assert.ok(await read("!document.querySelector('button.stk.k-external').hasAttribute('data-legacy-position-fixed') && !document.querySelector('#legacy-flow-move-hint') && !document.body.textContent.includes('이전 그림의 이 요소는 위치를 옮길 수 없어요.')"),'a removed drawing offers no move explanation');
+    await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    try {
+      await page.open(route(contextLegacy),selectors[0],1280);
+      assert.ok(await read("matchMedia('(pointer: coarse)').matches && !!document.querySelector('#legacy-flow-move-hint')?.getBoundingClientRect().width"),'wide touch screen can read the move explanation without hover');
+      const [x,y] = await page.point(selectors[0]);
+      const boxRect = "(() => {const {x,y,width,height}=document.querySelector('button.stk.k-external').getBoundingClientRect();return {x,y,width,height};})()";
+      const beforeTouch = await read(boxRect);
+      await page.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[{x,y}] });
+      assert.deepEqual(await read(boxRect),beforeTouch,'the box stays beneath the finger during the tap');
+      await page.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] });
+      await page.until("document.querySelector('button.stk.k-external').getAttribute('aria-pressed')==='true' && !!document.querySelector('#legacy-flow-move-hint')?.getBoundingClientRect().width");
+      assert.ok(await read("!document.body.textContent.includes('이전 그림의 이 요소는 위치를 옮길 수 없어요.')"), 'the tap does not show a failed-move notice');
+      await page.open(route(contextLegacy),selectors[0],390);
+      assert.ok(await read("matchMedia('(pointer: coarse)').matches"), 'phone has a coarse pointer');
+      await page.click(selectors[0]);
+      assert.ok(await read("!document.querySelector('button.stk.k-external').hasAttribute('data-legacy-position-fixed') && !document.body.textContent.includes('이전 그림의 이 요소는 위치를 옮길 수 없어요.')"));
+    } finally {
+      await page.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    }
+
+    await page.open(route(contextMove), selectors[0],1440);
+    assert.deepEqual(server.positionsOf('context-move'),[]);
+    const moved = [];
+    for (const [i,selector] of selectors.entries()) {
+      const before = await geometry(selector);
+      assert.deepEqual([before.fixed,before.movable],[false,true]);
+      await page.click(selector);
+      await arrow();
+      for (let attempt=0; attempt<100 && server.positionsOf('context-move').length<i+1; attempt++) await delay(50);
+      assert.equal(server.positionsOf('context-move').length,i+1,'the actual server saved the move');
+      const after = await geometry(selector);
+      assert.notEqual(after.x,before.x);
+      moved.push(after);
+      await page.until(`document.querySelector(${JSON.stringify(selector)}).hasAttribute('data-diagram-movable')`);
+    }
+    const saved = server.positionsOf('context-move');
+    await redraw();
+    for (const [i,selector] of selectors.entries()) assert.deepEqual(await geometry(selector),moved[i]);
+    await reload();
+    for (const [i,selector] of selectors.entries()) assert.deepEqual(await geometry(selector),moved[i]);
+    assert.deepEqual(server.positionsOf('context-move'),saved);
   });
 
   await t.test('DDD contexts have distinct surfaces, readable boundaries and labels', async () => {

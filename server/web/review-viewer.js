@@ -274,7 +274,12 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (!inView(pin)) return;
     if (isDomain && activeDomainView === 'contexts' && view?.box) {
       const at = cardPoint(view.box, pin);
-      if (at) globalThis.scrollBy({ top: view.box.getBoundingClientRect().top + at.y - globalThis.innerHeight / 2 });
+      if (!at) return;
+      const top = view.box.getBoundingClientRect().top + at.y;
+      // The fixed stage panel (including its phone modal) scrolls independently of the page.
+      const panel = view.box.closest('.stage-panel');
+      if (panel) panel.scrollBy({ top: top - panel.getBoundingClientRect().top - panel.clientHeight / 2 });
+      else globalThis.scrollBy({ top: top - globalThis.innerHeight / 2 });
       return;
     }
     const board = view?.box;

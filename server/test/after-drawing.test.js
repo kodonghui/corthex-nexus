@@ -17,6 +17,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { SourceFailure } from '../src/drawing.js';
+import { dddBoard } from '../src/ddd-board.js';
+import { readDomainPicture } from '../src/domain-picture.js';
 import { changeSetsChanged, confirmationsChanged } from '../src/entries.js';
 import { idOf } from '../src/ids.js';
 import { readProject } from '../src/project.js';
@@ -33,6 +35,7 @@ const SEEDED = '2026-11-23T01:00:00.000Z';
 const START = Date.parse('2026-11-24T01:00:00.000Z');
 const JSON_TYPE = { 'Content-Type': 'application/json' };
 const ERD = '/pictures/05-erd/nexus';
+const DOMAIN = '/pictures/01-domain/nexus';
 const FLOW_A = 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md';
 const FLOW_B = 'docs/03-user-flow/FL-002-draw-the-stages.md';
 const FLOW_C = 'docs/03-user-flow/FL-003-pass-a-stage.md';
@@ -67,7 +70,7 @@ describe('after a drawing', () => {
     ({ db } = openStore(folder));
     recorder = recordTables(db);
     rows = seed(db, { time: SEEDED });
-    server = await startServer({ store: recorder.store, now: () => clock.now, routes: snapshotRoutes({ drawers: { ...testDrawers(), erd } }) });
+    server = await startServer({ store: recorder.store, now: () => clock.now, routes: snapshotRoutes({ drawers: { ...testDrawers(), erd, ddd_board: dddBoard } }) });
   });
 
   after(async () => {
@@ -81,7 +84,7 @@ describe('after a drawing', () => {
   function project(name) {
     let held;
     const space = { name };
-    space.push = async ({ format = FORMAT_03, tables = [], flows = [], items = [], commit = newCommit(), same = false, agent = rows.agent } = {}) => {
+    space.push = async ({ format = FORMAT_03, tables = [], domain = null, flows = [], items = [], commit = newCommit(), same = false, agent = rows.agent } = {}) => {
       if (!bases.has(format)) bases.set(format, repositorySnapshot(format, { name: 'base' }));
       const snapshot = structuredClone(bases.get(format));
       const sent = same ? held : commit;
@@ -92,6 +95,7 @@ describe('after a drawing', () => {
       if (held !== undefined && !same) snapshot.replaces = held;
       const time = '2026-11-24T10:00:00+09:00';
       snapshot.pictures = [{ part: 'nexus', stage: '05-erd', commit: sent, time, source: { format: 1, tables } }];
+      if (domain) snapshot.pictures.push({ part: 'nexus', stage: '01-domain', commit: sent, time, source: domain });
       for (const { key, text } of flows) {
         snapshot.pictures.push({ part: 'nexus', stage: '03-user-flow', key, commit: sent, time, source: { text } });
       }
@@ -365,6 +369,56 @@ describe('after a drawing', () => {
       '- 직접 편집, 이름 바꾸기: TBL-146 agent_credentials → agent_keys',
     ].join('\n')]);
     assert.ok(openEntries(db, space.id).some((entry) => entry.side === 'owner' && entry.kind === 'question' && entry.thread_id === threads[0].id));
+  });
+
+  test('a policy candidate does not verify a reflected dependency proposal; a later explicit dependency can', async () => {
+    const space = project('candidate-reflection');
+    const source = (given, dependency = false) => readDomainPicture([['docs/01-domain/example.md', [
+      '# Reservations',
+      '## CTX-001 Reservations',
+      '| Given by | Read model | Command | Aggregate | Events |',
+      '| --- | --- | --- | --- | --- |',
+      '| Visitor | | Reserve | Booking | Reserved |',
+      '## CTX-002 Notifications',
+      '| Given by | Read model | Command | Aggregate | Events |',
+      '| --- | --- | --- | --- | --- |',
+      `| ${given} | | Notify | Notification | Notified |`,
+      ...(dependency ? ['## Dependencies', '| From | To | Kind | Why | Data |', '| --- | --- | --- | --- | --- |',
+        '| CTX-001 | CTX-002 | event | Notify a reservation | Booking ID |'] : []),
+    ].join('\n')]], { part: 'nexus' }).picture;
+    await space.push({ domain: source('Visitor') });
+    const current = diagram(space, DOMAIN);
+    const asked = rows.thread(current, { elementKey: 'CTX-001', body: 'Should these contexts have a dependency?' });
+    const change = 'Declare a dependency from Reservations to Notifications.';
+    const pull = rows.pullRequest(space, { number: 96, state: 'merged' });
+    const proposal = rows.changeSet(space, current, { origin: 'proposal', threadId: asked, state: 'accepted', pullRequestId: pull,
+      detail: { change } });
+    rows.change(proposal, { op: 'connect', element: 'CTX-001', target: 'CTX-002' });
+    rows.comment(asked, { body: change });
+    const merge = newCommit();
+    db.prepare('UPDATE pull_requests SET merge_commit = ? WHERE id = ?').run(merge, pull);
+
+    // A policy names the source context, but the document still has no dependency row.
+    const policy = 'Policy: when Reserved (CTX-001)';
+    await space.push({ domain: source(policy), commit: merge });
+    const shown = diagram(space, DOMAIN).drawing;
+    const dependencies = (drawing) => db.prepare("SELECT detail FROM elements WHERE drawing_id = ? AND kind = 'dependency'")
+      .all(drawing).map(({ detail }) => JSON.parse(detail));
+    const lines = dependencies(shown);
+    assert.deepEqual(lines.map(({ from, to, kind }) => [from, to, kind]), [['CTX-001', 'CTX-002', 'candidate']]);
+    assert.deepEqual(changeSetRow(proposal), { state: 'reflected', reflected_drawing_id: shown });
+    assert.equal(threadRow(asked).state, 'open', 'a suggestion is not a reflected dependency');
+    assert.equal(db.prepare("SELECT count(*) AS n FROM thread_resolution_events WHERE thread_id = ? AND event = 'resolved'").get(asked).n, 0);
+    const missing = db.prepare("SELECT id, state, waits_on FROM comment_threads WHERE diagram_id = ? AND target_kind = 'diagram'").get(current.id);
+    assert.deepEqual([missing.state, missing.waits_on], ['open', 'owner']);
+    assert.ok(commentsOf(Number(missing.id)).some((body) => body.startsWith('병합한 PR #96의 문서에 이 변경이 없어요.')
+      && body.includes('CTX-001 Reservations → CTX-002 Notifications')));
+
+    // A later complete drawing proves the change and can resolve the original proposal.
+    await space.push({ domain: source(policy, true) });
+    const actual = dependencies(diagram(space, DOMAIN).drawing);
+    assert.deepEqual(actual.map(({ from, to, kind }) => [from, to, kind]), [['CTX-001', 'CTX-002', 'event']]);
+    assert.equal(threadRow(asked).state, 'closed');
   });
 
   test('removing a read-only flow does not create a picture pass (SPEC-035)', async () => {

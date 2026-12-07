@@ -5918,7 +5918,7 @@ paths:
     post:
       operationId: moveElement
       summary: Move an element
-      description: Saves the position in NEXUS and never in Git (SPEC-012); the last ordinary move wins. If expected is supplied, the current position must match it atomically or position_changed is returned. With expected and reset true, removes the saved position to restore automatic placement and returns the drawing box coordinates (SPEC-055). A removed diagram takes no move and answers diagram_not_found (SPEC-027).
+      description: Saves the position in NEXUS and never in Git (SPEC-012); the last ordinary move wins. If expected is supplied, the current position must match it atomically or position_changed is returned. With expected and reset true, removes the saved position to restore automatic placement and returns the drawing box coordinates (SPEC-055). A removed diagram takes no move and answers diagram_not_found (SPEC-027). An external system or hotspot rebuilt in the legacy DDD flow layout cannot keep a new position and answers invalid_request on element (SPEC-012).
       tags: [owner]
       x-corthex:
         id: API-274

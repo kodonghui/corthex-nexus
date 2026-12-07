@@ -30,7 +30,7 @@ import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { chooser, PAD, pictureOf, refreshBoardFonts, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
+import { chooser, LEGACY_FLOW_MOVE_NOTICE, legacyFlowFixed, PAD, pictureOf, refreshBoardFonts, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
 import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
@@ -324,6 +324,7 @@ function drawPicture(state) {
   }
   const { ctx } = state;
   const diagram = ctx.data.diagram;
+  clearLegacyMoveNotice(state);
   const view = {
     diagram, domainView: state.domainView, moves: state.moves,
     place: placement(diagram, state.moves),
@@ -366,15 +367,24 @@ function drawPicture(state) {
     const controls = !state.phone && !diagram.removed && MOVED_KINDS.has(diagram.kind) ? historyControls(state) : null;
     const picture = pictureOf(view);
     if (view.svg) {
+      let legacyHint = null;
       for (const element of diagram.elements ?? []) {
-        if (movable(state, element)) view.nodes.get(element.key)?.setAttribute('data-diagram-movable', '');
+        const node = view.nodes.get(element.key);
+        if (movable(state, element)) node?.setAttribute('data-diagram-movable', '');
+        else if (node && legacyMoveBlocked(state, element)) {
+          legacyHint ??= h('p', { class: 'small', id: 'legacy-flow-move-hint' },
+            '이전 그림의 외부 시스템과 컨텍스트 없는 핫스팟은 새 그림을 받은 뒤 옮길 수 있어요.');
+          node.setAttribute('data-legacy-position-fixed', '');
+          node.setAttribute('title', LEGACY_FLOW_MOVE_NOTICE);
+          node.setAttribute('aria-describedby', 'legacy-flow-move-hint');
+        }
       }
       const prior = state.zoomUI;
       const focusIndex = prior ? [prior.decrease, prior.increase, prior.fit, prior.readable].indexOf(document.activeElement) : -1;
       const oldNotice = prior?.notice.textContent ?? '';
       const zoom = zoomControls(state);
       if (state.discussionTools) fill(state.discussionTools, zoom);
-      fill(state.pictureBox, tabs, state.discussionTools ? null : zoom, controls, picture);
+      fill(state.pictureBox, tabs, state.discussionTools ? null : zoom, controls, legacyHint, picture);
       updateContextHeads(view.svg, state.zoom);
       state.zoomUI.notice.textContent = oldNotice;
       if (pinchInterrupted) state.zoomUI.notice.textContent = '그림이 바뀌어 확대를 멈췄어요. 두 손가락으로 다시 확대해 주세요.';
@@ -642,6 +652,7 @@ function select(state, key) {
   // While 잇기 waits for the other end, a choice is that end (changes.js).
   if (picked(state, key)) return;
   if (state.selected === key) return;
+  clearLegacyMoveNotice(state);
   for (const node of state.view.cardNodes?.get(state.selected) ?? [state.view.nodes.get(state.selected)]) setPressed(node, false);
   state.selected = key;
   reportSelection(key);
@@ -656,6 +667,7 @@ function whole(state) {
   const active = document.activeElement ?? null;
   const had = active !== null && state.selectedBox.contains(active);
   stopConnecting(state);
+  clearLegacyMoveNotice(state);
   for (const node of state.view.cardNodes?.get(state.selected) ?? [state.view.nodes.get(state.selected)]) setPressed(node, false);
   state.selected = null;
   reportSelection(null);
@@ -918,7 +930,7 @@ async function recoverInterrupted(state, outcome) {
 function supportsMove(state, element) {
   const diagram = state.ctx.data.diagram;
   return !state.phone && !diagram.removed && MOVED_KINDS.has(diagram.kind)
-    && !CONTAINERS.has(element.kind) && state.view.place.boxes.has(element.key);
+    && !CONTAINERS.has(element.kind) && !legacyFlowFixed(state.view.diagram, element) && state.view.place.boxes.has(element.key);
 }
 
 function movable(state, element) {
@@ -927,7 +939,19 @@ function movable(state, element) {
     && state.failed.size === 0 && state.sending.size === 0 && (state.pending.size === 0 || state.pending.has(element.key));
 }
 
+function legacyMoveBlocked(state, element) {
+  return !state.phone && !state.ctx.data.diagram.removed && legacyFlowFixed(state.view?.diagram, element);
+}
+
+function clearLegacyMoveNotice(state) {
+  if (state.dragNotice?.textContent === LEGACY_FLOW_MOVE_NOTICE) fill(state.dragNotice);
+}
+
 function explainMoveWait(state, element) {
+  if (legacyMoveBlocked(state, element)) {
+    fill(state.dragNotice, h('div', { class: 'nt info', role: 'status' }, LEGACY_FLOW_MOVE_NOTICE));
+    return true;
+  }
   if (!supportsMove(state, element)) return false;
   const text = state.failed.size > 0 || state.history.needsRefresh || (state.history.busy && state.history.inFlight === null && !state.history.confirmedRead)
     ? MOVE_ISSUE : MOVE_WAIT;
@@ -981,7 +1005,13 @@ function keydown(state, element, event) {
 // A drag follows the pointer; below 25% it needs an eight-pixel gesture, otherwise DRAG_FROM pixels.
 function pointerdown(state, element, event) {
   if ((event.pointerType === 'touch' && event.isPrimary === false) || (event.button !== undefined && event.button !== 0)) return;
-  if (!movable(state, element)) { explainMoveWait(state, element); return; }
+  if (!movable(state, element)) {
+    // Fixed boxes have a visible, accessible explanation already. Do not insert
+    // a notice on pointerdown: shifting the canvas between touch down and up can
+    // prevent selection. Arrow-key attempts still announce the restriction.
+    if (!legacyMoveBlocked(state, element)) explainMoveWait(state, element);
+    return;
+  }
   const node = state.view.nodes.get(element.key);
   const holder = node?.parentNode?.parentNode;
   if (!node || !holder) return;

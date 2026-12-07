@@ -107,6 +107,8 @@ function shows(step, elements, itemTable) {
     return readable(element) && Array.isArray(links) && links.includes(step.target_key);
   }
   for (const line of elements.values()) {
+    // A policy reference can suggest a dependency without declaring one in the document.
+    if (line.kind === 'dependency' && line.detail?.kind === 'candidate') continue;
     if (line.detail?.from === step.element_key && line.detail?.to === step.target_key
       && (step.new_name === null || line.name === step.new_name)) return true;
   }

@@ -141,6 +141,12 @@ export function flowDiagram(diagram) {
   }) };
 }
 
+// These boxes are rebuilt from the old drawing in a different coordinate system. A new
+// move cannot be stored in the old coordinates without losing it on the next redraw.
+export const legacyFlowFixed = (diagram, element) => diagram?.legacyFlowLayout === true
+  && ['external', 'hotspot'].includes(element.kind);
+export const LEGACY_FLOW_MOVE_NOTICE = '이전 그림의 이 요소는 위치를 옮길 수 없어요. 새 그림을 받은 뒤 옮겨 주세요.';
+
 // The same source facts remain readable outside the zoomed overview, including on a phone.
 const contextTypeNames = new Map([['core', '핵심'], ['supporting', '지원'], ['generic', '일반']]);
 const contextText = (value) => typeof value === 'string' ? value.trim() : '';
