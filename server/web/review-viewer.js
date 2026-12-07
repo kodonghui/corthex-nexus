@@ -8,7 +8,7 @@ import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
 import { pictureOf, refreshBoardFonts, updateContextHeads } from './picture.js';
 import { placement } from './relayout.js';
-import { cleanReviewTree, documentReferences, documentText, reviewName, reviewText } from './review-text.js';
+import { cleanReviewTree, contextNamesOf, DDD_REFERENCE_KINDS, documentReferences, documentText, reviewContextText, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
 import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
@@ -52,6 +52,7 @@ function date(time) {
 }
 
 function safePicture(diagram) {
+  const contextNames = diagram.kind === 'ddd_board' ? contextNamesOf(diagram.elements) : null;
   return {
     ...diagram,
     name: reviewName(diagram),
@@ -64,7 +65,10 @@ function safePicture(diagram) {
       }
       if (Array.isArray(detail.links)) detail.links = detail.links.map((link) => reviewText(link?.name ?? link)).filter(Boolean);
       if (Array.isArray(detail.responses)) detail.responses = detail.responses.map((item) => reviewText(item)).filter(Boolean);
-      return { ...element, name: reviewText(element.name, '이름 없는 항목'), detail };
+      const name = contextNames && DDD_REFERENCE_KINDS.has(element.kind)
+        ? reviewContextText(element.name, contextNames, '이름 없는 항목')
+        : reviewText(element.name, '이름 없는 항목');
+      return { ...element, name, detail };
     }),
   };
 }
@@ -345,7 +349,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
     };
     const nodes = pictureOf(next);
-    for (const node of nodes) if (node) cleanReviewTree(node);
+    for (const node of nodes) if (node) cleanReviewTree(node, display.kind === 'ddd_board');
     const canvas = next.svg?.parentElement ?? h('div', { class: 'boardbox review-state-board' }, nodes);
     if (!next.box) next.box = canvas;
     if (next.svg) {
