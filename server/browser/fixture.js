@@ -77,7 +77,7 @@ function populate(db, contextReferences) {
         ...row, key: 'reference-' + String(index).padStart(2, '0'),
         detail: { box: { x: 30 + 180 * (index % 4), y: 30 + 160 * Math.floor(index / 4), width: 148, height: 80 } },
       })));
-      data.elements(diagram.drawing, [{ key: 'reference-left-out', kind: 'policy', name: '실패됨이면 (CTX-999)', status: 'left_out' }]);
+      data.elements(diagram.drawing, [{ key: 'reference-left-out', kind: 'policy', name: '실패됨이면 (CTX-999), REQ-012', status: 'left_out', detail: { where: 'docs/01-domain/example.md:2 REQ-012' } }]);
     } else data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
       key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
       name: (stage === '12-qa' ? qaRows[index]?.name : undefined)

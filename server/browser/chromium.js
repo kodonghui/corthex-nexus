@@ -19,7 +19,8 @@ export async function browser(t) {
       chrome.kill();
       await ended;
     }
-    rmSync(profile, { force: true, recursive: true });
+    // A Chrome child may still close or create profile files just after the browser exits.
+    rmSync(profile, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
   const pending = new Map();
   const frames = new Set();

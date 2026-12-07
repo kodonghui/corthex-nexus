@@ -650,7 +650,10 @@ export function recheckDomainBoard(picture, { ids = idFormat(), part = '', file 
       (row.trigger === undefined || (row.policy === true && typeof row.trigger?.kind === 'string')))) ||
     !picture.aggregates.every((aggregate) => typeof aggregate?.name === 'string' && typeof aggregate.context === 'string') ||
     !picture.hotspots.every((hotspot) => strings(hotspot?.contexts) && typeof hotspot.text === 'string' && typeof hotspot.state === 'string') ||
-    !(picture.timeline ?? []).every((lane) => Array.isArray(lane?.places) && lane.places.every(strings))) return [];
+    !(picture.timeline ?? []).every((lane) => Array.isArray(lane?.places) && lane.places.every(strings))) {
+    return [{ rule: 'picture-partial', level: 'warn', message: oneLine(`${file}:1: board checks skipped because retained picture entries are unreadable`, 600),
+      by: 'scan', stage: STAGE, ...(part ? { part } : {}) }];
+  }
   const traceIds = (text, kind) => ids.find(text).filter(([, found]) => found === kind).map(([id]) => id);
   for (const context of picture.contexts) for (const row of context.rows) {
     if (row.policy === true && row.trigger) row.trigger = triggerOf(row.given_by, traceIds);

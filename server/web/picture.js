@@ -95,7 +95,7 @@ export function pictureOf(view) {
     case 'item_table':
       return [itemTable(view), leftOutList(diagram)];
     case 'ddd_board':
-      if (view.domainView !== 'flow') return [contextView(view), leftOutList(diagram)];
+      if (view.domainView !== 'flow') return [contextView(view), leftOutList(view.reviewDisplay ?? diagram)];
       view.diagram = flowDiagram(diagram);
       view.place = placement(view.diagram, view.moves);
       return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },

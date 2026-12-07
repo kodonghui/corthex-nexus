@@ -21,7 +21,7 @@ export function initialDomainView(address = domainFragment(globalThis.location?.
 
 export function setDomainFragment(view, item = null) {
   // A view switch changes neither diagram nor workshop. Replace the current history entry so it is shareable.
-  const fragment = item ? `#item=${encodeURIComponent(item)}` : view === 'flow' ? '#step=7' : '#step=7-b';
+  const fragment = item ? `#item=${encodeURIComponent(item)}` : view === 'flow' ? '#view=flow' : '#view=contexts';
   globalThis.history?.replaceState(globalThis.history.state, '', globalThis.location.pathname + globalThis.location.search + fragment);
 }
 
@@ -162,7 +162,7 @@ export function contextView(view) {
   const placeholder = (value = UNWRITTEN) => h('span', { class: 'domain-muted' }, value);
   const source = (value) => value ? h('span', { class: 'domain-muted' }, value) : null;
   const eventNode = (event) => node(event, 'event', (Array.isArray(event.detail?.places) ? event.detail.places : flowPositions.get(norm(event.name)) ?? []).map((at) =>
-    h('span', { class: 'domain-flow-position' }, `흐름: ${text(at.lane)} ${at.place}번째`, list(at.alternatives).length ? ` · ${at.alternatives.map((name) => named(name)).join(', ')}와 대안` : '')));
+    h('span', { class: 'domain-flow-position' }, `흐름: ${named(at.lane)} ${at.place}번째`, list(at.alternatives).length ? ` · ${at.alternatives.map((name) => named(name)).join(', ')}와 대안` : '')));
   const rowOf = (row, aggregate = null) => {
     const command = row.find((element) => element.kind === 'command');
     const models = row.filter((element) => element.kind === 'read_model');

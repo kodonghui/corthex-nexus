@@ -448,6 +448,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (other === null) return render({ gone });
     const { pathname, search } = partsOf(other.href);
     globalThis.history.replaceState(null, '', other.href);
+    for (const member of ['domainView', 'step', 'item']) delete address[member];
     Object.assign(address, parseAddress(pathname, search, globalThis.location.hash));
     arrivals += 1;
     via = 'instead';

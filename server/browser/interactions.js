@@ -99,6 +99,9 @@ test('NEXUS interactions in Chromium', async (t) => {
     for (const type of ['keyDown','keyUp']) await page.send('Input.dispatchKeyEvent', {type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
     await page.waitFor(board);
     assert.equal(await read("document.activeElement.dataset.domainTab"), 'flow');
+    assert.equal(await read('location.hash'), '#view=flow');
+    await page.open(server.url + contextDemo + '?view=picture#view=flow', board);
+    assert.equal(await read("document.querySelector('.domain-switch').textContent.includes('단계별 보기는 준비 중')"), false);
     assert.deepEqual(await read("[document.querySelectorAll('.pic-frame').length,document.querySelectorAll('.stk.k-command,.stk.k-aggregate').length,document.querySelectorAll('.pic-ln.l-candidate').length]"), [7,0,1]);
     for (const step of ['1-b','2','7','7-b','8','9','8-a','8-b–9']) {
       const flow = ['1-b','2','7'].includes(step);
@@ -721,6 +724,12 @@ test('DDD review labels resolve context references without changing the workbenc
     assert.equal(await page.evaluate("document.querySelector('.leftout li span').textContent"), '실패됨이면 (CTX-999)');
     assert.ok(await page.evaluate("[...document.querySelectorAll('.k-hotspot .sticky-short-name')].some(el => el.textContent.startsWith('CTX-999'))"));
   }
+  // The default card view leaves the source ID in its header but applies the same review cleanup
+  // to the separate list of unreadable entries.
+  await page.open(server.url + viewer(domain), '.domain-card');
+  assert.equal(await page.evaluate("document.querySelector('.leftout li span').textContent"), '실패됨이면 (CTX-999)');
+  assert.doesNotMatch(await page.evaluate("document.querySelector('.leftout').textContent"), /REQ-012/);
+  assert.ok(await page.evaluate("document.querySelector('.domain-card .domain-id').textContent.includes('CTX-001')"));
   // The source names and trace IDs still reach the editing view and the diagram API.
   await page.open(server.url + domain + '#step=7', '.stk');
   assert.deepEqual(await names(), contextReferenceRows.map(row => row.name));

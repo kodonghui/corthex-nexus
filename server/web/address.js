@@ -110,5 +110,7 @@ export function domainFragment(hash = '') {
   if (item && /^CTX-\d{1,6}$/.test(item)) return { domainView: 'contexts', item, step: null };
   if (/^(?:1-b|[2-7])$/.test(step)) return { domainView: 'flow', step, item: null };
   if (/^(?:7-b|8|9|8-a|8-b[–-]9|8-b)$/.test(step)) return { domainView: 'contexts', step, item: null };
+  const view = query.get('view');
+  if (view === 'flow' || view === 'contexts') return { domainView: view, step: null, item: null };
   return {};
 }

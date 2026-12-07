@@ -401,7 +401,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (isDomain) fill(domainSwitch, domainTabs(activeDomainView, chooseDomainView, activeStep));
     const next = {
       diagram: isDomain && activeDomainView === 'contexts' ? { ...diagram, threads: [], overlays: [] } : display,
-      domainView: activeDomainView,
+      domainView: activeDomainView, reviewDisplay: display,
       showFlow: (key) => {
         chooseDomainView('flow');
         [...root.querySelectorAll('[data-context-map-key]')].find((node) => node.getAttribute('data-context-map-key') === key)?.scrollIntoView({ block: 'center', inline: 'center' });
@@ -409,7 +409,11 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
     };
     const nodes = pictureOf(next);
-    for (const node of nodes) if (node && !(isDomain && activeDomainView === 'contexts')) cleanReviewTree(node, display.kind === 'ddd_board');
+    for (const node of nodes) {
+      // Cards retain their explicit context IDs and use the context-aware text function. The
+      // separate left-out list still uses the review's existing tracking cleanup.
+      if (node && !(isDomain && activeDomainView === 'contexts' && node === next.box)) cleanReviewTree(node, display.kind === 'ddd_board');
+    }
     const cards = isDomain && activeDomainView === 'contexts';
     const canvas = cards ? next.box : next.svg?.parentElement ?? h('div', { class: 'boardbox review-state-board' }, nodes);
     if (cards && mayPin) {

@@ -95,6 +95,14 @@ test('new multi-file proposals resolve known aggregate rule labels and triggers 
   assert.equal(current.contexts[1].rules[0].text, 'Keep the date');
 });
 
+test('a proposal that cannot recheck unreadable retained entries reports the omission', () => {
+  const a = '# CTX-1 A', b = '# CTX-2 B';
+  const { picture } = readDomainPicture([['a.md', a], ['b.md', b]]);
+  picture.hotspots.push({ where: 'a.md:2', contexts: 'unreadable', text: 'Question', state: 'open' });
+  const { checks } = mergePicture('01-domain', picture, 'b.md', b);
+  assert.ok(checks.some((check) => check.rule === 'picture-partial' && check.message.includes('board checks skipped')));
+});
+
 test('new domain fields distinguish source facts, missing cells, outcomes and opaque policies', () => {
   const md = readFileSync(new URL('./context-view-domain.md', import.meta.url), 'utf8');
   const { picture, checks } = readDomainPicture([['docs/01-domain/domain.md', md]]);

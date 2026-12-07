@@ -11733,7 +11733,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
-          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> with relative x/y in [0,1], or flow with drawing coordinates). Older contexts and null values preserve legacy pin coordinates."
+          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> with relative x/y in [0,1], or flow with drawing coordinates). Null preserves legacy flow pin coordinates."
         note:
           type: string
           maxLength: 2000
@@ -11770,7 +11770,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
-          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> or flow); contexts and null preserve older pins."
+          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> or flow); null preserves older flow pins."
         note:
           type: string
           maxLength: 2000
@@ -11850,7 +11850,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
-          description: "For a DDD board, contexts:<slot> selects a card-view anchor with x/y fractions from 0 to 1; flow selects drawing coordinates. Earlier contexts and null pins retain their notes and original coordinates. For a mockup, the screen name or null."
+          description: "For a DDD board, contexts:<slot> selects a card-view anchor with x/y fractions from 0 to 1; flow selects drawing coordinates. Earlier null pins retain their notes and original coordinates. For a mockup, the screen name or null."
         note:
           type: string
           minLength: 1

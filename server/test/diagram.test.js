@@ -413,6 +413,18 @@ describe('the diagram read', () => {
     }
   });
 
+  test('DDD card projection and document banner do not mark unchanged source elements changed', () => {
+    const row = (kind, detail) => ({ element_key: 'K', trace_id: null, kind, name: 'Borrow', parent_key: null, status: null, detail: JSON.stringify(detail) });
+    const before = row('command', { actor: 'Member', box: box(0) });
+    const now = row('command', { card: true, actor: 'Member', given_by: 'Member', read_model: '', read_model_state: 'open' });
+    assert.deepEqual(changesSince([before], [now]).changed, []);
+    assert.deepEqual(changesSince([now], [row('command', { card: true, actor: 'Member', given_by: 'Member', read_model: 'List', read_model_state: 'named' })]).changed, ['K']);
+    const draft = row('context', { purpose: 'Loans', rows: [['K']], document_status: 'Draft' });
+    const review = row('context', { purpose: 'Loans', rows: [['K']], document_status: 'Review' });
+    assert.deepEqual(changesSince([draft], [review]).changed, []);
+    assert.deepEqual(changesSince([draft], [row('context', { purpose: 'Loans and returns', rows: [['K']], document_status: 'Review' })]).changed, ['K']);
+  });
+
   test('lists the threads, open ones first, with their entries and last entry; a removed element\'s thread keeps its key and last name (SPEC-027)', async () => {
     const space = s.project();
     const erd = s.diagram(space);

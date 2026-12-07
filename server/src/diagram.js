@@ -59,7 +59,8 @@ const STAGE_SET = new Set(STAGES);
 // What an element's detail holds that is not what the document says: where it is drawn and its file and line. A
 // change in them alone does not mark the element changed (SPEC-034).
 const PLACING = new Set(['box', 'points', 'where', 'card', 'legacy_keys']);
-const DOMAIN_DERIVED = new Set(['rows', 'commands', 'next', 'places', 'unmatched']);
+const DOMAIN_DERIVED = new Set(['rows', 'commands', 'next', 'places', 'unmatched', 'document_status']);
+const NEW_COMMAND_FIELDS = new Set(['given_by', 'read_model', 'read_model_state', 'outcome', 'trigger']);
 
 // The statements of each store, prepared on first use (see credentials.js).
 const prepared = new WeakMap();
@@ -234,10 +235,10 @@ function canonical(value) {
 
 // What an element says, for the comparison of SPEC-034: its trace ID, kind, name, parent, status and detail, without
 // where it is drawn and its file and line (PLACING).
-function meaningOf(row) {
+function meaningOf(row, legacyCommand = false) {
   const detail = detailOf(row);
   const domain = detail.card === true || row.kind === 'context' && Array.isArray(detail.rows);
-  const kept = Object.fromEntries(Object.entries(detail).filter(([name]) => !PLACING.has(name) && !(domain && DOMAIN_DERIVED.has(name))));
+  const kept = Object.fromEntries(Object.entries(detail).filter(([name]) => !PLACING.has(name) && !(domain && DOMAIN_DERIVED.has(name)) && !(legacyCommand && NEW_COMMAND_FIELDS.has(name))));
   return canonical([row.trace_id, row.kind, row.name, row.parent_key, row.status, kept]);
 }
 
@@ -251,7 +252,12 @@ export function changesSince(confirmed, shown) {
   for (const row of shown) {
     const old = before.get(row.element_key);
     if (old === undefined) added.push(row.element_key);
-    else if (meaningOf(old) !== meaningOf(row)) changed.push(row.element_key);
+    else {
+      // A pre-card drawing did not retain these optional command fields. Their first appearance
+      // alone is not evidence of a changed command; later card-to-card comparisons include them.
+      const legacyCommand = row.kind === 'command' && detailOf(row).card === true && detailOf(old).card !== true;
+      if (meaningOf(old, legacyCommand) !== meaningOf(row, legacyCommand)) changed.push(row.element_key);
+    }
   }
   const removed = confirmed.filter((row) => !now.has(row.element_key)).map((row) => row.element_key);
   return { added, removed, changed };
