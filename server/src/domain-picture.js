@@ -650,9 +650,9 @@ export function recheckDomainBoard(picture, { ids = idFormat(), part = '', file 
       unreadable.push(context);
       continue;
     }
-    for (const rule of context.rules) if (typeof rule?.aggregate !== 'string') unreadable.push(rule);
+    for (const rule of context.rules) if (typeof rule?.aggregate !== 'string') unreadable.push(typeof rule?.where === 'string' && rule.where ? rule : context);
     for (const row of context.rows) if (!strings(row?.events) || typeof row.given_by !== 'string' ||
-      (row.trigger !== undefined && !(row.policy === true && typeof row.trigger?.kind === 'string'))) unreadable.push(row);
+      (row.trigger !== undefined && !(row.policy === true && typeof row.trigger?.kind === 'string'))) unreadable.push(typeof row?.where === 'string' && row.where ? row : context);
   }
   for (const aggregate of picture.aggregates) if (typeof aggregate?.name !== 'string' || typeof aggregate.context !== 'string') unreadable.push(aggregate);
   for (const hotspot of picture.hotspots) if (!strings(hotspot?.contexts) || typeof hotspot.text !== 'string' || typeof hotspot.state !== 'string') unreadable.push(hotspot);

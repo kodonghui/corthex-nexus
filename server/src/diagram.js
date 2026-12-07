@@ -235,12 +235,12 @@ function canonical(value) {
 
 // What an element says, for the comparison of SPEC-034: its trace ID, kind, name, parent, status and detail, without
 // where it is drawn and its file and line (PLACING).
-function meaningOf(row, { legacyCommand = false, unknownGlossary = false } = {}) {
+function meaningOf(row, { legacyCommand = false, unknownFacts = new Set() } = {}) {
   const detail = detailOf(row);
   const domain = detail.card === true || row.kind === 'context' && Array.isArray(detail.rows);
   const kept = Object.fromEntries(Object.entries(detail)
     .filter(([name]) => !PLACING.has(name) && !(domain && DOMAIN_DERIVED.has(name)) &&
-      !(legacyCommand && NEW_COMMAND_FIELDS.has(name)) && !(unknownGlossary && name === 'glossary'))
+      !(legacyCommand && NEW_COMMAND_FIELDS.has(name)) && !unknownFacts.has(name))
     .map(([name, value]) => [name, domain && ['rules', 'glossary'].includes(name) && Array.isArray(value)
       ? value.map((entry) => isPlainObject(entry) ? Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'where')) : entry)
       : value]));
@@ -262,10 +262,11 @@ export function changesSince(confirmed, shown) {
       // alone is not evidence of a changed command; later card-to-card comparisons include them.
       const newDetail = detailOf(row), oldDetail = detailOf(old);
       const legacyCommand = row.kind === 'command' && newDetail.card === true && oldDetail.card !== true;
-      // A glossary absent from an older hub picture does not say that its terms were absent
-      // from the document. Compare definitions only when both drawings retained the field.
-      const unknownGlossary = row.kind === 'context' && (!Object.hasOwn(oldDetail, 'glossary') || !Object.hasOwn(newDetail, 'glossary'));
-      const comparison = { legacyCommand, unknownGlossary };
+      // A field absent from an older hub picture does not say that its facts were absent
+      // from the document. Compare optional facts only when both drawings retained them.
+      const optional = row.kind === 'context' ? ['glossary'] : row.kind === 'aggregate' ? ['definition', 'rules'] : [];
+      const unknownFacts = new Set(optional.filter((name) => !Object.hasOwn(oldDetail, name) || !Object.hasOwn(newDetail, name)));
+      const comparison = { legacyCommand, unknownFacts };
       if (meaningOf(old, comparison) !== meaningOf(row, comparison)) changed.push(row.element_key);
     }
   }

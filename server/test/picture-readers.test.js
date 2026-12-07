@@ -101,6 +101,10 @@ test('a proposal that cannot recheck unreadable retained entries reports the omi
   picture.hotspots.push({ where: 'a.md:2', contexts: 'unreadable', text: 'Question', state: 'open' });
   const { checks } = mergePicture('01-domain', picture, 'b.md', b);
   assert.ok(checks.some((check) => check.rule === 'picture-partial' && check.message.startsWith('a.md:2: board checks skipped')));
+  picture.hotspots = [];
+  picture.contexts[0].rows.push(null);
+  assert.ok(mergePicture('01-domain', picture, 'b.md', b).checks.some((check) => check.message.startsWith('a.md:1: board checks skipped')));
+
 });
 
 test('new domain fields distinguish source facts, missing cells, outcomes and opaque policies', () => {

@@ -427,6 +427,12 @@ describe('the diagram read', () => {
     assert.deepEqual(changesSince([oldContext], [terms]).changed, []);
     assert.deepEqual(changesSince([terms], [row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed book', where: 'a.md:9' }] })]).changed, []);
     assert.deepEqual(changesSince([terms], [row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed item' }] })]).changed, ['K']);
+    const oldAggregate = row('aggregate', { card: true, commands: ['K'] });
+    const newAggregate = row('aggregate', { card: true, commands: ['K'], definition: 'A borrowed book', rules: [{ text: 'Keep date', source: 'Policy', where: 'a.md:3' }] });
+    assert.deepEqual(changesSince([oldAggregate], [newAggregate]).changed, []);
+    assert.deepEqual(changesSince([newAggregate], [row('aggregate', { card: true, commands: ['K'], definition: 'A borrowed book', rules: [{ text: 'Keep date', source: 'Policy', where: 'a.md:9' }] })]).changed, []);
+    assert.deepEqual(changesSince([newAggregate], [row('aggregate', { card: true, commands: ['K'], definition: 'A borrowed book', rules: [] })]).changed, ['K']);
+
     assert.deepEqual(changesSince([draft], [row('context', { purpose: 'Loans and returns', rows: [['K']], document_status: 'Review' })]).changed, ['K']);
   });
 
