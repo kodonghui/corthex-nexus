@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/app.js';
@@ -10,11 +10,14 @@ import { jsonLines } from '../src/log.js';
 import { createPages } from '../src/pages.js';
 import { ROUTES } from '../src/routes.js';
 import { openStore } from '../src/store.js';
+import { dddBoard } from '../src/ddd-board.js';
+import { readDomainPicture } from '../src/domain-picture.js';
 import { seed } from '../test/seed.js';
 import { localGate } from '../test/support.js';
 
 export const project = '/p/interaction-demo';
 export const domain = project + '/_/01-domain';
+export const contextDemo = '/p/context-demo/_/01-domain';
 export const document = project + '/_/02-prd';
 export const flow = project + '/_/03-user-flow';
 export const erd = project + '/_/05-erd';
@@ -87,6 +90,12 @@ function populate(db) {
   data.document(space, '/items/06-api', '06-api', JSON.stringify([{ id: 'API-001', title: 'GET /api/summary' }]));
   data.document(space, '/items/07-sitemap', '07-sitemap', JSON.stringify([{ id: 'SCR-001', title: '서비스 현황 화면' }]));
   data.document(space, '/items/12-qa', '12-qa', JSON.stringify([{ id: 'BUG-001', title: '예전 응답 혼입' }]));
+  const library = data.project('context-demo', { title: '동네 도서관 예시' });
+  const board = data.diagram(library, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+  const { picture } = readDomainPicture([['docs/01-domain/domain.md', readFileSync(new URL('../test/context-view-domain.md', import.meta.url), 'utf8')]]);
+  const drawing = dddBoard({ text: JSON.stringify(picture), warnings: [] });
+  data.elements(board.drawing, drawing.elements);
+
 }
 
 export async function startFixture({ folder, port = 0 } = {}) {

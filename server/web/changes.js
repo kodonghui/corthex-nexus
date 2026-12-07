@@ -105,6 +105,7 @@ function edits(state) {
 export function renames(state, element) {
   const diagram = state.ctx.data.diagram;
   if (!edits(state) || UNREADABLE.has(element.status ?? '') || element.kind === 'token' || element.kind === 'hotspot_lane') return false;
+  if (diagram.kind === 'ddd_board' && element.kind === 'dependency' && element.detail?.kind === 'candidate') return false;
   return !(element.kind === 'line' && (diagram.kind === 'erd' || diagram.kind === 'sitemap'));
 }
 

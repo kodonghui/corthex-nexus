@@ -18,7 +18,9 @@ import { h, s } from './dom.js';
 import { stageHref } from './address.js';
 import { emptyStageGuidance } from './guidance.js';
 import { aiBadge, ghostCap, KIND_WORDS, markChips, nameWith, overClasses } from './overlays.js';
-import { endsOf, straight } from './relayout.js';
+import { contextView } from './context-view.js';
+import { layout } from './layout.js';
+import { endsOf, placement, straight } from './relayout.js';
 
 // Room round each box for its ring, so that the foreignObject does not cut it.
 export const PAD = 6;
@@ -93,6 +95,11 @@ export function pictureOf(view) {
     case 'item_table':
       return [itemTable(view), leftOutList(diagram)];
     case 'ddd_board':
+      if (view.domainView !== 'flow') return [contextView(view), leftOutList(diagram)];
+      view.diagram = flowDiagram(diagram);
+      view.place = placement(view.diagram, view.moves);
+      return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
+        svgPicture(view), flowRelations(view), leftOutList(diagram))];
     case 'erd':
     case 'sitemap':
     case 'user_flow':
@@ -100,6 +107,51 @@ export function pictureOf(view) {
     default:
       return [];
   }
+}
+
+// Filter card-only elements before computing flow geometry. Old stored drawings may still contain enormous
+// row frames. Re-layout those context summaries without changing any persisted element or position.
+export function flowDiagram(diagram) {
+  const all = diagram.elements ?? [];
+  const contexts = new Set(all.filter((element) => element.kind === 'context').map((element) => element.key));
+  const cardOnly = (element) => contexts.has(element.parent) && STICKIES.has(element.kind);
+  const elements = all.filter((element) => !cardOnly(element));
+  const old = all.some((element) => cardOnly(element) && element.detail?.box);
+  if (!old) return { ...diagram, elements };
+  const summaries = elements.filter((element) => element.kind === 'context' || element.kind === 'external');
+  const ids = new Set(summaries.map((element) => element.key));
+  const dependencies = elements.filter((element) => element.kind === 'dependency' && ids.has(element.detail?.from) && ids.has(element.detail?.to));
+  const laid = layout({
+    nodes: summaries.map((element) => ({ id: element.key, width: 260, height: 132 })),
+    edges: dependencies.map((element) => ({ from: element.detail.from, to: element.detail.to })),
+  });
+  const others = elements.filter((element) => !ids.has(element.key) && element.kind !== 'dependency' && element.kind !== 'hotspot_lane' && element.kind !== 'hotspot');
+  const bottom = Math.max(0, ...others.map((element) => element.detail?.box ? element.detail.box.y + element.detail.box.height : 0)) + 48;
+  const boxes = new Map(laid.nodes.map(({ id, x, y, width, height }) => [id, { x, y: y + bottom, width, height }]));
+  const lines = new Map(dependencies.map((element, index) => [element.key, laid.edges[index].points.map(({ x, y }) => ({ x, y: y + bottom }))]));
+  const oldBottom = Math.max(0, ...summaries.map((element) => element.detail.box.y + element.detail.box.height));
+  const shift = bottom + laid.bounds.height - oldBottom;
+  return { ...diagram, legacyFlowLayout: true, elements: elements.map((element) => {
+    const box = boxes.get(element.key);
+    const points = lines.get(element.key);
+    if (box) return { ...element, position: null, detail: { ...element.detail, box } };
+    if (points) return { ...element, detail: { ...element.detail, points } };
+    if (['hotspot_lane', 'hotspot'].includes(element.kind) && element.detail?.box) return { ...element, position: null, detail: { ...element.detail, box: { ...element.detail.box, y: element.detail.box.y + shift } } };
+    return element;
+  }) };
+}
+
+function flowRelations(view) {
+  const byKey = new Map((view.diagram.elements ?? []).map((element) => [element.key, element]));
+  const edges = [...byKey.values()].filter((element) => element.kind === 'dependency' && element.status !== 'unreadable');
+  return h('section', { class: 'domain-flow-relations' }, h('h3', {}, '컨텍스트 맵 · 관계'),
+    h('p', {}, '실선: 호출 · 파선: 이벤트 · 점선: 정책 후보 (종류 미정)'),
+    edges.length ? h('ul', {}, edges.map((edge) => {
+      const { from, to, kind, pattern, data, why } = edge.detail;
+      const label = kind === 'candidate' ? '후보, 종류 미정' : kind === 'call' ? '호출' : kind === 'event' ? '이벤트' : '종류 미작성';
+      return h('li', {}, `${byKey.get(from)?.name ?? '미작성'} → ${byKey.get(to)?.name ?? '미작성'} · ${label}`,
+        kind === 'candidate' ? null : h('span', {}, ` · 패턴: ${pattern || '미작성'} · 오가는 데이터: ${data || '미작성'}`, why ? ` · 연결 이유: ${why}` : null));
+    })) : h('p', {}, '의존 관계 표 미작성'));
 }
 
 // What the drawing leaves out (SPEC-003): each with what the hub says of it and its file and line.
@@ -478,9 +530,11 @@ function frameOf(view, element, layers, index) {
   const name = over?.rename ? over.rename.name : shownName(element);
   const leader = s('line', { class: 'ctx-leader' });
   layers.leaders.push(leader);
-  const label = s('foreignObject', { class: 'ctx-label', x: 0, y: 0, width: 220, height: 120,
+  const label = s('foreignObject', { class: 'ctx-label', 'data-context-map-key': element.key, x: 0, y: 0, width: 220, height: 120,
     'data-x': box.x + 8, 'data-y': box.y + 4 }, h('div', { class: 'fo' }, chooser(view, element, 'ctx-head', [
     h('span', { class: 'ctx-kind' }, `${KIND_WORDS.context} · `), h('span', { class: 'nm' }, name), aiBadge(over), stateChips(element), markChips(over),
+    element.detail?.type ? h('span', { class: 'ctx-summary' }, element.detail.type) : null,
+    element.detail?.purpose ? h('span', { class: 'ctx-summary' }, element.detail.purpose) : null,
   ])));
   label.contextLeader = leader;
   layers.heads.push(label);
@@ -569,7 +623,7 @@ function lineOf(view, element, layers) {
   points = onOutline(points, view.diagram, view.place, from, to);
   const over = view.model.marks.get(element.key);
   const on = view.selected === element.key;
-  const kind = element.kind === 'arrow' ? ` l-${element.detail?.line ?? 'pass'}` : '';
+  const kind = element.kind === 'arrow' ? ` l-${element.detail?.line ?? 'pass'}` : element.kind === 'dependency' ? ` l-${element.detail?.kind || 'unknown'}` : '';
   const d = pathOf(points);
   layers.lines.push(s('path', { class: `pic-ln${kind}${on ? ' sel' : ''}${over?.waiting ? ' waiting' : ''}${over?.proposed ? ' ov-prop' : ''}`, d }));
   layers.lines.push(s('path', { class: `pic-hd${on ? ' sel' : ''}`, d: headOf(points) }));

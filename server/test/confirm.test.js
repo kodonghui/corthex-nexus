@@ -607,7 +607,7 @@ describe('SCR-146', () => {
     const [kept, gone] = COMMANDS;
     const page = await openAt('board', { screen: 'changes', diagram: confirmedWith('board', 'invalidated', sinceOf({ added: [kept.key], removed: [`${gone.key}-old`] })) });
     try {
-      assert.deepEqual(pageRows(groupNamed(page, '바뀐 요소')), [['더함', kept.name, '명령'], ['뺌', `${gone.key}-old`, '명령 · 문서에서 뺐어요']]);
+      assert.deepEqual(pageRows(groupNamed(page, '바뀐 요소')), [['더함', kept.name, '커맨드'], ['뺌', `${gone.key}-old`, '커맨드 · 문서에서 뺐어요']]);
     } finally {
       page.close();
     }

@@ -651,17 +651,17 @@ describe('SCR-145 changes', () => {
   }
 
   test('under stage 01\'s title a PC shows the mockup\'s text, F2 renaming included, and a phone its own', async () => {
-    const pcText = 'Git 문서에서 그린 그림이에요. 끌거나 화살표 키로 옮기고 F2로 이름을 바꿔요. 100% 이상에서는 두 번 눌러 이름을 바꿀 수도 있어요.';
+    const pcText = 'Git 문서에서 그린 그림이에요. 컨텍스트별에서는 카드를 눌러 댓글을 읽고 남겨요. 흐름 보드에서 스티커를 옮길 수 있고, 선택한 항목은 F2로 이름을 바꿔요.';
     assert.equal(descriptionOf(diagramOf('board'), false), pcText);
     assert.equal(descriptionOf(diagramOf('board'), true), 'Git 문서에서 그린 그림이에요. 눌러서 댓글을 읽고 남겨요.');
     const page = await openStage('board');
     try {
       assert.ok(texts(page, 'p').includes(pcText));
       // On a board, the contexts and the external systems connect; a sticky does not.
-      const sticky = pictureBox(page).all('button', 'stk')[0];
+      const sticky = pictureBox(page).all('button', 'domain-sticky').find((button) => button.className.includes('k-command'));
       sticky.click();
       assert.ok(byId(page, 'connect') === null);
-      pictureBox(page).all('button', 'ctx-head')[0].click();
+      pictureBox(page).all('button', 'domain-sticky').find((button) => button.className.includes('k-context')).click();
       assert.ok(byId(page, 'connect') !== null);
     } finally {
       page.close();

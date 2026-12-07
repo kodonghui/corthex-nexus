@@ -459,6 +459,30 @@ describe('agent proposals', () => {
     assert.equal(count('change_sets'), sets);
   });
 
+  test('old row aggregate keys and generated policy candidates are not proposed as source changes', async () => {
+    const file = 'docs/01-domain/domain.md';
+    const markdown = readFileSync(new URL('./context-view-domain.md', import.meta.url), 'utf8');
+    const name = 'context-proposal';
+    const space = s.project(name, { parts: ['nexus'] });
+    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/nexus', kind: 'ddd_board', name: 'DDD board' });
+    const parsed = readDomainPicture([[file, markdown]]);
+    drawPicture(board.drawing, '01-domain', 'ddd_board', 'nexus', { source: file, ...parsed });
+    s.document(space, '/pictures/01-domain/nexus', '01-domain', JSON.stringify(parsed.picture));
+    const make = (source_text) => propose({ part: 'nexus', stage: '01-domain', items: ['CTX-003'], reason: 'Check one card.', change: 'Review rules.', source_text }, { project: name });
+    // Retain old per-command aggregate keys in a simulated persisted drawing.
+    const aggregates = db.prepare("SELECT element_key, name, parent_key, detail FROM elements WHERE drawing_id=? AND kind='aggregate'").all(board.drawing);
+    db.prepare("DELETE FROM elements WHERE drawing_id=? AND kind='aggregate'").run(board.drawing);
+    for (const item of aggregates) s.elements(board.drawing, JSON.parse(item.detail).legacy_keys.map((key) => ({
+      key, name: item.name, parent: item.parent_key, kind: 'aggregate', detail: { where: JSON.parse(item.detail).where, box: { x: 0, y: 0, width: 148, height: 80 } },
+    })));
+    const same = await make(markdown);
+    assert.deepEqual([same.status, same.json.changes], [201, []]);
+    const proposal = await make(markdown.replace('Policy: when Missing event', 'Policy: when 회원 등록됨 (CTX-001)'));
+    assert.equal(proposal.status, 201);
+    assert.ok(proposal.json.changes.length > 0);
+    assert.ok(proposal.json.changes.every((change) => change.op !== 'connect' && !change.element.includes('/aggregate:')));
+  });
+
   test('with source_text and source_path on a drawing of several files, the text takes that file\'s place, and only its differences are changes (TASK-470)', async () => {
     clock = START + 3 * MINUTE;
     const splitAt = (stage, items, path, text) => sourceProposal({ part: 'split', stage, items, source_path: path, source_text: text });

@@ -11733,6 +11733,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
+          description: "Mockup screen name, or DDD board reading view (contexts or flow). Null on old DDD pins denotes the original flow coordinates on their drawing."
         note:
           type: string
           maxLength: 2000
@@ -11769,6 +11770,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
+          description: "Mockup screen name, or DDD board reading view (contexts or flow); null for earlier board pins."
         note:
           type: string
           maxLength: 2000
@@ -11848,6 +11850,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
+          description: "For a DDD board, contexts (CSS pixels from the card-view content origin), flow (drawing coordinates), or null (legacy flow coordinates). For a mockup, the screen name or null."
         note:
           type: string
           minLength: 1

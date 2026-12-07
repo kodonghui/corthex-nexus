@@ -89,7 +89,7 @@ function partial(stage, part, file, line, detail) {
   return row;
 }
 
-const DOMAIN_LISTS = Object.freeze([['contexts', 200], ['aggregates', 500], ['read_models', 500], ['dependencies', 500], ['hotspots', 500], ['timeline', 50]]);
+const DOMAIN_LISTS = Object.freeze([['contexts', 200], ['aggregates', 500], ['read_models', 500], ['dependencies', 500], ['hotspots', 500], ['glossary', 500], ['timeline', 50]]);
 const MAX_TABLES = 500;
 const MAX_SCREENS = 500;
 const TOO_MANY_TABLES = `more than ${MAX_TABLES} tables; later tables are omitted`;
@@ -127,12 +127,17 @@ function mergeDomain(current, file, read, part, checks) {
     let entries = inFileOrder([...listOf(current, key).filter((entry) => fileOf(entry?.where) !== file), ...(read[key] ?? [])]);
     // The hub gives a timeline only when a file has a lane.
     if (key === 'timeline' && entries.length === 0) continue;
+    if (key === 'glossary' && !Array.isArray(current?.glossary) && !Array.isArray(read.glossary)) continue;
     if (entries.length > limit || over) {
       entries = entries.slice(0, limit);
       checks.push(partial('01-domain', part, last, 1, domainLimit(key)));
     }
     picture[key] = entries;
   }
+  // Status is the first document status the hub supplies. A replacement of that first context source may update it.
+  const first = fileOf(current?.contexts?.[0]?.where);
+  const status = first === null || first === file || byCodePoint(file, first) < 0 ? read.status ?? (first !== file ? current?.status : undefined) : current?.status ?? read.status;
+  if (status !== undefined) picture.status = status;
   return picture;
 }
 
@@ -215,7 +220,7 @@ export function mergePicture(stage, current, file, text, { ids, part = '' } = {}
     return { picture, checks, failure, empty: picture.screens.length === 0 };
   }
   if (stage === '01-domain') {
-    const { picture: read, checks } = readDomainPicture([[file, text]], { ids, part });
+    const { picture: read, checks } = readDomainPicture([[file, text]], { ids, part, legacy: current !== null && current !== undefined && !Array.isArray(current.glossary) });
     const picture = mergeDomain(current, file, read ?? {}, part, checks);
     return { picture, checks, failure: null, empty: picture.contexts.length === 0 };
   }

@@ -16,10 +16,10 @@ export const MARK_WORDS = Object.freeze({ add: '더함', chg: '바뀜', wait: '�
 // The words of a DDD board's kinds, as the mockup's caps write them, and of the kinds a ghost box can take.
 export const KIND_WORDS = Object.freeze({
   event: '이벤트',
-  command: '명령',
+  command: '커맨드',
   aggregate: '애그리거트',
   policy: '정책',
-  read_model: '읽기 모델',
+  read_model: '리드 모델',
   hotspot: '핫스팟',
   external: '외부 시스템',
   context: '경계 컨텍스트',

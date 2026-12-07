@@ -103,6 +103,15 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   assert.equal((await confirm()).status, 201);
   assert.equal((await agentTodo()).paused_confirmations, undefined);
 
+  // The same drawing can have pins in either reading view, while an older null screen remains valid.
+  for (const screen of ['contexts', 'flow']) {
+    const added = await post(pins, { ...addBody, screen });
+    assert.equal(added.status, 201);
+    assert.equal(added.json.pin.screen, screen);
+  }
+  assert.equal((await post(pins, { ...addBody, screen: 'unknown-view' })).status, 400);
+  assert.deepEqual(new Set((await get(pins)).pins.map((entry) => entry.screen)), new Set(['contexts', 'flow', null]));
+
   checkTables(recorder, 'listPicturePins');
   checkTables(recorder, 'changeOwnerPin');
   checkTables(recorder, 'changeAgentPin');

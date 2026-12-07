@@ -33,8 +33,8 @@ export const GATE = () => ({ type: 'opaqueredirect', status: 0, json: async () =
 // Runs the screen of pathname and search on a fake page, with answers by path (each a function that makes a Response,
 // or an Error to throw) or a function of the path and the request. The page's globals stay installed until close();
 // phone and clipboard are fakePage's.
-export async function openPage(pathname, { search = '', answers = {}, session = {}, local = {}, blocked = false, phone = false, clipboard = 'allowed' } = {}) {
-  const page = fakePage({ pathname, search, session, local, blocked, phone, clipboard });
+export async function openPage(pathname, { search = '', hash = '', answers = {}, session = {}, local = {}, blocked = false, phone = false, clipboard = 'allowed' } = {}) {
+  const page = fakePage({ pathname, search, hash, session, local, blocked, phone, clipboard });
   const restore = page.install();
   const realFetch = globalThis.fetch;
   let pending = 0;
@@ -64,7 +64,7 @@ export async function openPage(pathname, { search = '', answers = {}, session = 
     restore();
     globalThis.fetch = realFetch;
   };
-  const address = parseAddress(pathname, search);
+  const address = parseAddress(pathname, search, hash);
   try {
     page.shell = startShell(page.app, address === null ? MISSING : SCREENS[address.screen], address ?? {}, { pendingOptions: { schedule: (fn) => setTimeout(fn, 0) } });
     await page.settle();

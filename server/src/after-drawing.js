@@ -102,6 +102,9 @@ function statementsOf(store) {
          LEFT JOIN elements e ON e.drawing_id = ? AND e.element_key = p.element_key
          WHERE p.diagram_id = ?`,
       ),
+      retiredAggregateKeys: store.prepare(`SELECT k.value AS key FROM elements e
+        JOIN json_each(e.detail, '$.legacy_keys') k
+        WHERE e.drawing_id = ? AND e.kind = 'aggregate'`),
       dropPosition: store.prepare('DELETE FROM element_positions WHERE diagram_id = ? AND element_key = ?'),
       dropPositions: store.prepare('DELETE FROM element_positions WHERE diagram_id = ?'),
     };
@@ -151,8 +154,17 @@ function followElements(statements, diagram, keys) {
 
 // Drops the diagram's positions of the elements the drawing does not place (see positions.js's placeable). Unlike the
 // threads, which readableKeys moves off an element drawn as unreadable (SPEC-027), its position stays (note 1).
-function keepPlaced(statements, diagram, drawing) {
-  for (const { element_key: key, kind, detail } of statements.positions.all(drawing, diagram)) {
+function keepPlaced(statements, diagram, drawing, kindOfDiagram) {
+  const positions = statements.positions.all(drawing, diagram);
+  const retired = kindOfDiagram === 'ddd_board' && positions.length
+    ? new Set(statements.retiredAggregateKeys.all(drawing).map(({ key }) => key)) : new Set();
+  for (const { element_key: key, kind, detail } of positions) {
+    if (kindOfDiagram === 'ddd_board') {
+      // Historical card positions are retained, but cards have no absolute geometry. Alias keys are the old
+      // per-command aggregate positions; the new aggregate is unique and does not choose any one coordinate.
+      if (kind !== null && JSON.parse(detail)?.card === true) continue;
+      if (kind === null && retired.has(key)) continue;
+    }
     if (kind === null || !placeable({ kind, detail })) statements.dropPosition.run(diagram, key);
   }
 }
@@ -184,7 +196,7 @@ export function afterDrawing(store, { project, commit, changed, time, credential
     if (diagram.created || diagram.restored || drew || failed) confirming.add(id);
 
     if (drew) {
-      keepPlaced(statements, id, diagram.drawing);
+      keepPlaced(statements, id, diagram.drawing, diagram.kind);
       const live = statements.live.get(id);
       if (live !== undefined && live.source_digest !== diagram.digest && !isDecisionRecord(store, {
         diagram: id, confirmedDrawing: Number(live.drawing_id),

@@ -93,7 +93,9 @@ function createPin(statements, diagram, body, author, time) {
   const x = coordinate(body.x, 'x');
   const y = coordinate(body.y, 'y');
   const screen = body.screen == null ? null : note(body.screen, 'screen', 200);
-  if (screen !== null && diagram.kind !== 'mockup') throw invalidRequest('screen', 'only a mockup has a screen');
+  if (screen !== null && diagram.kind !== 'mockup' && !(diagram.kind === 'ddd_board' && ['contexts', 'flow'].includes(screen))) {
+    throw invalidRequest('screen', 'a DDD board takes contexts or flow; a mockup takes a screen name');
+  }
   const text = note(body.note, 'note', 2000);
   if (statements.count.get(diagram.id).total >= LIMIT) throw invalidRequest('body', 'this picture has reached its pin limit');
   return Number(statements.add.run(diagram.id, drawing, x, y, screen, text, author, time).lastInsertRowid);

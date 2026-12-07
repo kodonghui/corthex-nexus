@@ -170,14 +170,14 @@ describe('SCR-145 workshop', () => {
       assert.equal(list.all('a')[1].getAttribute('href'), `${STAGE_PATH}?d=${BOARD}`);
       // The strip: 11 steps in the mockup's words, step 0 chosen.
       assert.deepEqual(stripOf(page).all('button').map((button) => button.textContent),
-        ['0 준비', '1-a 이벤트', '1-b 타임라인', '2 외부 시스템', '3 명령', '4 핫스팟', '5 액터', '6 애그리거트', '7 경계 컨텍스트', '8 정책·읽기 모델·컨텍스트 맵', '9 컨텍스트 표']);
+        ['0 준비', '1-a 이벤트', '1-b 타임라인', '2 외부 시스템', '3 커맨드', '4 핫스팟', '5 액터', '6 애그리거트', '7 경계 컨텍스트', '8 정책·리드 모델·컨텍스트 맵', '9 컨텍스트 표']);
       assert.equal(stripOf(page).all('button', 'on')[0].textContent, '0 준비');
       // Step 0's frame and step 1's, both empty.
       assert.deepEqual(boardOf(page).all('div', 'frame-h').map((frame) => frame.textContent), ['스텝 0 · 준비비어 있음', '스텝 1-a · 이벤트비어 있음']);
       assert.deepEqual(texts(page, 'div', 'frame-empty'), [message('step_empty'), message('step_empty')]);
       assert.equal(message('step_empty'), '확정하기 전에 스티커를 붙이세요.');
       assert.deepEqual(page.app.all('div', 'legend')[0].children.map((span) => span.textContent), [
-        '이벤트: 일어난 일', '명령: 누군가 하려는 일', '애그리거트: 규칙을 함께 지키는 단위', '정책: "~하면 ~한다" 규칙', '읽기 모델: 판단할 때 보는 정보',
+        '이벤트: 일어난 일', '커맨드: 누군가 하려는 일', '애그리거트: 규칙을 함께 지키는 단위', '정책: "~하면 ~한다" 규칙', '리드 모델: 판단할 때 보는 정보',
         '핫스팟: 아직 정하지 못한 문제', '확실·추론·추측: AI가 단 근거의 정도',
       ]);
       // The panel: the step with its count, the note on confirming, and its confirm button, off while it is empty.
@@ -194,8 +194,8 @@ describe('SCR-145 workshop', () => {
     const page = await openBoard({ world: { workshop: workshopOf({ confirmed: ['0', '1', '1-b', '2'] }) } });
     try {
       // The first step not confirmed is chosen.
-      assert.deepEqual(texts(page, 'h1'), ['워크숍 · 스텝 3 명령']);
-      assert.deepEqual(texts(page, 'p', 'sec'), ['이벤트를 일으키는 명령을 왼쪽에 더해요. 워크숍이 열려 있는 동안은 이 보드가 원본이에요.']);
+      assert.deepEqual(texts(page, 'h1'), ['워크숍 · 스텝 3 커맨드']);
+      assert.deepEqual(texts(page, 'p', 'sec'), ['이벤트를 일으키는 커맨드을 왼쪽에 더해요. 워크숍이 열려 있는 동안은 이 보드가 원본이에요.']);
       assert.deepEqual(stripOf(page).all('button', 'done').map((button) => button.textContent), ['0 준비', '1-a 이벤트', '1-b 타임라인', '2 외부 시스템']);
       const notes = boardOf(page).all('button', 'stk');
       assert.equal(notes.length, 7);
@@ -206,10 +206,10 @@ describe('SCR-145 workshop', () => {
       assert.deepEqual(noteNamed(page, '대기자 명단에 올라감').all('span', 'conf')[0].textContent, '추론');
       // An owner's note has no label.
       assert.deepEqual(noteNamed(page, '참가 신청하기').all('span', 'conf'), []);
-      assert.deepEqual(boardOf(page).all('div', 'frame-h').map((frame) => frame.textContent), ['스텝 3 · 명령확정 전', '스텝 4 · 핫스팟비어 있음']);
+      assert.deepEqual(boardOf(page).all('div', 'frame-h').map((frame) => frame.textContent), ['스텝 3 · 커맨드확정 전', '스텝 4 · 핫스팟비어 있음']);
       assert.ok(boardOf(page).all('div', 'pic-wrap').some((wrap) => wrap.getAttribute('aria-label') === '스텝 3 프레임'));
       // Seven notes, six of them still the agent's drafts.
-      assert.deepEqual(sectionNamed(page, '스텝 3 · 명령').all('p')[0].textContent, '스티커 7개 · AI 초안 6개');
+      assert.deepEqual(sectionNamed(page, '스텝 3 · 커맨드').all('p')[0].textContent, '스티커 7개 · AI 초안 6개');
       assert.equal(buttonNamed(panelOf(page), '스텝 3 확정').getAttribute('aria-disabled'), null);
       // Choosing another step draws its title and frames.
       await chooseStep(page, '1-b');
@@ -234,8 +234,8 @@ describe('SCR-145 workshop', () => {
         return [button.className, button.all('span', 'cw')[0].textContent];
       });
       assert.deepEqual(shown, [
-        ['stk k-event', '이벤트'], ['stk k-command', '명령'], ['stk k-aggregate', '애그리거트'], ['stk k-policy', '정책'],
-        ['stk k-read-model', '읽기 모델'], ['stk k-hotspot', '핫스팟'], ['stk k-actor', '액터'], ['stk k-external-system', '외부 시스템'],
+        ['stk k-event', '이벤트'], ['stk k-command', '커맨드'], ['stk k-aggregate', '애그리거트'], ['stk k-policy', '정책'],
+        ['stk k-read-model', '리드 모델'], ['stk k-hotspot', '핫스팟'], ['stk k-actor', '액터'], ['stk k-external-system', '외부 시스템'],
         ['stk k-note', '기타'], ['stk k-note', 'Bounded context'],
       ]);
       // Each kind's class is in nexus.css, coloured by its sticky token; note has none.
@@ -264,7 +264,7 @@ describe('SCR-145 workshop', () => {
       const form = sectionNamed(page, WORKSHOP_WORDS.add);
       assert.deepEqual(form.all('label').map((label) => label.textContent), ['종류', '이름']);
       const kind = field(page, 'ws-add-kind');
-      assert.deepEqual(kind.all('option').map((option) => option.textContent), ['이벤트', '명령', '애그리거트', '정책', '읽기 모델', '핫스팟', '액터', '외부 시스템']);
+      assert.deepEqual(kind.all('option').map((option) => option.textContent), ['이벤트', '커맨드', '애그리거트', '정책', '리드 모델', '핫스팟', '액터', '외부 시스템']);
       assert.equal(kind.value, 'actor');
       assert.equal(page.document.activeElement, field(page, 'ws-add-text'));
       // Nothing to add until the name has a letter.
@@ -384,7 +384,7 @@ describe('SCR-145 workshop', () => {
       assert.deepEqual(renamed.all('span', 'conf'), []);
       name = field(page, 'ws-name');
       assert.deepEqual([name.value, page.document.activeElement === name], ['모임 열기', true]);
-      assert.equal(sectionNamed(page, '스텝 3 · 명령').all('p')[0].textContent, '스티커 7개 · AI 초안 5개');
+      assert.equal(sectionNamed(page, '스텝 3 · 커맨드').all('p')[0].textContent, '스티커 7개 · AI 초안 5개');
     } finally {
       page.close();
     }
@@ -469,12 +469,12 @@ describe('SCR-145 workshop', () => {
       buttonNamed(panelOf(page), '스텝 3 확정').click();
       await page.settle();
       assert.notEqual(page.sent[1].key, page.sent[0].key);
-      const step = sectionNamed(page, '스텝 3 · 명령');
+      const step = sectionNamed(page, '스텝 3 · 커맨드');
       assert.deepEqual(step.all('span', 'tag').map((tag) => tag.textContent), ['확정함']);
       assert.equal(buttonNamed(step, '스텝 3 확정'), undefined);
       assert.deepEqual(panelOf(page).all('p', 'err-text'), []);
-      assert.ok(stripOf(page).all('button', 'done').some((button) => button.textContent === '3 명령'));
-      assert.equal(boardOf(page).all('div', 'frame-h')[0].textContent, '스텝 3 · 명령확정함');
+      assert.ok(stripOf(page).all('button', 'done').some((button) => button.textContent === '3 커맨드'));
+      assert.equal(boardOf(page).all('div', 'frame-h')[0].textContent, '스텝 3 · 커맨드확정함');
     } finally {
       page.close();
     }
@@ -509,7 +509,7 @@ describe('SCR-145 workshop', () => {
   test('on a phone the board is read-only: the note says so, and nothing adds, moves, confirms or imports (SPEC-051)', async () => {
     const page = await openBoard({ phone: true, world: { workshop: workshopOf({ confirmed: ['0', '1', '1-b', '2'] }) } });
     try {
-      assert.deepEqual(texts(page, 'h1'), ['워크숍 · 스텝 3 명령']);
+      assert.deepEqual(texts(page, 'h1'), ['워크숍 · 스텝 3 커맨드']);
       assert.ok(texts(page, 'b').includes('휴대폰에서는 보드를 읽기만 해요. 스티커와 스텝 확정은 PC에서 하세요.'));
       assert.deepEqual(page.app.all('div', 'title')[0].all('button'), []);
       assert.deepEqual(panelOf(page).children, []);

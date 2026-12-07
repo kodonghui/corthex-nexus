@@ -69,6 +69,23 @@ def hub_picture():
 
 
 class DddBoardPictureTest(unittest.TestCase):
+    def test_the_synthetic_context_picture_matches_the_hub_when_it_has_the_new_fields(self):
+        # The old pin is intentionally unchanged. When the hub pin advances, verify the same
+        # source-derived example against that exact checkout, not a branch tip.
+        stored = json.loads((ROOT / "server/test/context-view-picture.json").read_text(encoding="utf-8"))
+        data = (ROOT / "server/test" / stored["source"]).read_bytes()
+        self.assertEqual(stored["source_sha256"], hashlib.sha256(data).hexdigest())
+        spec = importlib.util.spec_from_file_location("corthex_hub_context_domain", locate_hub() / SCRIPTS / "hub.py")
+        hub = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hub)
+        hub.picture_ids = hub.IdFormat(None)
+        checks = []
+        picture = hub.parse_picture(STAGE, [("docs/01-domain/domain.md", data.decode("utf-8"))], checks, hub, stored["part"])
+        if "glossary" not in picture:
+            self.skipTest("the current hub pin predates the optional context-card fields")
+        self.assertEqual(stored["picture"], picture)
+        self.assertEqual(stored["checks"], checks)
+
     def test_the_stored_picture_is_the_pinned_hubs(self):
         stored = json.loads(FIXTURE.read_text(encoding="utf-8"))
         made = hub_picture()

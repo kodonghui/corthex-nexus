@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
+import { contextDemo, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -14,7 +14,7 @@ test('NEXUS interactions in Chromium', async (t) => {
   const server = await startFixture();
   t.after(() => server.close());
   const page = await browser(t);
-  const open = (path, selector, width) => page.open(server.url + path, selector, width);
+  const open = (path, selector, width) => page.open(server.url + path + (path.startsWith(domain) && !path.includes('#') ? '#step=7' : ''), selector, width);
   const read = page.evaluate;
   const canvasSize = () => read("document.querySelector('svg.pic').getBoundingClientRect().width");
   const scroll = () => read("document.querySelector('.boardbox:has(svg.pic)').scrollTop");
@@ -23,6 +23,10 @@ test('NEXUS interactions in Chromium', async (t) => {
   async function openPanel(path, child, width) {
     await open(project, stage(path), width);
     await page.click(stage(path));
+    if (path === domain && !child.includes('domain-card')) {
+      await page.waitFor(panel + ' [data-domain-tab="flow"]');
+      await page.click(panel + ' [data-domain-tab="flow"]');
+    }
     await page.waitFor(panel + ' ' + child);
     await delay(250);
   }
@@ -53,6 +57,87 @@ test('NEXUS interactions in Chromium', async (t) => {
     } finally {
       await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     }
+  });
+
+  await t.test('Context cards are the default, are responsive, and read only the document', async () => {
+    for (const width of [1440, 1280, 1055, 390]) {
+      await page.open(server.url + contextDemo + '?view=picture', '.domain-card', width);
+      await page.until("document.querySelector('.picture-viewer').classList.contains('domain-no-pins')");
+      const result = await read(`(() => {
+        const cards = [...document.querySelectorAll('.domain-card')];
+        return {
+          ids: cards.map(el => el.id),
+          aggregates: document.querySelectorAll('.domain-aggregate').length,
+          minFont: Math.min(...[...document.querySelectorAll('.domain-card :is(p,span,li,b,button,td,th)')].filter(el=>el.getBoundingClientRect().width>0).map(el=>parseFloat(getComputedStyle(el).fontSize))),
+          overflow: cards.flatMap(card=>[...card.querySelectorAll('.domain-cell,.domain-sticky,.domain-metadata section')].filter(el=>el.getBoundingClientRect().right>card.getBoundingClientRect().right+1)).length,
+          pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          clipped: cards.flatMap(card=>[...card.querySelectorAll('.domain-cell,.domain-sticky,.domain-metadata section')].filter(el=>el.clientWidth && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+1))).length,
+          overlap: cards.flatMap(card => {
+            const cells = [...card.querySelectorAll('.domain-cell')].map(el=>el.getBoundingClientRect());
+            return cells.flatMap((a,i)=>cells.slice(i+1).filter(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));
+          }).length,
+          alternatives: document.querySelectorAll('.domain-or').length,
+          together: document.querySelectorAll('.domain-outcomes.together').length,
+          next: cards[0].querySelector('.cell-5').textContent,
+          multi: [...document.querySelectorAll('.domain-questions .domain-sticky')].filter(el=>el.textContent.includes('다른 컨텍스트에도 있어요')).length,
+          missing: cards[0].textContent.includes('미작성'),
+          none: cards[0].textContent.includes('필요 없음'),
+          map: !!document.querySelector('svg.pic')
+        };
+      })()`);
+      assert.deepEqual(result.ids, ['CTX-003','CTX-005','CTX-006','CTX-002','CTX-004','CTX-001','CTX-007']);
+      assert.deepEqual([result.aggregates,result.overflow,result.pageOverflow,result.alternatives,result.together,result.multi,result.missing,result.none,result.map], [8,0,false,1,1,2,true,true,false], String(width));
+      assert.deepEqual([result.clipped, result.overlap], [0,0], String(width));
+      assert.ok(result.minFont >= 14, `minimum font at ${width}: ${result.minFont}`);
+      assert.match(result.next, /알림 예약/);
+      assert.match(result.next, /다른 컨텍스트: 알림/);
+    }
+    await read("document.querySelector('[data-domain-tab=contexts]').focus()");
+    for (const type of ['keyDown','keyUp']) await page.send('Input.dispatchKeyEvent', {type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+    await page.waitFor(board);
+    assert.equal(await read("document.activeElement.dataset.domainTab"), 'flow');
+    assert.deepEqual(await read("[document.querySelectorAll('.pic-frame').length,document.querySelectorAll('.stk.k-command,.stk.k-aggregate').length,document.querySelectorAll('.pic-ln.l-candidate').length]"), [7,0,1]);
+    for (const step of ['1-b','2','7','7-b','8','9','8-a','8-b–9']) {
+      const flow = ['1-b','2','7'].includes(step);
+      await page.open(server.url + contextDemo + '?view=picture#step=' + encodeURIComponent(step), flow ? board : '.domain-card');
+      assert.equal(await read("document.querySelector('[role=tab][aria-selected=true]').dataset.domainTab"), flow ? 'flow' : 'contexts');
+    }
+    await page.open(server.url + contextDemo + '?view=picture#item=CTX-004', '.domain-card');
+    await page.until("document.querySelector('#CTX-004').getBoundingClientRect().top < innerHeight");
+    await page.open(server.url + contextDemo, 'button.domain-sticky.k-command', 1440);
+    await read("document.querySelector('button.domain-sticky.k-command').focus()");
+    for (const type of ['keyDown','keyUp']) await page.send('Input.dispatchKeyEvent', {type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    assert.equal(await read("document.querySelector('button.domain-sticky.k-command').getAttribute('aria-pressed')"), 'true');
+    for (const theme of ['light','dark']) {
+      await read(`document.documentElement.dataset.theme = '${theme}'`);
+      const contrast = await read(`(() => {
+        const luminance = value => (value.match(/[0-9.]+/g) ?? []).slice(0,3).map(Number).map(x => x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[0.2126,0.7152,0.0722][i],0);
+        return Math.min(...[...document.querySelectorAll('.domain-sticky:not(.k-context),.domain-actor')].map(el=>{
+          const css=getComputedStyle(el),fg=luminance(css.color),bg=luminance(css.backgroundColor);
+          return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+        }));
+      })()`);
+      assert.ok(contrast >= 4.5, `${theme} sticky contrast: ${contrast}`);
+    }
+    await read("document.documentElement.dataset.theme = 'light'");
+  });
+
+  await t.test('Context pins are saved with their view; switching does not write or move the pin', async () => {
+    await page.open(server.url + contextDemo + '?view=picture', '.pin-toggle', 1440);
+    await page.until("!document.querySelector('.pin-toggle').disabled");
+    await page.click('.pin-toggle');
+    await page.click('.domain-card .domain-purpose');
+    await page.waitFor('.review-pin-draft textarea');
+    await read(`(() => { const field = document.querySelector('.review-pin-draft textarea'); field.value = '대출 기간을 확인해 주세요.'; field.dispatchEvent(new Event('input', {bubbles:true})); })()`);
+    await page.click('.review-pin-draft button[type=submit]');
+    await page.waitFor('.domain-pin-layer .review-marker');
+    await read(`(() => { window.domainWrites = []; const original = window.fetch; window.fetch = (...args) => { if (args[1]?.method === 'POST' && args[0] !== '/api/current-view') window.domainWrites.push(args[0]); return original(...args); }; })()`);
+    await page.click('[data-domain-tab=flow]');
+    assert.equal(await read("document.querySelectorAll('.review-marker').length"), 0);
+    await page.click('[data-domain-tab=contexts]');
+    await page.waitFor('.domain-pin-layer .review-marker');
+    assert.ok(await read("document.querySelector('.review-pin-card').textContent.includes('컨텍스트별')"));
+    assert.deepEqual(await read('window.domainWrites'), []);
   });
 
   await t.test('DDD contexts have distinct surfaces, readable boundaries and labels', async () => {
@@ -158,13 +243,17 @@ test('NEXUS interactions in Chromium', async (t) => {
       await read("document.querySelector('.boardbox:has(svg.pic)').scrollTop = 0");
       await page.wheel(x, y, 90);
       if (!(await scroll() > 0 && await canvasSize() === meta)) failures.push(route + ' wheel');
+      // The plain wheel may reach the end of a short fitted canvas. Test dragging from its start independently.
+      await read("document.querySelector('.boardbox:has(svg.pic)').scrollTop = 0");
+      await page.point(board);
       const point = await read(`(() => {
         const box = document.querySelector('.boardbox:has(svg.pic)');
         const r = box.getBoundingClientRect();
-        for (let y = r.top + 110; y < Math.min(r.bottom - 12, innerHeight - 12); y += 12) {
+        for (let y = Math.max(r.top + 110, 160); y < Math.min(r.bottom - 12, innerHeight - 12); y += 12) {
           for (let x = r.left + 20; x < r.right - 24; x += 12) {
             const hit = document.elementFromPoint(x, y);
-            if (hit && box.contains(hit) && !hit.closest('foreignObject, button, a, path')) return [x, y];
+            const end = document.elementFromPoint(x, y - 65);
+            if (hit && end && box.contains(hit) && box.contains(end) && !hit.closest('foreignObject, button, a, path')) return [x, y];
           }
         }
       })()`);
@@ -287,7 +376,7 @@ test('NEXUS interactions in Chromium', async (t) => {
         const text = ${JSON.stringify(question)};
         const comment = [...document.querySelectorAll('.cmt .tx')].find(el => el.textContent === text);
         const bounds = comment?.getBoundingClientRect();
-        return [Boolean(document.querySelector('.picture-viewer .review-content .boardbox')),
+        return [Boolean(document.querySelector('.picture-viewer .review-content .domain-contexts')),
           Boolean(bounds && bounds.top >= 0 && bounds.bottom <= innerHeight),
           Boolean(document.querySelector('.tabs'))];
       })()`);
@@ -300,6 +389,8 @@ test('NEXUS interactions in Chromium', async (t) => {
     const linked = await read('location.pathname + location.search');
     assert.notEqual(linked, project);
     await page.click(stage(domain));
+    await page.waitFor('.stage-panel [data-domain-tab="flow"]');
+    await page.click('.stage-panel [data-domain-tab="flow"]');
     await page.waitFor('.stage-panel ' + board);
     assert.notEqual(await read('location.pathname + location.search'), linked);
     const { currentIndex, entries } = await page.send('Page.getNavigationHistory');
@@ -438,6 +529,8 @@ test('NEXUS interactions in Chromium', async (t) => {
     await openPanel(document, '.review-document');
     const first = await read('location.search');
     await page.click(stage(domain));
+    await page.waitFor('.stage-panel [data-domain-tab="flow"]');
+    await page.click('.stage-panel [data-domain-tab="flow"]');
     await page.waitFor('.stage-panel ' + board);
     const { currentIndex, entries } = await page.send('Page.getNavigationHistory');
     await page.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex - 1].id });
@@ -565,8 +658,8 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.equal(workshopView.diagram, null);
     assert.equal(workshopView.selection, null);
     server.closeWorkshop();
-    await open(domain, '.stk');
-    await page.click('.stk');
+    await page.open(server.url + domain, '.domain-card');
+    await page.click('.domain-sticky.k-context');
     await delay(300);
     const sameAddressDevice = server.views().find(item => item.path === domain && item.visible).device;
     server.openWorkshop();

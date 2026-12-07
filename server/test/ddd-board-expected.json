@@ -7,7 +7,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:62",
     "box": {
-     "x": 2620,
+     "x": 19,
      "y": 0,
      "width": 1478,
      "height": 176
@@ -22,7 +22,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 48,
      "width": 148,
      "height": 80
@@ -37,7 +37,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 0,
      "width": 148,
      "height": 80
@@ -52,7 +52,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 96,
      "width": 148,
      "height": 80
@@ -67,7 +67,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 0,
      "width": 148,
      "height": 80
@@ -81,7 +81,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:63",
     "box": {
-     "x": 2620,
+     "x": 19,
      "y": 192,
      "width": 1478,
      "height": 176
@@ -96,7 +96,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 192,
      "width": 148,
      "height": 80
@@ -111,7 +111,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 288,
      "width": 148,
      "height": 80
@@ -126,7 +126,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 192,
      "width": 148,
      "height": 80
@@ -141,7 +141,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 192,
      "width": 148,
      "height": 80
@@ -155,7 +155,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:64",
     "box": {
-     "x": 2620,
+     "x": 19,
      "y": 384,
      "width": 1478,
      "height": 224
@@ -170,7 +170,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 480,
      "width": 148,
      "height": 80
@@ -185,7 +185,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 480,
      "width": 148,
      "height": 80
@@ -200,7 +200,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 432,
      "width": 148,
      "height": 80
@@ -215,7 +215,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 528,
      "width": 148,
      "height": 80
@@ -230,7 +230,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3434,
+     "x": 833,
      "y": 384,
      "width": 148,
      "height": 80
@@ -245,7 +245,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3434,
+     "x": 833,
      "y": 480,
      "width": 148,
      "height": 80
@@ -260,7 +260,7 @@
    "detail": {
     "place": 5,
     "box": {
-     "x": 3606,
+     "x": 1005,
      "y": 384,
      "width": 148,
      "height": 80
@@ -275,7 +275,7 @@
    "detail": {
     "place": 6,
     "box": {
-     "x": 3778,
+     "x": 1177,
      "y": 384,
      "width": 148,
      "height": 80
@@ -290,7 +290,7 @@
    "detail": {
     "place": 7,
     "box": {
-     "x": 3950,
+     "x": 1349,
      "y": 384,
      "width": 148,
      "height": 80
@@ -304,7 +304,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:65",
     "box": {
-     "x": 2620,
+     "x": 19,
      "y": 624,
      "width": 1478,
      "height": 224
@@ -319,7 +319,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 672,
      "width": 148,
      "height": 80
@@ -334,7 +334,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 768,
      "width": 148,
      "height": 80
@@ -349,7 +349,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 624,
      "width": 148,
      "height": 80
@@ -364,7 +364,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 720,
      "width": 148,
      "height": 80
@@ -379,7 +379,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 624,
      "width": 148,
      "height": 80
@@ -393,7 +393,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:66",
     "box": {
-     "x": 2620,
+     "x": 19,
      "y": 864,
      "width": 1478,
      "height": 176
@@ -408,7 +408,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 912,
      "width": 148,
      "height": 80
@@ -423,7 +423,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 912,
      "width": 148,
      "height": 80
@@ -438,7 +438,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 864,
      "width": 148,
      "height": 80
@@ -453,7 +453,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 960,
      "width": 148,
      "height": 80
@@ -467,7 +467,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:67",
     "box": {
-     "x": 2620,
+     "x": 19,
      "y": 1056,
      "width": 1478,
      "height": 80
@@ -482,7 +482,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -497,7 +497,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -512,7 +512,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -527,7 +527,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3434,
+     "x": 833,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -542,7 +542,7 @@
    "detail": {
     "place": 5,
     "box": {
-     "x": 3606,
+     "x": 1005,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -557,7 +557,7 @@
    "detail": {
     "place": 6,
     "box": {
-     "x": 3778,
+     "x": 1177,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -572,7 +572,7 @@
    "detail": {
     "place": 7,
     "box": {
-     "x": 3950,
+     "x": 1349,
      "y": 1056,
      "width": 148,
      "height": 80
@@ -586,7 +586,7 @@
    "detail": {
     "where": "docs/01-domain/nexus.md:68",
     "box": {
-     "x": 2620,
+     "x": 19,
      "y": 1152,
      "width": 1478,
      "height": 80
@@ -601,7 +601,7 @@
    "detail": {
     "place": 1,
     "box": {
-     "x": 2882,
+     "x": 281,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -616,7 +616,7 @@
    "detail": {
     "place": 2,
     "box": {
-     "x": 3066,
+     "x": 465,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -631,7 +631,7 @@
    "detail": {
     "place": 3,
     "box": {
-     "x": 3250,
+     "x": 649,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -646,7 +646,7 @@
    "detail": {
     "place": 4,
     "box": {
-     "x": 3434,
+     "x": 833,
      "y": 1152,
      "width": 148,
      "height": 80
@@ -665,10 +665,37 @@
     "where": "docs/01-domain/nexus.md:114",
     "box": {
      "x": 0,
-     "y": 1788,
-     "width": 1720,
-     "height": 564
-    }
+     "y": 1528,
+     "width": 260,
+     "height": 144
+    },
+    "rows": [
+     [
+      "CTX-037/command:Send snapshot",
+      "CTX-037/aggregate:Project space",
+      "CTX-037/command:Send snapshot/event:Snapshot received",
+      "CTX-037/command:Send snapshot/event:Snapshot rejected",
+      "CTX-037/command:Send snapshot/event:and Project space created for the first snapshot"
+     ],
+     [
+      "CTX-037/command:Draw diagram",
+      "CTX-037/aggregate:Diagram",
+      "CTX-037/command:Draw diagram/event:Diagram drawn",
+      "CTX-037/command:Draw diagram/policy:when Snapshot received"
+     ],
+     [
+      "CTX-037/command:Move element/read_model:Diagram view",
+      "CTX-037/command:Move element",
+      "CTX-037/aggregate:Layout",
+      "CTX-037/command:Move element/event:Element moved"
+     ],
+     [
+      "CTX-037/command:Delete project space/read_model:Project list",
+      "CTX-037/command:Delete project space",
+      "CTX-037/aggregate:Project space",
+      "CTX-037/command:Delete project space/event:Project space deleted"
+     ]
+    ]
    }
   },
   {
@@ -678,29 +705,30 @@
    "parent": "CTX-037",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent",
+    "read_model": "",
+    "read_model_state": "open",
     "where": "docs/01-domain/nexus.md:120",
-    "box": {
-     "x": 184,
-     "y": 1936,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-037/command:Send snapshot/aggregate:Project space",
+   "key": "CTX-037/aggregate:Project space",
    "trace_id": "TERM-189",
    "kind": "aggregate",
    "name": "Project space",
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:120",
-    "box": {
-     "x": 184,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-037/command:Send snapshot",
+     "CTX-037/command:Delete project space"
+    ],
+    "legacy_keys": [
+     "CTX-037/command:Send snapshot/aggregate:Project space",
+     "CTX-037/command:Delete project space/aggregate:Project space"
+    ]
    }
   },
   {
@@ -710,12 +738,17 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:120",
-    "box": {
-     "x": 12,
-     "y": 2156,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "From document to diagram",
+      "place": 1,
+      "alternatives": [
+       "Snapshot rejected"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -725,12 +758,17 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:120",
-    "box": {
-     "x": 184,
-     "y": 2156,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "From document to diagram",
+      "place": 1,
+      "alternatives": [
+       "Snapshot received"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -740,12 +778,9 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:120",
-    "box": {
-     "x": 356,
-     "y": 2156,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [],
+    "next": []
    }
   },
   {
@@ -755,29 +790,28 @@
    "parent": "CTX-037",
    "detail": {
     "actor": "",
+    "given_by": "Policy: when Snapshot received",
+    "read_model": "",
+    "read_model_state": "open",
     "where": "docs/01-domain/nexus.md:121",
-    "box": {
-     "x": 528,
-     "y": 1936,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-037/command:Draw diagram/aggregate:Diagram",
+   "key": "CTX-037/aggregate:Diagram",
    "trace_id": "TERM-194",
    "kind": "aggregate",
    "name": "Diagram",
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:121",
-    "box": {
-     "x": 528,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-037/command:Draw diagram"
+    ],
+    "legacy_keys": [
+     "CTX-037/command:Draw diagram/aggregate:Diagram"
+    ]
    }
   },
   {
@@ -787,12 +821,15 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:121",
-    "box": {
-     "x": 528,
-     "y": 2156,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "From document to diagram",
+      "place": 2,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -802,12 +839,7 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:121",
-    "box": {
-     "x": 528,
-     "y": 2260,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -818,12 +850,7 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:122",
-    "box": {
-     "x": 700,
-     "y": 1832,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -833,29 +860,28 @@
    "parent": "CTX-037",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:122",
-    "box": {
-     "x": 700,
-     "y": 1936,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-037/command:Move element/aggregate:Layout",
+   "key": "CTX-037/aggregate:Layout",
    "trace_id": "TERM-198",
    "kind": "aggregate",
    "name": "Layout",
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:122",
-    "box": {
-     "x": 700,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-037/command:Move element"
+    ],
+    "legacy_keys": [
+     "CTX-037/command:Move element/aggregate:Layout"
+    ]
    }
   },
   {
@@ -865,12 +891,15 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:122",
-    "box": {
-     "x": 700,
-     "y": 2156,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "From document to diagram",
+      "place": 3,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -881,12 +910,7 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:123",
-    "box": {
-     "x": 872,
-     "y": 1832,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -896,29 +920,11 @@
    "parent": "CTX-037",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner",
+    "read_model": "Project list",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:123",
-    "box": {
-     "x": 872,
-     "y": 1936,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-037/command:Delete project space/aggregate:Project space",
-   "trace_id": "TERM-189",
-   "kind": "aggregate",
-   "name": "Project space",
-   "parent": "CTX-037",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:123",
-    "box": {
-     "x": 872,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -928,12 +934,15 @@
    "parent": "CTX-037",
    "detail": {
     "where": "docs/01-domain/nexus.md:123",
-    "box": {
-     "x": 872,
-     "y": 2156,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Project",
+      "place": 3,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -951,12 +960,7 @@
      "CTX-041"
     ],
     "where": "docs/01-domain/nexus.md:305",
-    "box": {
-     "x": 1044,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -973,12 +977,7 @@
      "CTX-037"
     ],
     "where": "docs/01-domain/nexus.md:308",
-    "box": {
-     "x": 1216,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -996,12 +995,7 @@
      "CTX-039"
     ],
     "where": "docs/01-domain/nexus.md:313",
-    "box": {
-     "x": 1388,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1023,12 +1017,7 @@
      "CTX-042"
     ],
     "where": "docs/01-domain/nexus.md:314",
-    "box": {
-     "x": 1560,
-     "y": 2040,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1042,11 +1031,80 @@
     "external": "none (the Git host through the agent)",
     "where": "docs/01-domain/nexus.md:135",
     "box": {
-     "x": 214,
-     "y": 2430,
-     "width": 2580,
-     "height": 552
-    }
+     "x": 76,
+     "y": 1756,
+     "width": 260,
+     "height": 188
+    },
+    "rows": [
+     [
+      "CTX-038/command:Add comment/read_model:Diagram view",
+      "CTX-038/command:Add comment",
+      "CTX-038/aggregate:Comment thread",
+      "CTX-038/command:Add comment/event:Comment added"
+     ],
+     [
+      "CTX-038/command:Add reply/read_model:Diagram view",
+      "CTX-038/command:Add reply",
+      "CTX-038/aggregate:Comment thread",
+      "CTX-038/command:Add reply/event:Reply added"
+     ],
+     [
+      "CTX-038/command:Post AI proposal/read_model:Agent to-do",
+      "CTX-038/command:Post AI proposal",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Post AI proposal/event:AI proposal posted"
+     ],
+     [
+      "CTX-038/command:Accept proposal/read_model:Diagram view",
+      "CTX-038/command:Accept proposal",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Accept proposal/event:Proposal accepted"
+     ],
+     [
+      "CTX-038/command:Reject proposal/read_model:Diagram view",
+      "CTX-038/command:Reject proposal",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Reject proposal/event:Proposal rejected"
+     ],
+     [
+      "CTX-038/command:Rename element/read_model:Diagram view",
+      "CTX-038/command:Rename element",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Rename element/event:Element renamed"
+     ],
+     [
+      "CTX-038/command:Connect line/read_model:Diagram view",
+      "CTX-038/command:Connect line",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Connect line/event:Line connected"
+     ],
+     [
+      "CTX-038/command:Cancel edit/read_model:Diff view",
+      "CTX-038/command:Cancel edit",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Cancel edit/event:Edit cancelled"
+     ],
+     [
+      "CTX-038/command:Report reflection PR/read_model:Agent to-do",
+      "CTX-038/command:Report reflection PR",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Report reflection PR/event:Reflection PR opened"
+     ],
+     [
+      "CTX-038/command:Check reflection",
+      "CTX-038/aggregate:Change set",
+      "CTX-038/command:Check reflection/event:Change reflected",
+      "CTX-038/command:Check reflection/policy:when Diagram drawn holds the reflection PR's commit"
+     ],
+     [
+      "CTX-038/command:Close comment/read_model:Diagram view",
+      "CTX-038/command:Close comment",
+      "CTX-038/aggregate:Comment thread",
+      "CTX-038/command:Close comment/event:Comment closed",
+      "CTX-038/command:Close comment/policy:when Change reflected"
+     ]
+    ]
    }
   },
   {
@@ -1057,12 +1115,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:141",
-    "box": {
-     "x": 226,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1072,29 +1125,32 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner, Agent",
+    "given_by": "Owner, Agent",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:141",
-    "box": {
-     "x": 226,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-038/command:Add comment/aggregate:Comment thread",
+   "key": "CTX-038/aggregate:Comment thread",
    "trace_id": "TERM-200",
    "kind": "aggregate",
    "name": "Comment thread",
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:141",
-    "box": {
-     "x": 226,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-038/command:Add comment",
+     "CTX-038/command:Add reply",
+     "CTX-038/command:Close comment"
+    ],
+    "legacy_keys": [
+     "CTX-038/command:Add comment/aggregate:Comment thread",
+     "CTX-038/command:Add reply/aggregate:Comment thread",
+     "CTX-038/command:Close comment/aggregate:Comment thread"
+    ]
    }
   },
   {
@@ -1104,12 +1160,15 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:141",
-    "box": {
-     "x": 226,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 1,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1120,12 +1179,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:142",
-    "box": {
-     "x": 398,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1135,29 +1189,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner, Agent",
+    "given_by": "Owner, Agent",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:142",
-    "box": {
-     "x": 398,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Add reply/aggregate:Comment thread",
-   "trace_id": "TERM-200",
-   "kind": "aggregate",
-   "name": "Comment thread",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:142",
-    "box": {
-     "x": 398,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1167,12 +1203,17 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:142",
-    "box": {
-     "x": 398,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 3,
+      "alternatives": [
+       "AI proposal posted"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1183,12 +1224,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:143",
-    "box": {
-     "x": 570,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1198,29 +1234,42 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent",
+    "read_model": "Agent to-do",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:143",
-    "box": {
-     "x": 570,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-038/command:Post AI proposal/aggregate:Change set",
+   "key": "CTX-038/aggregate:Change set",
    "trace_id": "TERM-203",
    "kind": "aggregate",
    "name": "Change set",
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:143",
-    "box": {
-     "x": 570,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-038/command:Post AI proposal",
+     "CTX-038/command:Accept proposal",
+     "CTX-038/command:Reject proposal",
+     "CTX-038/command:Rename element",
+     "CTX-038/command:Connect line",
+     "CTX-038/command:Cancel edit",
+     "CTX-038/command:Report reflection PR",
+     "CTX-038/command:Check reflection"
+    ],
+    "legacy_keys": [
+     "CTX-038/command:Post AI proposal/aggregate:Change set",
+     "CTX-038/command:Accept proposal/aggregate:Change set",
+     "CTX-038/command:Reject proposal/aggregate:Change set",
+     "CTX-038/command:Rename element/aggregate:Change set",
+     "CTX-038/command:Connect line/aggregate:Change set",
+     "CTX-038/command:Cancel edit/aggregate:Change set",
+     "CTX-038/command:Report reflection PR/aggregate:Change set",
+     "CTX-038/command:Check reflection/aggregate:Change set"
+    ]
    }
   },
   {
@@ -1230,12 +1279,17 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:143",
-    "box": {
-     "x": 570,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 3,
+      "alternatives": [
+       "Reply added"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1246,12 +1300,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:144",
-    "box": {
-     "x": 742,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1261,29 +1310,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:144",
-    "box": {
-     "x": 742,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Accept proposal/aggregate:Change set",
-   "trace_id": "TERM-203",
-   "kind": "aggregate",
-   "name": "Change set",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:144",
-    "box": {
-     "x": 742,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1293,12 +1324,17 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:144",
-    "box": {
-     "x": 742,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 4,
+      "alternatives": [
+       "Proposal rejected"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1309,12 +1345,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:145",
-    "box": {
-     "x": 914,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1324,29 +1355,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:145",
-    "box": {
-     "x": 914,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Reject proposal/aggregate:Change set",
-   "trace_id": "TERM-203",
-   "kind": "aggregate",
-   "name": "Change set",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:145",
-    "box": {
-     "x": 914,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1356,12 +1369,17 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:145",
-    "box": {
-     "x": 914,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 4,
+      "alternatives": [
+       "Proposal accepted"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1372,12 +1390,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:146",
-    "box": {
-     "x": 1086,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1387,29 +1400,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:146",
-    "box": {
-     "x": 1086,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Rename element/aggregate:Change set",
-   "trace_id": "TERM-203",
-   "kind": "aggregate",
-   "name": "Change set",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:146",
-    "box": {
-     "x": 1086,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1419,12 +1414,17 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:146",
-    "box": {
-     "x": 1086,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Direct edit",
+      "place": 1,
+      "alternatives": [
+       "Line connected"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1435,12 +1435,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:147",
-    "box": {
-     "x": 1258,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1450,29 +1445,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:147",
-    "box": {
-     "x": 1258,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Connect line/aggregate:Change set",
-   "trace_id": "TERM-203",
-   "kind": "aggregate",
-   "name": "Change set",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:147",
-    "box": {
-     "x": 1258,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1482,12 +1459,17 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:147",
-    "box": {
-     "x": 1258,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Direct edit",
+      "place": 1,
+      "alternatives": [
+       "Element renamed"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1498,12 +1480,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:148",
-    "box": {
-     "x": 1430,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1513,29 +1490,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Diff view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:148",
-    "box": {
-     "x": 1430,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Cancel edit/aggregate:Change set",
-   "trace_id": "TERM-203",
-   "kind": "aggregate",
-   "name": "Change set",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:148",
-    "box": {
-     "x": 1430,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1545,12 +1504,17 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:148",
-    "box": {
-     "x": 1430,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Direct edit",
+      "place": 2,
+      "alternatives": [
+       "Reflection PR opened"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1561,12 +1525,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:149",
-    "box": {
-     "x": 1602,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1576,29 +1535,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent",
+    "read_model": "Agent to-do",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:149",
-    "box": {
-     "x": 1602,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Report reflection PR/aggregate:Change set",
-   "trace_id": "TERM-203",
-   "kind": "aggregate",
-   "name": "Change set",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:149",
-    "box": {
-     "x": 1602,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1608,12 +1549,22 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:149",
-    "box": {
-     "x": 1602,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 5,
+      "alternatives": []
+     },
+     {
+      "lane": "Direct edit",
+      "place": 2,
+      "alternatives": [
+       "Edit cancelled"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1623,29 +1574,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "",
+    "given_by": "Policy: when Diagram drawn holds the reflection PR's commit",
+    "read_model": "",
+    "read_model_state": "open",
     "where": "docs/01-domain/nexus.md:150",
-    "box": {
-     "x": 1774,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Check reflection/aggregate:Change set",
-   "trace_id": "TERM-203",
-   "kind": "aggregate",
-   "name": "Change set",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:150",
-    "box": {
-     "x": 1774,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1655,12 +1588,20 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:150",
-    "box": {
-     "x": 1774,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 6,
+      "alternatives": []
+     },
+     {
+      "lane": "Direct edit",
+      "place": 3,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1670,12 +1611,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:150",
-    "box": {
-     "x": 1774,
-     "y": 2890,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1686,12 +1622,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:151",
-    "box": {
-     "x": 1946,
-     "y": 2474,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1701,29 +1632,11 @@
    "parent": "CTX-038",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner; Policy: when Change reflected",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:151",
-    "box": {
-     "x": 1946,
-     "y": 2578,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-038/command:Close comment/aggregate:Comment thread",
-   "trace_id": "TERM-200",
-   "kind": "aggregate",
-   "name": "Comment thread",
-   "parent": "CTX-038",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:151",
-    "box": {
-     "x": 1946,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1733,12 +1646,15 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:151",
-    "box": {
-     "x": 1946,
-     "y": 2786,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 7,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1748,12 +1664,7 @@
    "parent": "CTX-038",
    "detail": {
     "where": "docs/01-domain/nexus.md:151",
-    "box": {
-     "x": 1946,
-     "y": 2890,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1770,12 +1681,7 @@
      "CTX-038"
     ],
     "where": "docs/01-domain/nexus.md:304",
-    "box": {
-     "x": 2118,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1792,12 +1698,7 @@
      "CTX-038"
     ],
     "where": "docs/01-domain/nexus.md:307",
-    "box": {
-     "x": 2290,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1815,12 +1716,7 @@
      "CTX-040"
     ],
     "where": "docs/01-domain/nexus.md:312",
-    "box": {
-     "x": 2462,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1837,12 +1733,7 @@
      "CTX-038"
     ],
     "where": "docs/01-domain/nexus.md:315",
-    "box": {
-     "x": 2634,
-     "y": 2682,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1856,11 +1747,38 @@
     "external": "none (the Git host through the agent)",
     "where": "docs/01-domain/nexus.md:165",
     "box": {
-     "x": 2826,
-     "y": 2424,
-     "width": 1376,
-     "height": 564
-    }
+     "x": 368,
+     "y": 1778,
+     "width": 260,
+     "height": 144
+    },
+    "rows": [
+     [
+      "CTX-039/command:Confirm diagram/read_model:Diagram view",
+      "CTX-039/command:Confirm diagram/read_model:Diff view",
+      "CTX-039/command:Confirm diagram",
+      "CTX-039/aggregate:Confirmation",
+      "CTX-039/command:Confirm diagram/event:Diagram confirmed"
+     ],
+     [
+      "CTX-039/command:Cancel confirmation/read_model:Diagram view",
+      "CTX-039/command:Cancel confirmation",
+      "CTX-039/aggregate:Confirmation",
+      "CTX-039/command:Cancel confirmation/event:Confirmation cancelled"
+     ],
+     [
+      "CTX-039/command:Record confirmation/read_model:Agent to-do",
+      "CTX-039/command:Record confirmation",
+      "CTX-039/aggregate:Confirmation",
+      "CTX-039/command:Record confirmation/event:Confirmation recorded"
+     ],
+     [
+      "CTX-039/command:Invalidate confirmation",
+      "CTX-039/aggregate:Confirmation",
+      "CTX-039/command:Invalidate confirmation/event:Confirmation invalidated",
+      "CTX-039/command:Invalidate confirmation/policy:when Diagram drawn changes a confirmed diagram without proof of a decision record"
+     ]
+    ]
    }
   },
   {
@@ -1871,12 +1789,7 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:171",
-    "box": {
-     "x": 2838,
-     "y": 2468,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1887,12 +1800,7 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:171",
-    "box": {
-     "x": 3010,
-     "y": 2468,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1902,29 +1810,34 @@
    "parent": "CTX-039",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner",
+    "read_model": "Diagram view, Diff view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:171",
-    "box": {
-     "x": 2924,
-     "y": 2584,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-039/command:Confirm diagram/aggregate:Confirmation",
+   "key": "CTX-039/aggregate:Confirmation",
    "trace_id": "TERM-206",
    "kind": "aggregate",
    "name": "Confirmation",
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:171",
-    "box": {
-     "x": 2924,
-     "y": 2688,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-039/command:Confirm diagram",
+     "CTX-039/command:Cancel confirmation",
+     "CTX-039/command:Record confirmation",
+     "CTX-039/command:Invalidate confirmation"
+    ],
+    "legacy_keys": [
+     "CTX-039/command:Confirm diagram/aggregate:Confirmation",
+     "CTX-039/command:Cancel confirmation/aggregate:Confirmation",
+     "CTX-039/command:Record confirmation/aggregate:Confirmation",
+     "CTX-039/command:Invalidate confirmation/aggregate:Confirmation"
+    ]
    }
   },
   {
@@ -1934,12 +1847,15 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:171",
-    "box": {
-     "x": 2924,
-     "y": 2792,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Confirmation",
+      "place": 1,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -1950,12 +1866,7 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:172",
-    "box": {
-     "x": 3182,
-     "y": 2468,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1965,29 +1876,11 @@
    "parent": "CTX-039",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:172",
-    "box": {
-     "x": 3182,
-     "y": 2584,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-039/command:Cancel confirmation/aggregate:Confirmation",
-   "trace_id": "TERM-206",
-   "kind": "aggregate",
-   "name": "Confirmation",
-   "parent": "CTX-039",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:172",
-    "box": {
-     "x": 3182,
-     "y": 2688,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -1997,12 +1890,17 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:172",
-    "box": {
-     "x": 3182,
-     "y": 2792,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Confirmation",
+      "place": 3,
+      "alternatives": [
+       "Confirmation invalidated"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2013,12 +1911,7 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:173",
-    "box": {
-     "x": 3354,
-     "y": 2468,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2028,29 +1921,11 @@
    "parent": "CTX-039",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent",
+    "read_model": "Agent to-do",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:173",
-    "box": {
-     "x": 3354,
-     "y": 2584,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-039/command:Record confirmation/aggregate:Confirmation",
-   "trace_id": "TERM-206",
-   "kind": "aggregate",
-   "name": "Confirmation",
-   "parent": "CTX-039",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:173",
-    "box": {
-     "x": 3354,
-     "y": 2688,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2060,12 +1935,15 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:173",
-    "box": {
-     "x": 3354,
-     "y": 2792,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Confirmation",
+      "place": 2,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2075,29 +1953,11 @@
    "parent": "CTX-039",
    "detail": {
     "actor": "",
+    "given_by": "Policy: when Diagram drawn changes a confirmed diagram without proof of a decision record",
+    "read_model": "",
+    "read_model_state": "open",
     "where": "docs/01-domain/nexus.md:174",
-    "box": {
-     "x": 3526,
-     "y": 2584,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-039/command:Invalidate confirmation/aggregate:Confirmation",
-   "trace_id": "TERM-206",
-   "kind": "aggregate",
-   "name": "Confirmation",
-   "parent": "CTX-039",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:174",
-    "box": {
-     "x": 3526,
-     "y": 2688,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2107,12 +1967,17 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:174",
-    "box": {
-     "x": 3526,
-     "y": 2792,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Confirmation",
+      "place": 3,
+      "alternatives": [
+       "Confirmation cancelled"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2122,12 +1987,7 @@
    "parent": "CTX-039",
    "detail": {
     "where": "docs/01-domain/nexus.md:174",
-    "box": {
-     "x": 3526,
-     "y": 2896,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2144,12 +2004,7 @@
      "CTX-039"
     ],
     "where": "docs/01-domain/nexus.md:303",
-    "box": {
-     "x": 3698,
-     "y": 2688,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2166,12 +2021,7 @@
      "CTX-039"
     ],
     "where": "docs/01-domain/nexus.md:306",
-    "box": {
-     "x": 3870,
-     "y": 2688,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2188,12 +2038,7 @@
      "CTX-039"
     ],
     "where": "docs/01-domain/nexus.md:310",
-    "box": {
-     "x": 4042,
-     "y": 2688,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2207,11 +2052,53 @@
     "external": "Miro (import, anticorruption layer)",
     "where": "docs/01-domain/nexus.md:185",
     "box": {
-     "x": 4246,
-     "y": 1794,
-     "width": 1548,
-     "height": 552
-    }
+     "x": 672,
+     "y": 1528,
+     "width": 260,
+     "height": 144
+    },
+    "rows": [
+     [
+      "CTX-040/command:Open workshop",
+      "CTX-040/aggregate:Workshop board",
+      "CTX-040/command:Open workshop/event:Workshop opened"
+     ],
+     [
+      "CTX-040/command:Import Miro board",
+      "CTX-040/aggregate:Workshop board",
+      "CTX-040/command:Import Miro board/event:Miro board imported"
+     ],
+     [
+      "CTX-040/command:Draw step draft/read_model:Agent to-do",
+      "CTX-040/command:Draw step draft",
+      "CTX-040/aggregate:Workshop board",
+      "CTX-040/command:Draw step draft/event:Step draft drawn"
+     ],
+     [
+      "CTX-040/command:Change sticky notes/read_model:Diagram view",
+      "CTX-040/command:Change sticky notes",
+      "CTX-040/aggregate:Workshop board",
+      "CTX-040/command:Change sticky notes/event:Sticky notes changed"
+     ],
+     [
+      "CTX-040/command:Confirm step/read_model:Diagram view",
+      "CTX-040/command:Confirm step",
+      "CTX-040/aggregate:Workshop board",
+      "CTX-040/command:Confirm step/event:Step confirmed"
+     ],
+     [
+      "CTX-040/command:Report domain document update/read_model:Agent to-do",
+      "CTX-040/command:Report domain document update",
+      "CTX-040/aggregate:Workshop board",
+      "CTX-040/command:Report domain document update/event:Domain document updated"
+     ],
+     [
+      "CTX-040/command:Close workshop",
+      "CTX-040/aggregate:Workshop board",
+      "CTX-040/command:Close workshop/event:Workshop closed",
+      "CTX-040/command:Close workshop/policy:when Domain document updated after the last step is confirmed"
+     ]
+    ]
    }
   },
   {
@@ -2221,29 +2108,40 @@
    "parent": "CTX-040",
    "detail": {
     "actor": "Owner, Agent",
+    "given_by": "Owner, Agent",
+    "read_model": "",
+    "read_model_state": "open",
     "where": "docs/01-domain/nexus.md:191",
-    "box": {
-     "x": 4258,
-     "y": 1942,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-040/command:Open workshop/aggregate:Workshop board",
+   "key": "CTX-040/aggregate:Workshop board",
    "trace_id": "TERM-211",
    "kind": "aggregate",
    "name": "Workshop board",
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:191",
-    "box": {
-     "x": 4258,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-040/command:Open workshop",
+     "CTX-040/command:Import Miro board",
+     "CTX-040/command:Draw step draft",
+     "CTX-040/command:Change sticky notes",
+     "CTX-040/command:Confirm step",
+     "CTX-040/command:Report domain document update",
+     "CTX-040/command:Close workshop"
+    ],
+    "legacy_keys": [
+     "CTX-040/command:Open workshop/aggregate:Workshop board",
+     "CTX-040/command:Import Miro board/aggregate:Workshop board",
+     "CTX-040/command:Draw step draft/aggregate:Workshop board",
+     "CTX-040/command:Change sticky notes/aggregate:Workshop board",
+     "CTX-040/command:Confirm step/aggregate:Workshop board",
+     "CTX-040/command:Report domain document update/aggregate:Workshop board",
+     "CTX-040/command:Close workshop/aggregate:Workshop board"
+    ]
    }
   },
   {
@@ -2253,12 +2151,15 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:191",
-    "box": {
-     "x": 4258,
-     "y": 2150,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Event storming workshop",
+      "place": 1,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2268,29 +2169,11 @@
    "parent": "CTX-040",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner",
+    "read_model": "",
+    "read_model_state": "open",
     "where": "docs/01-domain/nexus.md:192",
-    "box": {
-     "x": 4430,
-     "y": 1942,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-040/command:Import Miro board/aggregate:Workshop board",
-   "trace_id": "TERM-211",
-   "kind": "aggregate",
-   "name": "Workshop board",
-   "parent": "CTX-040",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:192",
-    "box": {
-     "x": 4430,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2300,12 +2183,15 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:192",
-    "box": {
-     "x": 4430,
-     "y": 2150,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Event storming workshop",
+      "place": 2,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2316,12 +2202,7 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:193",
-    "box": {
-     "x": 4602,
-     "y": 1838,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2331,29 +2212,11 @@
    "parent": "CTX-040",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent",
+    "read_model": "Agent to-do",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:193",
-    "box": {
-     "x": 4602,
-     "y": 1942,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-040/command:Draw step draft/aggregate:Workshop board",
-   "trace_id": "TERM-211",
-   "kind": "aggregate",
-   "name": "Workshop board",
-   "parent": "CTX-040",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:193",
-    "box": {
-     "x": 4602,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2363,12 +2226,15 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:193",
-    "box": {
-     "x": 4602,
-     "y": 2150,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Event storming workshop",
+      "place": 3,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2379,12 +2245,7 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:194",
-    "box": {
-     "x": 4774,
-     "y": 1838,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2394,29 +2255,11 @@
    "parent": "CTX-040",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:194",
-    "box": {
-     "x": 4774,
-     "y": 1942,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-040/command:Change sticky notes/aggregate:Workshop board",
-   "trace_id": "TERM-211",
-   "kind": "aggregate",
-   "name": "Workshop board",
-   "parent": "CTX-040",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:194",
-    "box": {
-     "x": 4774,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2426,12 +2269,15 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:194",
-    "box": {
-     "x": 4774,
-     "y": 2150,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Event storming workshop",
+      "place": 4,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2442,12 +2288,7 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:195",
-    "box": {
-     "x": 4946,
-     "y": 1838,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2457,29 +2298,11 @@
    "parent": "CTX-040",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Diagram view",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:195",
-    "box": {
-     "x": 4946,
-     "y": 1942,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-040/command:Confirm step/aggregate:Workshop board",
-   "trace_id": "TERM-211",
-   "kind": "aggregate",
-   "name": "Workshop board",
-   "parent": "CTX-040",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:195",
-    "box": {
-     "x": 4946,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2489,12 +2312,15 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:195",
-    "box": {
-     "x": 4946,
-     "y": 2150,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Event storming workshop",
+      "place": 5,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2505,12 +2331,7 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:196",
-    "box": {
-     "x": 5118,
-     "y": 1838,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2520,29 +2341,11 @@
    "parent": "CTX-040",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent",
+    "read_model": "Agent to-do",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:196",
-    "box": {
-     "x": 5118,
-     "y": 1942,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-040/command:Report domain document update/aggregate:Workshop board",
-   "trace_id": "TERM-211",
-   "kind": "aggregate",
-   "name": "Workshop board",
-   "parent": "CTX-040",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:196",
-    "box": {
-     "x": 5118,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2552,12 +2355,15 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:196",
-    "box": {
-     "x": 5118,
-     "y": 2150,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Event storming workshop",
+      "place": 6,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2567,29 +2373,11 @@
    "parent": "CTX-040",
    "detail": {
     "actor": "",
+    "given_by": "Policy: when Domain document updated after the last step is confirmed",
+    "read_model": "",
+    "read_model_state": "open",
     "where": "docs/01-domain/nexus.md:197",
-    "box": {
-     "x": 5290,
-     "y": 1942,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-040/command:Close workshop/aggregate:Workshop board",
-   "trace_id": "TERM-211",
-   "kind": "aggregate",
-   "name": "Workshop board",
-   "parent": "CTX-040",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:197",
-    "box": {
-     "x": 5290,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2599,12 +2387,15 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:197",
-    "box": {
-     "x": 5290,
-     "y": 2150,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Event storming workshop",
+      "place": 7,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2614,12 +2405,7 @@
    "parent": "CTX-040",
    "detail": {
     "where": "docs/01-domain/nexus.md:197",
-    "box": {
-     "x": 5290,
-     "y": 2254,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2636,12 +2422,7 @@
      "CTX-040"
     ],
     "where": "docs/01-domain/nexus.md:302",
-    "box": {
-     "x": 5462,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2659,12 +2440,7 @@
      "CTX-039"
     ],
     "where": "docs/01-domain/nexus.md:309",
-    "box": {
-     "x": 5634,
-     "y": 2046,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2678,11 +2454,26 @@
     "external": "",
     "where": "docs/01-domain/nexus.md:205",
     "box": {
-     "x": 3342,
-     "y": 3048,
-     "width": 344,
-     "height": 552
-    }
+     "x": 368,
+     "y": 2004,
+     "width": 260,
+     "height": 144
+    },
+    "rows": [
+     [
+      "CTX-041/command:Claim to-do/read_model:Agent to-do",
+      "CTX-041/command:Claim to-do",
+      "CTX-041/aggregate:Claim",
+      "CTX-041/command:Claim to-do/event:To-do claimed"
+     ],
+     [
+      "CTX-041/command:Release claim/read_model:Agent to-do",
+      "CTX-041/command:Release claim",
+      "CTX-041/aggregate:Claim",
+      "CTX-041/command:Release claim/event:Claim released",
+      "CTX-041/command:Release claim/policy:when a claim has no write for 60 minutes and no open pull request"
+     ]
+    ]
    }
   },
   {
@@ -2693,12 +2484,7 @@
    "parent": "CTX-041",
    "detail": {
     "where": "docs/01-domain/nexus.md:211",
-    "box": {
-     "x": 3354,
-     "y": 3092,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2708,29 +2494,30 @@
    "parent": "CTX-041",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent",
+    "read_model": "Agent to-do",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:211",
-    "box": {
-     "x": 3354,
-     "y": 3196,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-041/command:Claim to-do/aggregate:Claim",
+   "key": "CTX-041/aggregate:Claim",
    "trace_id": "TERM-217",
    "kind": "aggregate",
    "name": "Claim",
    "parent": "CTX-041",
    "detail": {
     "where": "docs/01-domain/nexus.md:211",
-    "box": {
-     "x": 3354,
-     "y": 3300,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-041/command:Claim to-do",
+     "CTX-041/command:Release claim"
+    ],
+    "legacy_keys": [
+     "CTX-041/command:Claim to-do/aggregate:Claim",
+     "CTX-041/command:Release claim/aggregate:Claim"
+    ]
    }
   },
   {
@@ -2740,12 +2527,20 @@
    "parent": "CTX-041",
    "detail": {
     "where": "docs/01-domain/nexus.md:211",
-    "box": {
-     "x": 3354,
-     "y": 3404,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Comments and AI proposals",
+      "place": 2,
+      "alternatives": []
+     },
+     {
+      "lane": "Agent claims and credentials",
+      "place": 2,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2756,12 +2551,7 @@
    "parent": "CTX-041",
    "detail": {
     "where": "docs/01-domain/nexus.md:212",
-    "box": {
-     "x": 3526,
-     "y": 3092,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2771,29 +2561,11 @@
    "parent": "CTX-041",
    "detail": {
     "actor": "Agent",
+    "given_by": "Agent; Policy: when a claim has no write for 60 minutes and no open pull request",
+    "read_model": "Agent to-do",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:212",
-    "box": {
-     "x": 3526,
-     "y": 3196,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-041/command:Release claim/aggregate:Claim",
-   "trace_id": "TERM-217",
-   "kind": "aggregate",
-   "name": "Claim",
-   "parent": "CTX-041",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:212",
-    "box": {
-     "x": 3526,
-     "y": 3300,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2803,12 +2575,15 @@
    "parent": "CTX-041",
    "detail": {
     "where": "docs/01-domain/nexus.md:212",
-    "box": {
-     "x": 3526,
-     "y": 3404,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Agent claims and credentials",
+      "place": 3,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2818,12 +2593,7 @@
    "parent": "CTX-041",
    "detail": {
     "where": "docs/01-domain/nexus.md:212",
-    "box": {
-     "x": 3526,
-     "y": 3508,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2837,11 +2607,25 @@
     "external": "Notion, Jira (anticorruption layer)",
     "where": "docs/01-domain/nexus.md:218",
     "box": {
-     "x": 5826,
+     "x": 964,
      "y": 1280,
-     "width": 344,
-     "height": 448
-    }
+     "width": 260,
+     "height": 188
+    },
+    "rows": [
+     [
+      "CTX-042/command:Add tool link/read_model:Project list",
+      "CTX-042/command:Add tool link",
+      "CTX-042/aggregate:Tool link",
+      "CTX-042/command:Add tool link/event:Tool link added"
+     ],
+     [
+      "CTX-042/command:Remove tool link/read_model:Project list",
+      "CTX-042/command:Remove tool link",
+      "CTX-042/aggregate:Tool link",
+      "CTX-042/command:Remove tool link/event:Tool link removed"
+     ]
+    ]
    }
   },
   {
@@ -2852,12 +2636,7 @@
    "parent": "CTX-042",
    "detail": {
     "where": "docs/01-domain/nexus.md:224",
-    "box": {
-     "x": 5838,
-     "y": 1324,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2867,29 +2646,30 @@
    "parent": "CTX-042",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner",
+    "read_model": "Project list",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:224",
-    "box": {
-     "x": 5838,
-     "y": 1428,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-042/command:Add tool link/aggregate:Tool link",
+   "key": "CTX-042/aggregate:Tool link",
    "trace_id": "TERM-218",
    "kind": "aggregate",
    "name": "Tool link",
    "parent": "CTX-042",
    "detail": {
     "where": "docs/01-domain/nexus.md:224",
-    "box": {
-     "x": 5838,
-     "y": 1532,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-042/command:Add tool link",
+     "CTX-042/command:Remove tool link"
+    ],
+    "legacy_keys": [
+     "CTX-042/command:Add tool link/aggregate:Tool link",
+     "CTX-042/command:Remove tool link/aggregate:Tool link"
+    ]
    }
   },
   {
@@ -2899,12 +2679,17 @@
    "parent": "CTX-042",
    "detail": {
     "where": "docs/01-domain/nexus.md:224",
-    "box": {
-     "x": 5838,
-     "y": 1636,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Project",
+      "place": 2,
+      "alternatives": [
+       "Tool link removed"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2915,12 +2700,7 @@
    "parent": "CTX-042",
    "detail": {
     "where": "docs/01-domain/nexus.md:225",
-    "box": {
-     "x": 6010,
-     "y": 1324,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2930,29 +2710,11 @@
    "parent": "CTX-042",
    "detail": {
     "actor": "Owner",
+    "given_by": "Owner",
+    "read_model": "Project list",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:225",
-    "box": {
-     "x": 6010,
-     "y": 1428,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-042/command:Remove tool link/aggregate:Tool link",
-   "trace_id": "TERM-218",
-   "kind": "aggregate",
-   "name": "Tool link",
-   "parent": "CTX-042",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:225",
-    "box": {
-     "x": 6010,
-     "y": 1532,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -2962,12 +2724,17 @@
    "parent": "CTX-042",
    "detail": {
     "where": "docs/01-domain/nexus.md:225",
-    "box": {
-     "x": 6010,
-     "y": 1636,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Project",
+      "place": 2,
+      "alternatives": [
+       "Tool link added"
+      ]
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -2981,11 +2748,31 @@
     "external": "sign-in gate (conformist)",
     "where": "docs/01-domain/nexus.md:230",
     "box": {
-     "x": 6202,
-     "y": 1846,
-     "width": 516,
-     "height": 448
-    }
+     "x": 1256,
+     "y": 1539,
+     "width": 260,
+     "height": 122
+    },
+    "rows": [
+     [
+      "CTX-043/command:Issue agent credential/read_model:Project list",
+      "CTX-043/command:Issue agent credential",
+      "CTX-043/aggregate:Agent credential",
+      "CTX-043/command:Issue agent credential/event:Agent credential issued"
+     ],
+     [
+      "CTX-043/command:Revoke agent credential/read_model:Project list",
+      "CTX-043/command:Revoke agent credential",
+      "CTX-043/aggregate:Agent credential",
+      "CTX-043/command:Revoke agent credential/event:Agent credential revoked"
+     ],
+     [
+      "CTX-043/command:Issue or revoke connector credential/read_model:Project list",
+      "CTX-043/command:Issue or revoke connector credential",
+      "CTX-043/aggregate:Connector credential",
+      "CTX-043/command:Issue or revoke connector credential/event:Connector credential issued or revoked"
+     ]
+    ]
    }
   },
   {
@@ -2996,12 +2783,7 @@
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:236",
-    "box": {
-     "x": 6214,
-     "y": 1890,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -3011,29 +2793,30 @@
    "parent": "CTX-043",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Project list",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:236",
-    "box": {
-     "x": 6214,
-     "y": 1994,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-043/command:Issue agent credential/aggregate:Agent credential",
+   "key": "CTX-043/aggregate:Agent credential",
    "trace_id": "TERM-221",
    "kind": "aggregate",
    "name": "Agent credential",
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:236",
-    "box": {
-     "x": 6214,
-     "y": 2098,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-043/command:Issue agent credential",
+     "CTX-043/command:Revoke agent credential"
+    ],
+    "legacy_keys": [
+     "CTX-043/command:Issue agent credential/aggregate:Agent credential",
+     "CTX-043/command:Revoke agent credential/aggregate:Agent credential"
+    ]
    }
   },
   {
@@ -3043,12 +2826,15 @@
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:236",
-    "box": {
-     "x": 6214,
-     "y": 2202,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Agent claims and credentials",
+      "place": 1,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -3059,12 +2845,7 @@
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:237",
-    "box": {
-     "x": 6386,
-     "y": 1890,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -3074,29 +2855,11 @@
    "parent": "CTX-043",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Project list",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:237",
-    "box": {
-     "x": 6386,
-     "y": 1994,
-     "width": 148,
-     "height": 80
-    }
-   }
-  },
-  {
-   "key": "CTX-043/command:Revoke agent credential/aggregate:Agent credential",
-   "trace_id": "TERM-221",
-   "kind": "aggregate",
-   "name": "Agent credential",
-   "parent": "CTX-043",
-   "detail": {
-    "where": "docs/01-domain/nexus.md:237",
-    "box": {
-     "x": 6386,
-     "y": 2098,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -3106,12 +2869,15 @@
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:237",
-    "box": {
-     "x": 6386,
-     "y": 2202,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [
+     {
+      "lane": "Agent claims and credentials",
+      "place": 4,
+      "alternatives": []
+     }
+    ],
+    "next": []
    }
   },
   {
@@ -3122,12 +2888,7 @@
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:238",
-    "box": {
-     "x": 6558,
-     "y": 1890,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
@@ -3137,29 +2898,28 @@
    "parent": "CTX-043",
    "detail": {
     "actor": "Owner (PC)",
+    "given_by": "Owner (PC)",
+    "read_model": "Project list",
+    "read_model_state": "named",
     "where": "docs/01-domain/nexus.md:238",
-    "box": {
-     "x": 6558,
-     "y": 1994,
-     "width": 148,
-     "height": 80
-    }
+    "card": true
    }
   },
   {
-   "key": "CTX-043/command:Issue or revoke connector credential/aggregate:Connector credential",
+   "key": "CTX-043/aggregate:Connector credential",
    "trace_id": "TERM-227",
    "kind": "aggregate",
    "name": "Connector credential",
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:238",
-    "box": {
-     "x": 6558,
-     "y": 2098,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "commands": [
+     "CTX-043/command:Issue or revoke connector credential"
+    ],
+    "legacy_keys": [
+     "CTX-043/command:Issue or revoke connector credential/aggregate:Connector credential"
+    ]
    }
   },
   {
@@ -3169,12 +2929,9 @@
    "parent": "CTX-043",
    "detail": {
     "where": "docs/01-domain/nexus.md:238",
-    "box": {
-     "x": 6558,
-     "y": 2202,
-     "width": 148,
-     "height": 80
-    }
+    "card": true,
+    "places": [],
+    "next": []
    }
   },
   {
@@ -3183,8 +2940,8 @@
    "name": "Agent (corthex-hub)",
    "detail": {
     "box": {
-     "x": 3789,
-     "y": 1464,
+     "x": 494,
+     "y": 1334,
      "width": 148,
      "height": 80
     }
@@ -3196,8 +2953,8 @@
    "name": "Notion, Jira",
    "detail": {
     "box": {
-     "x": 5924,
-     "y": 2030,
+     "x": 1020,
+     "y": 1560,
      "width": 148,
      "height": 80
     }
@@ -3209,8 +2966,8 @@
    "name": "Miro",
    "detail": {
     "box": {
-     "x": 4994,
-     "y": 2666,
+     "x": 776,
+     "y": 1810,
      "width": 148,
      "height": 80
     }
@@ -3222,8 +2979,8 @@
    "name": "Every context",
    "detail": {
     "box": {
-     "x": 6386,
-     "y": 1464,
+     "x": 1312,
+     "y": 1334,
      "width": 148,
      "height": 80
     }
@@ -3240,23 +2997,24 @@
     "kind": "call",
     "why": "Send a snapshot",
     "data": "commit, stage documents",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:250",
     "points": [
      {
-      "x": 3813.67,
-      "y": 1544
+      "x": 518.67,
+      "y": 1414
      },
      {
-      "x": 3813.67,
-      "y": 1740
+      "x": 518.67,
+      "y": 1480
      },
      {
-      "x": 860,
-      "y": 1740
+      "x": 130,
+      "y": 1480
      },
      {
-      "x": 860,
-      "y": 1788
+      "x": 130,
+      "y": 1528
      }
     ]
    }
@@ -3272,31 +3030,32 @@
     "kind": "event",
     "why": "Invalidate an unproved change to a confirmed diagram",
     "data": "Diagram drawn: diagram, document version",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:251",
     "points": [
      {
-      "x": 1146.67,
-      "y": 2352
+      "x": 173.33,
+      "y": 1672
      },
      {
-      "x": 1146.67,
-      "y": 2376
+      "x": 173.33,
+      "y": 1696
      },
      {
-      "x": 2950,
-      "y": 2376
+      "x": 428,
+      "y": 1696
      },
      {
-      "x": 2950,
-      "y": 2412
+      "x": 428,
+      "y": 1744
      },
      {
-      "x": 3170,
-      "y": 2412
+      "x": 433,
+      "y": 1744
      },
      {
-      "x": 3170,
-      "y": 2424
+      "x": 433,
+      "y": 1778
      }
     ]
    }
@@ -3312,31 +3071,32 @@
     "kind": "event",
     "why": "Check whether a reflection pull request went in",
     "data": "Diagram drawn: commits it holds",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:252",
     "points": [
      {
-      "x": 573.33,
-      "y": 2352
+      "x": 86.67,
+      "y": 1672
      },
      {
-      "x": 573.33,
-      "y": 2364
+      "x": 86.67,
+      "y": 1720
      },
      {
-      "x": 848,
-      "y": 2364
+      "x": 130,
+      "y": 1720
      },
      {
-      "x": 848,
-      "y": 2412
+      "x": 130,
+      "y": 1744
      },
      {
-      "x": 859,
-      "y": 2412
+      "x": 141,
+      "y": 1744
      },
      {
-      "x": 859,
-      "y": 2430
+      "x": 141,
+      "y": 1756
      }
     ]
    }
@@ -3352,31 +3112,32 @@
     "kind": "event",
     "why": "Show the owner a drawn diagram to confirm",
     "data": "Diagram drawn",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:253",
     "points": [
      {
-      "x": 286.67,
-      "y": 2352
+      "x": 43.33,
+      "y": 1672
      },
      {
-      "x": 286.67,
-      "y": 2364
+      "x": 43.33,
+      "y": 1684
      },
      {
-      "x": 192,
-      "y": 2364
+      "x": 54,
+      "y": 1684
      },
      {
-      "x": 192,
-      "y": 3036
+      "x": 54,
+      "y": 1992
      },
      {
-      "x": 3399.33,
-      "y": 3036
+      "x": 411.33,
+      "y": 1992
      },
      {
-      "x": 3399.33,
-      "y": 3048
+      "x": 411.33,
+      "y": 2004
      }
     ]
    }
@@ -3392,23 +3153,24 @@
     "kind": "call",
     "why": "Attach comments and edits to elements",
     "data": "element trace ID, document version",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:254",
     "points": [
      {
-      "x": 1504,
-      "y": 2430
+      "x": 206,
+      "y": 1756
      },
      {
-      "x": 1504,
-      "y": 2388
+      "x": 206,
+      "y": 1708
      },
      {
-      "x": 860,
-      "y": 2388
+      "x": 130,
+      "y": 1708
      },
      {
-      "x": 860,
-      "y": 2352
+      "x": 130,
+      "y": 1672
      }
     ]
    }
@@ -3424,23 +3186,24 @@
     "kind": "call",
     "why": "The document version of the diagram to confirm",
     "data": "diagram, document version",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:255",
     "points": [
      {
-      "x": 3514,
-      "y": 2424
+      "x": 498,
+      "y": 1778
      },
      {
-      "x": 3514,
-      "y": 2364
+      "x": 498,
+      "y": 1684
      },
      {
-      "x": 1433.33,
-      "y": 2364
+      "x": 216.67,
+      "y": 1684
      },
      {
-      "x": 1433.33,
-      "y": 2352
+      "x": 216.67,
+      "y": 1672
      }
     ]
    }
@@ -3456,23 +3219,24 @@
     "kind": "event",
     "why": "Hand work to an agent, and AI proposals to the owner",
     "data": "Comment added, AI proposal posted, Proposal accepted, Element renamed, Line connected",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:256",
     "points": [
      {
-      "x": 1504,
-      "y": 2982
+      "x": 206,
+      "y": 1944
      },
      {
-      "x": 1504,
-      "y": 3024
+      "x": 206,
+      "y": 1980
      },
      {
-      "x": 3456.67,
-      "y": 3024
+      "x": 454.67,
+      "y": 1980
      },
      {
-      "x": 3456.67,
-      "y": 3048
+      "x": 454.67,
+      "y": 2004
      }
     ]
    }
@@ -3488,15 +3252,16 @@
     "kind": "event",
     "why": "Hand over the confirmation record, and ask the owner to confirm again",
     "data": "Diagram confirmed, Confirmation invalidated",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:257",
     "points": [
      {
-      "x": 3514,
-      "y": 2988
+      "x": 498,
+      "y": 1922
      },
      {
-      "x": 3514,
-      "y": 3048
+      "x": 498,
+      "y": 2004
      }
     ]
    }
@@ -3512,31 +3277,32 @@
     "kind": "event",
     "why": "Hand over writing the domain document",
     "data": "Step confirmed",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:258",
     "points": [
      {
-      "x": 4762,
-      "y": 2346
+      "x": 758.67,
+      "y": 1672
      },
      {
-      "x": 4762,
-      "y": 2364
+      "x": 758.67,
+      "y": 1684
      },
      {
-      "x": 4628,
-      "y": 2364
+      "x": 732,
+      "y": 1684
      },
      {
-      "x": 4628,
-      "y": 3036
+      "x": 732,
+      "y": 1992
      },
      {
-      "x": 3628.67,
-      "y": 3036
+      "x": 584.67,
+      "y": 1992
      },
      {
-      "x": 3628.67,
-      "y": 3048
+      "x": 584.67,
+      "y": 2004
      }
     ]
    }
@@ -3552,31 +3318,32 @@
     "kind": "call",
     "why": "Read and claim to-dos",
     "data": "to-do list, claim",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:259",
     "points": [
      {
-      "x": 3887.67,
-      "y": 1544
+      "x": 592.67,
+      "y": 1414
      },
      {
-      "x": 3887.67,
-      "y": 1752
+      "x": 592.67,
+      "y": 1492
      },
      {
-      "x": 4224,
-      "y": 1752
+      "x": 650,
+      "y": 1492
      },
      {
-      "x": 4224,
-      "y": 3024
+      "x": 650,
+      "y": 1980
      },
      {
-      "x": 3571.33,
-      "y": 3024
+      "x": 541.33,
+      "y": 1980
      },
      {
-      "x": 3571.33,
-      "y": 3048
+      "x": 541.33,
+      "y": 2004
      }
     ]
    }
@@ -3592,23 +3359,24 @@
     "kind": "call",
     "why": "Draw step drafts and report domain document updates",
     "data": "step, sticky notes, pull request address",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:260",
     "points": [
      {
-      "x": 3912.33,
-      "y": 1544
+      "x": 617.33,
+      "y": 1414
      },
      {
-      "x": 3912.33,
-      "y": 1740
+      "x": 617.33,
+      "y": 1480
      },
      {
-      "x": 5020,
-      "y": 1740
+      "x": 802,
+      "y": 1480
      },
      {
-      "x": 5020,
-      "y": 1794
+      "x": 802,
+      "y": 1528
      }
     ]
    }
@@ -3624,31 +3392,32 @@
     "kind": "call",
     "why": "Report replies, AI proposals and reflection pull requests",
     "data": "comment, change set, pull request address",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:261",
     "points": [
      {
-      "x": 3838.33,
-      "y": 1544
+      "x": 543.33,
+      "y": 1414
      },
      {
-      "x": 3838.33,
-      "y": 1752
+      "x": 543.33,
+      "y": 1492
      },
      {
-      "x": 2938,
-      "y": 1752
+      "x": 416,
+      "y": 1492
      },
      {
-      "x": 2938,
-      "y": 2412
+      "x": 416,
+      "y": 1744
      },
      {
-      "x": 2149,
-      "y": 2412
+      "x": 271,
+      "y": 1744
      },
      {
-      "x": 2149,
-      "y": 2430
+      "x": 271,
+      "y": 1756
      }
     ]
    }
@@ -3664,31 +3433,32 @@
     "kind": "call",
     "why": "Report the confirmation record",
     "data": "confirmation, pull request address",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:262",
     "points": [
      {
-      "x": 3863,
-      "y": 1544
+      "x": 568,
+      "y": 1414
      },
      {
-      "x": 3863,
-      "y": 1740
+      "x": 568,
+      "y": 1480
      },
      {
-      "x": 3869,
-      "y": 1740
+      "x": 574,
+      "y": 1480
      },
      {
-      "x": 3869,
-      "y": 2412
+      "x": 574,
+      "y": 1744
      },
      {
-      "x": 3858,
-      "y": 2412
+      "x": 563,
+      "y": 1744
      },
      {
-      "x": 3858,
-      "y": 2424
+      "x": 563,
+      "y": 1778
      }
     ]
    }
@@ -3704,15 +3474,16 @@
     "kind": "call",
     "why": "Show status",
     "data": "link, status",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:263",
     "points": [
      {
-      "x": 5998,
-      "y": 1728
+      "x": 1094,
+      "y": 1468
      },
      {
-      "x": 5998,
-      "y": 2030
+      "x": 1094,
+      "y": 1560
      }
     ]
    }
@@ -3728,23 +3499,24 @@
     "kind": "call",
     "why": "Import the earlier board",
     "data": "sticky note text, colour, position",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:264",
     "points": [
      {
-      "x": 5278,
-      "y": 2346
+      "x": 845.33,
+      "y": 1672
      },
      {
-      "x": 5278,
-      "y": 2364
+      "x": 845.33,
+      "y": 1684
      },
      {
-      "x": 5068,
-      "y": 2364
+      "x": 850,
+      "y": 1684
      },
      {
-      "x": 5068,
-      "y": 2666
+      "x": 850,
+      "y": 1810
      }
     ]
    }
@@ -3760,15 +3532,16 @@
     "kind": "call",
     "why": "Check the owner, agents and connector",
     "data": "sign-in, agent credential, connector credential",
+    "pattern": "",
     "where": "docs/01-domain/nexus.md:265",
     "points": [
      {
-      "x": 6460,
-      "y": 1544
+      "x": 1386,
+      "y": 1414
      },
      {
-      "x": 6460,
-      "y": 1846
+      "x": 1386,
+      "y": 1539
      }
     ]
    }
@@ -3779,8 +3552,8 @@
    "name": "Hotspots",
    "detail": {
     "box": {
-     "x": 3225,
-     "y": 3648,
+     "x": 624,
+     "y": 2196,
      "width": 268,
      "height": 80
     }
@@ -3799,8 +3572,8 @@
     "contexts": [],
     "where": "docs/01-domain/nexus.md:311",
     "box": {
-     "x": 3345,
-     "y": 3648,
+     "x": 744,
+     "y": 2196,
      "width": 148,
      "height": 80
     }

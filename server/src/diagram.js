@@ -58,7 +58,7 @@ const TRACE_ID_LENGTH = 30;
 const STAGE_SET = new Set(STAGES);
 // What an element's detail holds that is not what the document says: where it is drawn and its file and line. A
 // change in them alone does not mark the element changed (SPEC-034).
-const PLACING = new Set(['box', 'points', 'where']);
+const PLACING = new Set(['box', 'points', 'where', 'card', 'legacy_keys']);
 
 // The statements of each store, prepared on first use (see credentials.js).
 const prepared = new WeakMap();
@@ -192,8 +192,8 @@ function elementOf(row, moved, names) {
     parent: row.parent_key,
     status: row.status,
     detail,
-    position: moved.get(row.element_key) ?? box,
-    position_saved: moved.has(row.element_key),
+    position: detail.card === true ? null : moved.get(row.element_key) ?? box,
+    position_saved: detail.card !== true && moved.has(row.element_key),
   };
 }
 

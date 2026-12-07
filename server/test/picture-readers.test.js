@@ -52,9 +52,41 @@ test("NEXUS reads this repository's stage-01 documents as the pinned hub does (d
     assert.equal(sha256(bytes), digest, `${path} changed since the stored picture`);
     return [path, bytes.toString('utf8').replace(/^\uFEFF/u, '')];
   });
-  const { picture, checks } = readDomainPicture(documents, { part: kept.part });
+  const { picture, checks } = readDomainPicture(documents, { part: kept.part, legacy: !Array.isArray(kept.picture.glossary) });
   assert.deepEqual(picture, kept.picture);
   assert.deepEqual(checks, kept.checks);
+});
+
+test('the agreed hub format-1 reader gives the same synthetic context-card picture and checks', () => {
+  const kept = fixture('context-view-picture.json');
+  const bytes = readFileSync(new URL(kept.source, import.meta.url));
+  assert.equal(sha256(bytes), kept.source_sha256);
+  const { picture, checks } = readDomainPicture([['docs/01-domain/domain.md', bytes.toString('utf8')]], { part: kept.part });
+  assert.deepEqual(picture, kept.picture);
+  assert.deepEqual(checks, kept.checks);
+});
+
+test('new domain fields distinguish source facts, missing cells, outcomes and opaque policies', () => {
+  const md = readFileSync(new URL('./context-view-domain.md', import.meta.url), 'utf8');
+  const { picture, checks } = readDomainPicture([['docs/01-domain/domain.md', md]]);
+  const context = (id) => picture.contexts.find((context) => context.id === id);
+  const row = (id, command) => context(id).rows.find((row) => row.command === command);
+  assert.equal(picture.status, 'draft for checking context boundaries');
+  assert.equal(picture.glossary.find((term) => term.id === 'TERM-004').definition, '현재 대출 상태');
+  assert.equal(row('CTX-003', '반납 확인').read_model_state, 'open');
+  assert.equal(row('CTX-003', '대출 연장').read_model_state, 'not_needed');
+  assert.equal(row('CTX-003', '도서 대출').read_model_state, 'named');
+  assert.equal(row('CTX-003', '도서 대출').outcome, undefined);
+  assert.equal(row('CTX-003', '대출 연장').outcome, 'one_of');
+  assert.equal(row('CTX-002', '알림 예약').outcome, 'together');
+  assert.deepEqual(row('CTX-002', '알림 예약').trigger.contexts, ['CTX-003']);
+  assert.equal(row('CTX-002', '알림 예약').trigger.kind, 'event');
+  assert.equal(row('CTX-002', '알림 전송').trigger.kind, 'time');
+  assert.deepEqual(picture.dependencies.map(({kind,pattern}) => [kind,pattern]), [['call','Customer/Supplier'],['event','Published Language']]);
+  assert.ok(checks.some(({rule}) => rule === 'board-trigger-unmatched'));
+  const mixed = readDomainPicture([['a.md', md.replace('연장됨, 또는 연장 거절됨 |', '연장됨, 보류됨, 또는 연장 거절됨 |')]]);
+  assert.ok(mixed.checks.some(({rule}) => rule === 'board-events-mixed'));
+  assert.equal(mixed.picture.contexts.find(({id}) => id === 'CTX-003').rows.find(({command}) => command === '대출 연장').outcome, undefined);
 });
 
 test('NEXUS reads each case as the pinned hub does', () => {
@@ -63,7 +95,7 @@ test('NEXUS reads each case as the pinned hub does', () => {
   assert.deepEqual([...new Set(cases.map((each) => each.stage))].sort(), Object.keys(READERS));
   for (const each of cases) {
     const extra = Object.entries(each.ids ?? {}).map(([kind, prefix]) => [prefix, kind]);
-    const { picture, checks } = READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part });
+    const { picture, checks } = READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part, legacy: each.stage === '01-domain' && !Object.hasOwn(each.picture, 'glossary') });
     assert.deepEqual(each.shape ? shape(picture) : picture, each.picture, each.name);
     assert.deepEqual(checks, each.checks, each.name);
   }
@@ -81,7 +113,7 @@ test("a text in place of one of two files makes the hub's picture of the files s
       const name = `${each.name}: ${file}`;
       // The text changes the picture, and the merge makes the hub's picture of the changed files.
       assert.notDeepEqual(replaced.picture, each.picture, name);
-      const merged = mergePicture(each.stage, each.picture, file, text, { ids: idFormat(extra), part: each.part });
+      const merged = mergePicture(each.stage, each.picture, file, text, { ids: idFormat(extra), part: each.part, legacy: each.stage === '01-domain' && !Object.hasOwn(each.picture, 'glossary') });
       assert.equal(merged.failure, null, name);
       assert.deepEqual(merged.picture, replaced.picture, name);
       // What the hub left out of the other file stays, and the text's own warnings come with it, as a proposal keeps them.
@@ -89,7 +121,7 @@ test("a text in place of one of two files makes the hub's picture of the files s
       assert.deepEqual(partials([...kept, ...merged.checks]), partials(replaced.checks), name);
     }
     // The picture the merge was given is as it was.
-    assert.deepEqual(READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part }).picture, each.picture, each.name);
+    assert.deepEqual(READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part, legacy: each.stage === '01-domain' && !Object.hasOwn(each.picture, 'glossary') }).picture, each.picture, each.name);
   }
 });
 
