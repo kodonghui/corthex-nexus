@@ -7,15 +7,22 @@ const SEPARATORS = /^[\s,·~–:]+|[\s,·~–:]+$/g;
 const GENERATED_NAMES = new Set(['Item table', 'DDD board', 'ERD', 'Sitemap', 'User flow', 'Screen states', 'Mockup']);
 const CONTEXT_ID = /^CTX-\d{1,6}$/;
 export const DDD_REFERENCE_KINDS = new Set(['policy', 'hotspot', 'command', 'event']);
-const DDD_REFERENCE_LABELS = [...DDD_REFERENCE_KINDS].map((kind) =>
-  `.stk.k-${kind} :is(.nm, .sticky-short-name)`).join(', ');
+const DDD_REFERENCE_LABELS = [
+  ...[...DDD_REFERENCE_KINDS].map((kind) => `.stk.k-${kind} :is(.nm, .sticky-short-name)`),
+  '.leftout li > span:first-child',
+].join(', ');
 
-export function reviewText(value, fallback = '', contextNames = null) {
-  if (typeof value !== 'string') return fallback;
-  return value.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, '$1')
-    .replace(TRACKING, (match) => contextNames && CONTEXT_ID.test(match) ? contextNames.get(match) ?? match : '')
-    .replace(/\(\s*\)|\[\s*\]/g, '')
+function linkLabels(value) {
+  return value.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, '$1');
+}
+
+function finishText(value, fallback) {
+  return value.replace(/\(\s*\)|\[\s*\]/g, '')
     .replace(/ {2,}/g, ' ').trim() || fallback;
+}
+
+export function reviewText(value, fallback = '') {
+  return typeof value === 'string' ? finishText(linkLabels(value).replace(TRACKING, ''), fallback) : fallback;
 }
 
 // Unlike a heading's trace ID, a reference in a DDD statement is part of its meaning.
@@ -24,17 +31,43 @@ export function contextNamesOf(elements) {
   const names = new Map();
   for (const element of elements ?? []) {
     if (element.kind !== 'context' || !CONTEXT_ID.test(element.trace_id)) continue;
+    if (element.status === 'removed' || element.status === 'left_out') continue;
     const name = reviewText(element.name);
-    if (name) names.set(element.trace_id, name);
+    if (!name) continue;
+    const id = element.trace_id;
+    // Conflicting names in a malformed drawing are not a reliable reference.
+    names.set(id, names.has(id) && names.get(id) !== name ? null : name);
   }
   return names;
 }
 
 export function reviewContextText(value, contextNames, fallback = '') {
-  return reviewText(value, '', contextNames)
-    // Other tracking metadata may have shared the parentheses with the references.
-    .replace(/\(\s*[,·]+\s*/g, '(').replace(/\s*[,·]+\s*\)/g, ')')
-    .replace(/\([\s,·]*\)/g, '').replace(/ {2,}/g, ' ').trim() || fallback;
+  if (typeof value !== 'string') return fallback;
+  const text = linkLabels(value);
+  let rendered = '', cursor = 0;
+  for (const match of text.matchAll(TRACKING)) {
+    const before = text.slice(cursor, match.index);
+    cursor = match.index + match[0].length;
+    if (CONTEXT_ID.test(match[0])) {
+      rendered += before + (contextNames.get(match[0]) ?? match[0]);
+    } else {
+      // Remove an adjacent separator of a dropped tracking ID, not punctuation
+      // elsewhere in the author's statement. Prefer the preceding separator.
+      let trimmed = before.replace(/\s*[,·/;]\s*$/, '');
+      const following = /^\s*[,·/;]\s*/.exec(text.slice(cursor));
+      if (following && (before === trimmed || /^(?:[)\]]|$)/.test(text.slice(cursor + following[0].length)))) {
+        cursor += following[0].length;
+      }
+      // A dropped ID at a bracket edge must not leave whitespace inside it.
+      const tail = text.slice(cursor);
+      if (/^\s*(?:[)\]]|$)/.test(tail) || /[([]\s*$/.test(rendered + trimmed)) {
+        trimmed = trimmed.trimEnd();
+        cursor += /^\s*/.exec(tail)[0].length;
+      }
+      rendered += trimmed;
+    }
+  }
+  return finishText(rendered + text.slice(cursor), fallback);
 }
 
 export function documentText(value) {

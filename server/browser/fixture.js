@@ -51,6 +51,11 @@ export const contextReferenceRows = [
   { kind: 'command', name: 'CTX-002에 요청 보내기' },
   { kind: 'event', name: 'CTX-001에 요청 전달됨' },
   { kind: 'aggregate', name: 'CTX-001 예약 건' },
+  { kind: 'policy', name: '요청됨이면 (CTX-001, SPEC-001, CTX-002)' },
+  { kind: 'policy', name: '요청됨이면 [SPEC-001, CTX-001]' },
+  { kind: 'hotspot', name: 'CTX-001·SPEC-003의 규칙은 같은가?' },
+  { kind: 'command', name: 'SPEC-003, CTX-002에 요청' },
+  { kind: 'hotspot', name: 'CTX-999에 대해 여러 담당자가 각각 검토할 수 있는 조건을 어떻게 정하나요?' },
 ];
 
 function populate(db, contextReferences) {
@@ -69,6 +74,7 @@ function populate(db, contextReferences) {
         ...row, key: 'reference-' + String(index).padStart(2, '0'),
         detail: { box: { x: 30 + 180 * (index % 4), y: 30 + 160 * Math.floor(index / 4), width: 148, height: 80 } },
       })));
+      data.elements(diagram.drawing, [{ key: 'reference-left-out', kind: 'policy', name: '실패됨이면 (CTX-999)', status: 'left_out' }]);
     } else data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
       key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
       name: (stage === '12-qa' ? qaRows[index]?.name : undefined)
@@ -83,8 +89,8 @@ function populate(db, contextReferences) {
     })));
     if (kind === 'ddd_board') {
       data.elements(diagram.drawing, contextReferences ? [
-        { key: 'context-a', kind: 'context', trace_id: 'CTX-001', name: 'CTX-001 예약', detail: { box: { x: 30, y: 540, width: 300, height: 160 } } },
-        { key: 'context-b', kind: 'context', trace_id: 'CTX-002', name: '정산', detail: { box: { x: 390, y: 540, width: 300, height: 160 } } },
+        { key: 'context-a', kind: 'context', trace_id: 'CTX-001', name: 'CTX-001 예약', detail: { box: { x: 30, y: 700, width: 300, height: 160 } } },
+        { key: 'context-b', kind: 'context', trace_id: 'CTX-002', name: '정산', detail: { box: { x: 390, y: 700, width: 300, height: 160 } } },
       ] : [
         { key: 'context-a', kind: 'context', name: 'Context A', detail: { box: { x: 30, y: 1240, width: 360, height: 220 } } },
         { key: 'context-b', kind: 'context', status: 'removed', name: 'Context B', detail: { box: { x: 454, y: 1240, width: 360, height: 220 } } },

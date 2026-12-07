@@ -599,6 +599,11 @@ test('DDD review labels resolve context references without changing the workbenc
     '정산에 요청 보내기',
     '예약에 요청 전달됨',
     '예약 건',
+    '요청됨이면 (예약, 정산)',
+    '요청됨이면 [예약]',
+    '예약의 규칙은 같은가?',
+    '정산에 요청',
+    contextReferenceRows.at(-1).name,
   ];
   for (const width of [1440, 390]) {
     await page.open(server.url + viewer(domain), '.stk', width);
@@ -606,6 +611,8 @@ test('DDD review labels resolve context references without changing the workbenc
     assert.deepEqual(await names(), expected);
     assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.ctx-head .nm')].map(el => el.textContent)"), ['예약', '정산']);
     assert.equal(await page.evaluate("document.querySelector('.review-head h1').textContent"), '예약 정책');
+    assert.equal(await page.evaluate("document.querySelector('.leftout li span').textContent"), '실패됨이면 (CTX-999)');
+    assert.ok(await page.evaluate("[...document.querySelectorAll('.k-hotspot .sticky-short-name')].some(el => el.textContent.startsWith('CTX-999'))"));
   }
   // The source names and trace IDs still reach the editing view and the diagram API.
   await page.open(server.url + domain, '.stk');
