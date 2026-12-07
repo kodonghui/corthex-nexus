@@ -5,7 +5,7 @@
 // tests/test_picture_cases.py keeps, the hub's picture and checks. A case's replaced files are put in place of what one
 // file gave its picture (picture-merge.js), which makes the hub's picture of the files with that one changed. Then the
 // limits that are NEXUS's own: YAML nested deeper than the hub can read, and long texts that are read in time that
-// grows with their length.
+// grows with their length. legacy-domain-merge-case.json archives the old pin's two-file case and is not regenerated.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -164,6 +164,31 @@ test("a text in place of one of two files makes the hub's picture of the files s
     // The picture the merge was given is as it was.
     assert.deepEqual(READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part, legacy: each.stage === '01-domain' && !Object.hasOwn(each.picture, 'glossary') }).picture, each.picture, each.name);
   }
+});
+
+test('proposals against an older format-1 domain picture still match its original hub', () => {
+  const { case: each } = fixture('legacy-domain-merge-case.json');
+  const options = { ids: idFormat(Object.entries(each.ids ?? {}).map(([kind, prefix]) => [prefix, kind])), part: each.part };
+  assert.ok(!Object.hasOwn(each.picture, 'glossary'));
+  assert.equal(each.documents.length, 2);
+  assert.deepEqual(each.replaced.map(({ file }) => file), each.documents.map(([file]) => file));
+  const original = structuredClone(each.picture);
+  assert.deepEqual(readDomainPicture(each.documents, { ...options, legacy: true }), { picture: original, checks: each.checks });
+  for (const [index, replaced] of each.replaced.entries()) {
+    const [file, text] = each.replace[index];
+    assert.equal(replaced.file, file);
+    assert.notDeepEqual(replaced.picture, original, file);
+    const merged = mergePicture('01-domain', each.picture, file, text, options);
+    assert.equal(merged.failure, null);
+    assert.deepEqual(merged.picture, replaced.picture, file);
+    // A legacy proposal reports only its replacement file's checks, not all checks
+    // on unchanged source files. Neither replacement file alone raises a check here.
+    assert.deepEqual(merged.checks, [], file);
+    const documents = each.documents.map(([name, body]) => [name, name === file ? text : body]);
+    assert.deepEqual(readDomainPicture(documents, { ...options, legacy: true }),
+      { picture: replaced.picture, checks: replaced.checks }, file);
+  }
+  assert.deepEqual(each.picture, original, 'a proposal does not change the previous picture');
 });
 
 test('a text with none of its own entries takes its file\'s place; the picture is empty when no other file gives one', () => {
