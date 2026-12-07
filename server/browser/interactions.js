@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
+import { contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -579,4 +579,51 @@ test('NEXUS interactions in Chromium', async (t) => {
 
 
   });
+});
+
+// TC-055 / BUG-011: a context reference is part of a DDD label, not its tracking metadata.
+test('DDD review labels resolve context references without changing the workbench or other titles', async (t) => {
+  const server = await startFixture({ contextReferences: true });
+  t.after(() => server.close());
+  const page = await browser(t);
+  const names = () => page.evaluate("[...document.querySelectorAll('.stk .nm')].map(el => el.textContent)");
+  const expected = [
+    '예약됨이면 (예약)',
+    '요금 확정됨이면 (정산, 한 트랜잭션)',
+    '검토됨이면 (예약, 정산)',
+    '선택됨이면 (자동 승인)',
+    '예약에서 요청됨이면 안내',
+    '승인됨이면 (CTX-999, 한 트랜잭션)',
+    '완료됨이면 (CTX-998)',
+    '예약·CTX-999의 규칙은 같은가?',
+    '정산에 요청 보내기',
+    '예약에 요청 전달됨',
+    '예약 건',
+    '요청됨이면 (예약, 정산)',
+    '요청됨이면 [예약]',
+    '예약의 규칙은 같은가?',
+    '정산에 요청',
+    contextReferenceRows.at(-1).name,
+  ];
+  for (const width of [1440, 390]) {
+    await page.open(server.url + viewer(domain), '.stk', width);
+    await page.click('[aria-label="원래 크기"]');
+    assert.deepEqual(await names(), expected);
+    assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.ctx-head .nm')].map(el => el.textContent)"), ['예약', '정산']);
+    assert.equal(await page.evaluate("document.querySelector('.review-head h1').textContent"), '예약 정책');
+    assert.equal(await page.evaluate("document.querySelector('.leftout li span').textContent"), '실패됨이면 (CTX-999)');
+    assert.ok(await page.evaluate("[...document.querySelectorAll('.k-hotspot .sticky-short-name')].some(el => el.textContent.startsWith('CTX-999'))"));
+  }
+  // The source names and trace IDs still reach the editing view and the diagram API.
+  await page.open(server.url + domain, '.stk');
+  assert.deepEqual(await names(), contextReferenceRows.map(row => row.name));
+  const { result } = await page.send('Runtime.evaluate', {
+    expression: 'fetch("/api/projects/interaction-demo/diagrams/" + ' + JSON.stringify(server.diagram) + ').then(r => r.json())',
+    awaitPromise: true, returnByValue: true,
+  });
+  assert.ok(result.value.elements.some(el => el.trace_id === 'CTX-001' && el.name === 'CTX-001 예약'));
+  assert.ok(result.value.elements.some(el => el.kind === 'policy' && el.name === contextReferenceRows[1].name));
+  await page.open(server.url + viewer(flow), '.pic');
+  assert.ok(await page.evaluate("[...document.querySelectorAll('.pic .ln1')].some(el => el.textContent === 'Sample step')"));
+  assert.ok(await page.evaluate("!document.querySelector('.pic').textContent.includes('CTX-001')"));
 });
