@@ -18,6 +18,7 @@ import { localGate } from '../test/support.js';
 export const project = '/p/interaction-demo';
 export const domain = project + '/_/01-domain';
 export const contextDemo = '/p/context-demo/_/01-domain';
+export const contextReview = '/p/context-map-review/_/01-domain';
 export const document = project + '/_/02-prd';
 export const flow = project + '/_/03-user-flow';
 export const erd = project + '/_/05-erd';
@@ -95,9 +96,9 @@ function populate(db, contextReferences) {
         { key: 'context-a', kind: 'context', trace_id: 'CTX-001', name: 'CTX-001 예약', detail: { box: { x: 30, y: 700, width: 300, height: 160 } } },
         { key: 'context-b', kind: 'context', trace_id: 'CTX-002', name: '정산', detail: { box: { x: 390, y: 700, width: 300, height: 160 } } },
       ] : [
-        { key: 'context-a', kind: 'context', name: 'Context A', detail: { box: { x: 30, y: 1240, width: 360, height: 220 } } },
-        { key: 'context-b', kind: 'context', status: 'removed', name: 'Context B', detail: { box: { x: 454, y: 1240, width: 360, height: 220 } } },
-        { key: 'context-i', kind: 'context', name: '접속 통제 및 여러 기기와 계정의 연결을 확인하는 매우 긴 컨텍스트 이름', detail: { box: { x: 878, y: 1240, width: 180, height: 220 } } },
+        { key: 'context-a', kind: 'context', name: 'Context A · 대여 기록 확인과 등록을 맡는 컨텍스트', detail: { type: 'core', box: { x: 30, y: 1240, width: 360, height: 220 } } },
+        { key: 'context-b', kind: 'context', status: 'removed', name: 'Context B', detail: { purpose: '이전 회원 기록의 정리 여부와 작성 날짜를 확인한다. '.repeat(9), box: { x: 454, y: 1240, width: 360, height: 220 } } },
+        { key: 'context-i', kind: 'context', name: '접속 통제 및 여러 기기와 계정의 연결을 확인하는 매우 긴 컨텍스트 이름', detail: { type: 'supporting', purpose: '회원의 기기 연결을 확인하고 필요한 확인 결과를 보관한다. '.repeat(8), box: { x: 878, y: 1240, width: 180, height: 220 } } },
       ]);
       const discussion = data.thread(diagram, { target: 'diagram', body: question });
       data.comment(discussion, { body: '첫 단계 카드에서 열 수 있어요.' });
@@ -126,6 +127,16 @@ function populate(db, contextReferences) {
   const drawing = dddBoard({ text: JSON.stringify(picture), warnings: [] });
   data.elements(board.drawing, drawing.elements);
 
+  // A compact historical frame with a long source purpose, a pending rename and an owner question.
+  const review = data.project('context-map-review', { title: '컨텍스트 맵 검증 예시' });
+  const map = data.diagram(review, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'Context map' });
+  data.elements(map.drawing, [{ key: 'context-review', kind: 'context', name: '대여 기록', detail: {
+    type: 'core', purpose: '대여 기간과 반환 날짜를 기록하고 늦게 반환한 경우 확인이 필요한 이유를 보관한다. '.repeat(5),
+    box: { x: 30, y: 30, width: 260, height: 132 },
+  } }]);
+  data.thread(map, { elementKey: 'context-review', author: 'agent', body: '이 이름을 사용할까요?' });
+  const edit = data.changeSet(review, map);
+  data.change(edit, { element: 'context-review', name: '도서 대여 기록과 반환 날짜 확인' });
 }
 
 export async function startFixture({ folder, port = 0, contextReferences = false } = {}) {

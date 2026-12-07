@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { contextDemo, contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
+import { contextDemo, contextReview, contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -16,6 +16,44 @@ test('NEXUS interactions in Chromium', async (t) => {
   const page = await browser(t);
   const open = (path, selector, width) => page.open(server.url + path + (path.startsWith(domain) && !path.includes('#') ? '#step=7' : ''), selector, width);
   const read = page.evaluate;
+  // Check actual rendered bounds, not just whether adjacent labels avoid one another.
+  const mapGeometry = () => read(`(() => {
+    const rect = el => { const r = el.getBoundingClientRect(); return { left:r.left, right:r.right, top:r.top, bottom:r.bottom }; };
+    const svg = document.querySelector('svg.pic');
+    const zoom = svg.getBoundingClientRect().width/svg.viewBox.baseVal.width;
+    const frames = [...document.querySelectorAll('.pic-frame')].map(el => ({ key:el.dataset.contextFrameKey, ...rect(el) }));
+    const labels = [...document.querySelectorAll('.ctx-label')].map(el => {
+      const head = el.querySelector('.ctx-head'), name = head.querySelector('.nm'), r = name.getBoundingClientRect();
+      const body = head.querySelector('.ctx-summary'), bodyRect = body.getBoundingClientRect();
+      return { key:el.dataset.contextMapKey, text:name.textContent, ...rect(head), frame:rect(el),
+        full:name.scrollWidth<=name.clientWidth+1 && name.scrollHeight<=name.clientHeight+3,
+        renderedFont:parseFloat(getComputedStyle(name).fontSize)*r.height/name.offsetHeight,
+        bodyFont:body.offsetHeight?parseFloat(getComputedStyle(body).fontSize)*bodyRect.height/body.offsetHeight:0,
+        nameFloor:parseFloat(getComputedStyle(name).fontSize)*zoom, bodyFloor:parseFloat(getComputedStyle(body).fontSize)*zoom };
+    });
+    const overlaps = (a,b) => Math.min(a.right,b.right)-Math.max(a.left,b.left)>0.5 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0.5;
+    const inside = (a,b) => a.left>=b.left-0.5 && a.right<=b.right+0.5 && a.top>=b.top-0.5 && a.bottom<=b.bottom+0.5;
+    const summaries = [...document.querySelectorAll('.domain-flow-summaries li')];
+    const pins = [...document.querySelectorAll('svg.pic .question-pin')].map(rect);
+    return {
+      labels, zoom, frames:frames.length,
+      outside:labels.filter(a=>{const f=frames.find(b=>b.key===a.key);return !f || !inside(a,f) || !inside(a.frame,f);}).length,
+      labelOverlap:labels.reduce((n,a,i)=>n+labels.slice(i+1).filter(b=>overlaps(a,b)).length,0),
+      foreignOverlap:labels.reduce((n,a)=>n+frames.filter(b=>b.key!==a.key && overlaps(a,b)).length,0),
+      frameOverlap:frames.reduce((n,a,i)=>n+frames.slice(i+1).filter(b=>overlaps(a,b)).length,0),
+      pinOverlap:labels.reduce((n,a)=>n+pins.filter(b=>overlaps(a,b)).length,0),
+      summaryCount:summaries.length,
+      summariesReadable:summaries.every(el=>parseFloat(getComputedStyle(el).fontSize)>=14 && el.scrollWidth<=el.clientWidth+1),
+      pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth
+    };
+  })()`);
+  function assertMap(geometry, count, label, fullSize = false) {
+    assert.deepEqual([geometry.frames,geometry.labels.length,geometry.summaryCount], [count,count,count], label);
+    assert.deepEqual([geometry.outside,geometry.labelOverlap,geometry.foreignOverlap,geometry.frameOverlap,geometry.pinOverlap], [0,0,0,0,0], `${label}: ${JSON.stringify(geometry)}`);
+    assert.ok(geometry.summariesReadable && !geometry.pageOverflow, label);
+    assert.ok(geometry.labels.every(n=>n.full && n.renderedFont>0 && n.renderedFont>=n.nameFloor-0.4 && (!n.bodyFont || n.bodyFont>=n.bodyFloor-0.4)), `${label}: ${JSON.stringify(geometry.labels)}`);
+    if (fullSize) assert.ok(geometry.labels.every(n=>n.renderedFont>=12 && n.bodyFont>=12), `${label}: ${JSON.stringify(geometry.labels)}`);
+  }
   const canvasSize = () => read("document.querySelector('svg.pic').getBoundingClientRect().width");
   const scroll = () => read("document.querySelector('.boardbox:has(svg.pic)').scrollTop");
   const thread = domain + '?d=' + server.diagram + '&thread=' + server.thread;
@@ -66,6 +104,7 @@ test('NEXUS interactions in Chromium', async (t) => {
       const result = await read(`(() => {
         const cards = [...document.querySelectorAll('.domain-card')];
         return {
+          status: document.querySelector('.domain-status')?.textContent,
           ids: cards.map(el => el.id),
           aggregates: document.querySelectorAll('.domain-aggregate').length,
           minFont: Math.min(...[...document.querySelectorAll('.domain-card :is(p,span,li,b,button,td,th)')].filter(el=>el.getBoundingClientRect().width>0).map(el=>parseFloat(getComputedStyle(el).fontSize))),
@@ -85,6 +124,7 @@ test('NEXUS interactions in Chromium', async (t) => {
           map: !!document.querySelector('svg.pic')
         };
       })()`);
+      assert.equal(result.status, '문서 상태: draft for checking context boundaries');
       assert.deepEqual(result.ids, ['CTX-003','CTX-005','CTX-006','CTX-002','CTX-004','CTX-001','CTX-007']);
       assert.deepEqual([result.aggregates,result.overflow,result.pageOverflow,result.alternatives,result.together,result.multi,result.missing,result.none,result.map], [8,0,false,1,1,2,true,true,false], String(width));
       assert.deepEqual([result.clipped, result.overlap], [0,0], String(width));
@@ -168,12 +208,13 @@ test('NEXUS interactions in Chromium', async (t) => {
         return [...document.querySelectorAll('.pic-frame')].map(el => {
           const s = getComputedStyle(el); const fill = color(s.fill), stroke = color(s.stroke);
           const canvas = color(getComputedStyle(el.closest('.boardbox')).backgroundColor);
-          return { fill: s.fill, opacity: +s.strokeOpacity, strokeWidth: parseFloat(s.strokeWidth), surfaceContrast: contrast(fill, stroke), canvasContrast: contrast(canvas, stroke) };
+          const head = [...document.querySelectorAll('.ctx-label')].find(label => label.dataset.contextMapKey === el.dataset.contextFrameKey).querySelector('.ctx-head');
+          return { fill: s.fill, opacity: +s.strokeOpacity, strokeWidth: parseFloat(s.strokeWidth), surfaceContrast: contrast(fill, stroke), canvasContrast: contrast(canvas, stroke), labelContrast: contrast(fill, color(getComputedStyle(head).color)) };
         });
       })()`);
       assert.equal(frames.length, 3);
       assert.equal(new Set(frames.map(f => f.fill)).size, frames.length);
-      assert.ok(frames.every(f => f.opacity === 1 && f.strokeWidth >= 2 && f.surfaceContrast >= 3 && f.canvasContrast >= 3));
+      assert.ok(frames.every(f => f.opacity === 1 && f.strokeWidth >= 2 && f.surfaceContrast >= 3 && f.canvasContrast >= 3 && f.labelContrast >= 4.5));
       assert.ok(await read("[...document.querySelectorAll('.ctx-head')].some(el => el.textContent.includes('Context A'))"));
     }
     await read("document.documentElement.dataset.theme = 'light'");
@@ -183,35 +224,54 @@ test('NEXUS interactions in Chromium', async (t) => {
     }
   });
 
-  await t.test('Context names remain readable at fit and do not truncate at full size', async () => {
+  await t.test('Context map labels stay inside their own boxes at fit, full-size and wheel zoom', async () => {
     const label = '.ctx-head:has(.nm)';
-    const measure = () => read(`(() => [...document.querySelectorAll('.ctx-head .nm')].map(n => {
-      const r = n.getBoundingClientRect(), s = getComputedStyle(n);
-      return { text: n.textContent, left:r.left, right:r.right, top:r.top, bottom:r.bottom, visible: r.height, full: n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 3,
-        renderedFont: parseFloat(s.fontSize) * r.height / n.offsetHeight };
-    }))()`);
     for (const width of [1440, 1024, 390]) {
       await open(viewer(domain), label, width);
-      let names = await measure();
-      assert.ok(names.some(n => n.text.includes('접속 통제')));
-      assert.ok(names.every(n => n.full && n.renderedFont >= 12), `fit at ${width}: ${JSON.stringify(names)}`);
-      assert.ok(names.every((a, i) => names.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), `overlap at ${width}: ${JSON.stringify(names)}`);
+      // Older drawings still retain their original review keys and the long context name.
+      await read("[...document.querySelectorAll('.review-tools button')].find(b=>b.textContent==='전체 보기').click()");
+      let geometry = await mapGeometry();
+      assert.ok(geometry.labels.some(n => n.text.includes('접속 통제')));
+      assertMap(geometry,3,`legacy fit at ${width}`);
       await page.point('.ctx-label:not(:has(~ .ctx-label)) .ctx-head');
       assert.ok(await read(`(() => { const box = document.querySelector('.boardbox:has(svg.pic)').getBoundingClientRect(); const r = [...document.querySelectorAll('.ctx-head')].at(-1).getBoundingClientRect(); return r.bottom <= box.bottom + 1 && r.right <= box.right + 1; })()`), `last heading reachable at ${width}`);
       await page.click('[aria-label="원래 크기"]');
-      names = await measure();
-      assert.ok(names.every(n => n.full && n.renderedFont >= 12), `100% at ${width}: ${JSON.stringify(names)}`);
+      assertMap(await mapGeometry(),3,`legacy 100% at ${width}`,true);
+      await page.click('[aria-label="축소"]');
+      await page.click('[aria-label="축소"]');
+      geometry = await mapGeometry();
+      assert.ok(geometry.zoom>=0.64 && geometry.zoom<1);
+      assertMap(geometry,3,`legacy mid-zoom at ${width}`);
       const [x, y] = await page.point(board);
       await page.wheel(x, y, 360, 2);
-      names = await measure();
-      assert.ok(names.every(n => n.full && n.renderedFont >= 12), `wheel at ${width}: ${JSON.stringify(names)}`);
+      assertMap(await mapGeometry(),3,`legacy wheel at ${width}`);
+    }
+    for (const width of [1440, 390]) {
+      await page.open(server.url + contextDemo + '?view=picture#view=flow', label,width);
+      await read("[...document.querySelectorAll('.review-tools button')].find(b=>b.textContent==='전체 보기').click()");
+      assertMap(await mapGeometry(),7,`seven-context fit at ${width}`);
+      assert.match(await read("document.querySelector('.domain-flow-summaries').textContent"), /대출.*목적: 도서를 빌리고 되돌려 받는 책임/);
+      await page.click('[aria-label="원래 크기"]');
+      assertMap(await mapGeometry(),7,`seven-context 100% at ${width}`,true);
+      assert.ok(await read("[...document.querySelectorAll('.ctx-head .ctx-summary')].every(el=>getComputedStyle(el).display!=='none' && el.textContent.startsWith('목적: '))"));
+    }
+    for (const width of [1440, 390]) {
+      await page.open(server.url + contextReview + '#view=flow', label, width);
+      if (await read("!document.querySelector('.zoom-readable').hidden")) await page.click('.zoom-readable');
+      const geometry = await mapGeometry();
+      assertMap(geometry,1,`long purpose and waiting rename at ${width}`,true);
+      assert.equal(geometry.labels[0].text, '도서 대여 기록과 반환 날짜 확인');
+      const summary = await read("document.querySelector('.domain-flow-summaries li').textContent");
+      assert.match(summary, /도서 대여 기록과 반환 날짜 확인.*반영 대기.*대여 기간과 반환 날짜/);
+      assert.ok(await read("document.querySelector('.ctx-head .ctx-summary').textContent === document.querySelector('.domain-flow-summaries li p').textContent"));
+      assert.ok(await read("document.querySelectorAll('svg.pic .question-pin').length === 1"));
     }
     for (const path of [thread, changes]) {
       await open(path, label, 390);
-      assert.ok((await measure()).every(n => n.full && n.renderedFont >= 12));
+      assertMap(await mapGeometry(),3,`legacy ${path} at phone`);
     }
     await openPanel(domain, label, 390);
-    assert.ok((await measure()).every(n => n.full && n.renderedFont >= 12));
+    assertMap(await mapGeometry(),3,'legacy phone panel');
     await open(domain, '.ctx-head', 1440);
     await page.waitFor('.question-pin');
     await read("document.addEventListener('click', e => { if (e.target.closest('.question-pin')) { e.preventDefault(); e.stopPropagation(); window.pinClicked = true; } }, { capture: true })");
@@ -219,8 +279,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.equal(await read('window.pinClicked'), true);
     await page.click('.ctx-label:not(:has(~ .ctx-label)) .ctx-head');
     assert.equal(await read("document.querySelector('.ctx-label:not(:has(~ .ctx-label)) .ctx-head').getAttribute('aria-pressed')"), 'true');
-    const redrawn = await measure();
-    assert.ok(redrawn.every((a, i) => redrawn.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)));
+    assertMap(await mapGeometry(),3,'selected context after redraw');
   });
 
   await t.test('1. Wide panel pushes the project and narrow panel makes it inert', async () => {
@@ -244,7 +303,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     const failures = [];
     for (const route of [viewer(domain), viewer(flow), viewer(erd), thread]) {
       await open(route, board);
-      const [x, y] = await page.point(board);
+      let [x, y] = await page.point(board);
       const before = await canvasSize();
       const scale = await read('visualViewport.scale');
       await read(`window.checkedWheels = [];
@@ -259,7 +318,17 @@ test('NEXUS interactions in Chromium', async (t) => {
           await read('checkedWheels.length === 2 && checkedWheels.every(Boolean)'))) failures.push(route + ' zoom');
       await read("document.querySelector('.boardbox:has(svg.pic)').scrollTop = 0");
       await page.wheel(x, y, 90);
-      if (!(await scroll() > 0 && await canvasSize() === meta)) failures.push(route + ' wheel');
+      if (await canvasSize() !== meta) failures.push(route + ' plain wheel changed zoom');
+      // A small fitted canvas no longer gains fake scroll extents from displaced context labels.
+      // Test panning after ensuring the picture is actually larger than its scroll area.
+      if (!(await read("(() => {const b=document.querySelector('.boardbox:has(svg.pic)');return b.scrollHeight>b.clientHeight+1})()"))) {
+        await page.click('[aria-label="원래 크기"]');
+        [x, y] = await page.point(board);
+      }
+      const beforePan = await canvasSize();
+      await read("document.querySelector('.boardbox:has(svg.pic)').scrollTop = 0");
+      await page.wheel(x, y, 90);
+      if (!(await scroll() > 0 && await canvasSize() === beforePan)) failures.push(route + ' wheel');
       // The plain wheel may reach the end of a short fitted canvas. Test dragging from its start independently.
       await read("document.querySelector('.boardbox:has(svg.pic)').scrollTop = 0");
       await page.point(board);

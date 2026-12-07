@@ -243,7 +243,7 @@ export function contextView(view) {
   };
   const status = contexts.find((context) => context.detail?.document_status)?.detail.document_status;
   const section = h('section', { id: 'domain-panel-contexts', class: 'domain-contexts', role: 'tabpanel', 'aria-labelledby': 'domain-tab-contexts' },
-    status ? h('p', { class: 'domain-status' }, named(status)) : null,
+    status ? h('p', { class: 'domain-status' }, h('strong', {}, '문서 상태: '), named(status)) : null,
     h('p', { class: 'domain-read-help' }, '한 줄씩 읽으세요. 누가 어떤 정보를 보고 커맨드(하려는 일)를 내리면 이벤트(일어난 일)가 생기고, 그다음 정책(이어 할 일)이 무엇인지 보여 드려요.'),
     h('nav', { class: 'domain-index', 'aria-label': '컨텍스트 목록' }, contexts.map((context) =>
       h('button', { type: 'button', on: { click: () => {
