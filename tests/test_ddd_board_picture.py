@@ -21,6 +21,7 @@ To make the two files again, from the repository's root:
 import hashlib
 import importlib.util
 import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -28,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from hub_ref import locate_hub  # noqa: E402
+from test_hub_project import node_program  # noqa: E402
 
 SCRIPTS = "plugins/corthex-nexus/skills/corthex-hub/scripts"
 STAGE = "01-domain"
@@ -69,22 +71,50 @@ def hub_picture():
 
 
 class DddBoardPictureTest(unittest.TestCase):
-    def test_the_synthetic_context_picture_matches_the_hub_when_it_has_the_new_fields(self):
-        # The old pin is intentionally unchanged. When the hub pin advances, verify the same
-        # source-derived example against that exact checkout, not a branch tip.
+    def test_the_synthetic_context_picture_matches_the_pinned_hub(self):
+        # Verify the source-derived example and its reader provenance against the exact pin.
         stored = json.loads((ROOT / "server/test/context-view-picture.json").read_text(encoding="utf-8"))
         data = (ROOT / "server/test" / stored["source"]).read_bytes()
         self.assertEqual(stored["source_sha256"], hashlib.sha256(data).hexdigest())
-        spec = importlib.util.spec_from_file_location("corthex_hub_context_domain", locate_hub() / SCRIPTS / "hub.py")
+        scripts = locate_hub() / SCRIPTS
+        self.assertEqual(stored["domain_reader_sha256"], hashlib.sha256((scripts / "domain.py").read_bytes()).hexdigest())
+        spec = importlib.util.spec_from_file_location("corthex_hub_context_domain", scripts / "hub.py")
         hub = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(hub)
         hub.picture_ids = hub.IdFormat(None)
         checks = []
         picture = hub.parse_picture(STAGE, [("docs/01-domain/domain.md", data.decode("utf-8"))], checks, hub, stored["part"])
-        if "glossary" not in picture:
-            self.skipTest("the current hub pin predates the optional context-card fields")
         self.assertEqual(stored["picture"], picture)
         self.assertEqual(stored["checks"], checks)
+
+    def test_the_pinned_hub_context_fixtures_match_nexus(self):
+        # Keep the complete old-format regression after advancing the pin and refreshing
+        # this repository's stage-01 fixtures. The pinned hub supplies these public inputs
+        # and their expected outputs; the Node reader receives only those documents.
+        folder = locate_hub() / "tests/fixtures/domain_context"
+        cases = [
+            ("context-library", "context-library", False),
+            ("legacy-library", "legacy-library", False),
+            ("legacy-library", "legacy-library-original", True),
+        ]
+        inputs = [{"documents": [[source + ".md", (folder / (source + ".md")).read_text(encoding="utf-8")]],
+                   "legacy": legacy} for source, _, legacy in cases]
+        expected = [json.loads((folder / (name + ".json")).read_text(encoding="utf-8")) for _, name, _ in cases]
+        node = node_program(self, "the pinned hub domain fixture comparison")
+        script = """
+            import { readFileSync } from 'node:fs';
+            import { readDomainPicture } from './server/src/domain-picture.js';
+            const cases = JSON.parse(readFileSync(0, 'utf8'));
+            console.log(JSON.stringify(cases.map(({ documents, legacy }) =>
+              readDomainPicture(documents, { part: 'demo', legacy }))));
+        """
+        result = subprocess.run([node, "--input-type=module", "-e", script], cwd=ROOT, input=json.dumps(inputs),
+                                capture_output=True, text=True, encoding="utf-8", timeout=30, check=True)
+        actual = json.loads(result.stdout)
+        self.assertEqual(len(actual), len(expected))
+        for (_, name, _), value, kept in zip(cases, actual, expected):
+            with self.subTest(name=name):
+                self.assertEqual(value, kept)
 
     def test_the_stored_picture_is_the_pinned_hubs(self):
         stored = json.loads(FIXTURE.read_text(encoding="utf-8"))

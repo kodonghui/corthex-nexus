@@ -73,6 +73,90 @@
       "context": "CTX-1"
      },
      "part": "nexus"
+    },
+    {
+     "rule": "board-trigger-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:28: policy trigger has no matching event: paid",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:15: Order has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:15: Customer has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:15: Basket has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-event-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:7: timeline event has no command row: Order paid",
+     "by": "scan",
+     "stage": "01-domain",
+     "part": "nexus"
+    },
+    {
+     "rule": "board-event-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:9: timeline event has no command row: a",
+     "by": "scan",
+     "stage": "01-domain",
+     "part": "nexus"
+    },
+    {
+     "rule": "board-event-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:9: timeline event has no command row: b",
+     "by": "scan",
+     "stage": "01-domain",
+     "part": "nexus"
+    },
+    {
+     "rule": "board-event-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:9: timeline event has no command row: c",
+     "by": "scan",
+     "stage": "01-domain",
+     "part": "nexus"
+    },
+    {
+     "rule": "board-event-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/shop.md:9: timeline event has no command row: d",
+     "by": "scan",
+     "stage": "01-domain",
+     "part": "nexus"
     }
    ],
    "picture": {
@@ -96,7 +180,9 @@
          "Order placed",
          "Order rejected"
         ],
-        "where": "docs/01-domain/shop.md:27"
+        "where": "docs/01-domain/shop.md:27",
+        "read_model_state": "named",
+        "outcome": "one_of"
        },
        {
         "given_by": "Policy: when paid",
@@ -107,7 +193,15 @@
         "events": [
          "Order shipped"
         ],
-        "where": "docs/01-domain/shop.md:28"
+        "where": "docs/01-domain/shop.md:28",
+        "read_model_state": "named",
+        "trigger": {
+         "kind": "event",
+         "event": "paid",
+         "contexts": [],
+         "condition": "",
+         "note": ""
+        }
        },
        {
         "given_by": "Customer",
@@ -118,7 +212,8 @@
         "events": [
          "Order cancelled"
         ],
-        "where": "docs/01-domain/shop.md:29"
+        "where": "docs/01-domain/shop.md:29",
+        "read_model_state": "named"
        },
        {
         "given_by": "",
@@ -127,9 +222,11 @@
         "command": "Old command",
         "aggregate": "none",
         "events": [],
-        "where": "docs/01-domain/shop.md:30"
+        "where": "docs/01-domain/shop.md:30",
+        "read_model_state": "open"
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/shop.md:21"
      },
      {
@@ -149,9 +246,11 @@
         "events": [
          "Payment recorded"
         ],
-        "where": "docs/01-domain/shop.md:48"
+        "where": "docs/01-domain/shop.md:48",
+        "read_model_state": "named"
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/shop.md:42"
      }
     ],
@@ -293,6 +392,56 @@
       "where": "docs/01-domain/shop.md:75"
      }
     ],
+    "glossary": [
+     {
+      "id": "TERM-1",
+      "term": "Order",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/shop.md:81"
+     },
+     {
+      "id": "TERM-2",
+      "term": "Customer",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/shop.md:82"
+     },
+     {
+      "id": "TERM-3",
+      "term": "Customer",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/shop.md:83"
+     },
+     {
+      "id": "TERM-4",
+      "term": "Basket view",
+      "definition": "",
+      "context": "",
+      "removed": true,
+      "where": "docs/01-domain/shop.md:84"
+     },
+     {
+      "id": "TERM-5",
+      "term": "Invoice",
+      "definition": "",
+      "context": "",
+      "removed": true,
+      "where": "docs/01-domain/shop.md:85"
+     },
+     {
+      "id": "TERM-6",
+      "term": "Ledger",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/shop.md:86"
+     }
+    ],
     "timeline": [
      {
       "lane": "Orders",
@@ -375,6 +524,39 @@
       "context": "CTX-5"
      },
      "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/shop.ko.md:9: \uc8fc\ubb38 has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-5"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/shop.ko.md:9: \uace0\uac1d has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-5"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/shop.ko.md:19: \uc54c\ub9bc has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-5"
+     ],
+     "part": "nexus"
     }
    ],
    "picture": {
@@ -398,7 +580,9 @@
          "\uc8fc\ubb38\ub428",
          "\uac70\uc808\ub428"
         ],
-        "where": "docs/01-domain/shop.ko.md:17"
+        "where": "docs/01-domain/shop.ko.md:17",
+        "read_model_state": "named",
+        "outcome": "one_of"
        },
        {
         "given_by": "\uc815\ucc45: \uacb0\uc81c\ub418\uba74",
@@ -409,7 +593,15 @@
         "events": [
          "\ubc30\uc1a1\ub428"
         ],
-        "where": "docs/01-domain/shop.ko.md:18"
+        "where": "docs/01-domain/shop.ko.md:18",
+        "read_model_state": "open",
+        "trigger": {
+         "kind": "text",
+         "event": "",
+         "contexts": [],
+         "condition": "",
+         "note": "\uc815\ucc45: \uacb0\uc81c\ub418\uba74"
+        }
        },
        {
         "given_by": "\uc815\ucc45 : \ub744\uc5b4 \uc4f4 \uc815\ucc45",
@@ -420,9 +612,18 @@
         "events": [
          "\uc54c\ub9bc \uac10"
         ],
-        "where": "docs/01-domain/shop.ko.md:19"
+        "where": "docs/01-domain/shop.ko.md:19",
+        "read_model_state": "open",
+        "trigger": {
+         "kind": "text",
+         "event": "",
+         "contexts": [],
+         "condition": "",
+         "note": "\uc815\ucc45 : \ub744\uc5b4 \uc4f4 \uc815\ucc45"
+        }
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/shop.ko.md:11"
      }
     ],
@@ -484,6 +685,24 @@
       "answer": "\ubb3b\uae30",
       "where": "docs/01-domain/shop.ko.md:32",
       "number": 1
+     }
+    ],
+    "glossary": [
+     {
+      "id": "TERM-7",
+      "term": "\uc8fc\ubb38",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/shop.ko.md:36"
+     },
+     {
+      "id": "TERM-8",
+      "term": "\uc7a5\ubc14\uad6c\ub2c8",
+      "definition": "",
+      "context": "",
+      "removed": true,
+      "where": "docs/01-domain/shop.ko.md:37"
      }
     ],
     "timeline": [
@@ -643,6 +862,36 @@
      "by": "scan",
      "stage": "01-domain",
      "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/a.md:9: D1 has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/a.md:13: D2 has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/a.md:3: D has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "part": "nexus"
     }
    ],
    "picture": {
@@ -665,7 +914,8 @@
         "events": [
          "E1"
         ],
-        "where": "docs/01-domain/a.md:9"
+        "where": "docs/01-domain/a.md:9",
+        "read_model_state": "named"
        },
        {
         "given_by": "A2",
@@ -676,9 +926,11 @@
         "events": [
          "E2"
         ],
-        "where": "docs/01-domain/a.md:13"
+        "where": "docs/01-domain/a.md:13",
+        "read_model_state": "named"
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/a.md:5"
      },
      {
@@ -689,6 +941,7 @@
       "removed": false,
       "external": "",
       "rows": [],
+      "rules": [],
       "where": "docs/01-domain/a.md:15"
      },
      {
@@ -699,6 +952,7 @@
       "removed": false,
       "external": "",
       "rows": [],
+      "rules": [],
       "where": "docs/01-domain/a.md:16"
      },
      {
@@ -718,9 +972,11 @@
         "events": [
          "E"
         ],
-        "where": "docs/01-domain/a.md:3"
+        "where": "docs/01-domain/a.md:3",
+        "read_model_state": "named"
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/a.md:3"
      }
     ],
@@ -765,7 +1021,8 @@
      }
     ],
     "dependencies": [],
-    "hotspots": []
+    "hotspots": [],
+    "glossary": []
    }
   },
   {
@@ -783,7 +1040,19 @@
      "## C-1 Own\n| Given by | Read model | Command | Aggregate | Events |\n| --- | --- | --- | --- | --- |\n| Actor | View | Do | Thing G-2 | Done |\n\n| ID | Term | Status |\n| --- | --- | --- |\n| G-3 | View | |\n"
     ]
    ],
-   "checks": [],
+   "checks": [
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/own.md:4: Thing has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "C-1"
+     ],
+     "part": "nexus"
+    }
+   ],
    "picture": {
     "format": 1,
     "contexts": [
@@ -804,9 +1073,11 @@
         "events": [
          "Done"
         ],
-        "where": "docs/01-domain/own.md:4"
+        "where": "docs/01-domain/own.md:4",
+        "read_model_state": "named"
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/own.md:1"
      }
     ],
@@ -829,7 +1100,17 @@
      }
     ],
     "dependencies": [],
-    "hotspots": []
+    "hotspots": [],
+    "glossary": [
+     {
+      "id": "G-3",
+      "term": "View",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/own.md:8"
+     }
+    ]
    }
   },
   {
@@ -896,6 +1177,7 @@
       "removed": false,
       "external": "",
       "rows": [],
+      "rules": [],
       "where": "docs/01-domain/many.md:1"
      },
      "last": {
@@ -906,6 +1188,7 @@
       "removed": false,
       "external": "",
       "rows": [],
+      "rules": [],
       "where": "docs/01-domain/many.md:200"
      }
     },
@@ -926,7 +1209,8 @@
      }
     ],
     "dependencies": [],
-    "hotspots": []
+    "hotspots": [],
+    "glossary": []
    }
   },
   {
@@ -985,6 +1269,58 @@
       "context": "CTX-1"
      },
      "part": "nexus"
+    },
+    {
+     "rule": "board-trigger-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/a.md:13: policy trigger has no matching event: paid",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/a.md:12: Order has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/a.md:13: Parcel has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-1"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-rule-missing",
+     "level": "warn",
+     "message": "docs/01-domain/b.md:8: Invoice has no aggregate rule or rules-unknown hotspot",
+     "by": "scan",
+     "stage": "01-domain",
+     "refs": [
+      "CTX-2"
+     ],
+     "part": "nexus"
+    },
+    {
+     "rule": "board-event-unmatched",
+     "level": "warn",
+     "message": "docs/01-domain/a.md:5: timeline event has no command row: Order paid",
+     "by": "scan",
+     "stage": "01-domain",
+     "part": "nexus"
     }
    ],
    "picture": {
@@ -1008,7 +1344,9 @@
          "Order placed",
          "Order rejected"
         ],
-        "where": "docs/01-domain/a.md:12"
+        "where": "docs/01-domain/a.md:12",
+        "read_model_state": "named",
+        "outcome": "one_of"
        },
        {
         "given_by": "Policy: when paid",
@@ -1019,9 +1357,18 @@
         "events": [
          "Order shipped"
         ],
-        "where": "docs/01-domain/a.md:13"
+        "where": "docs/01-domain/a.md:13",
+        "read_model_state": "named",
+        "trigger": {
+         "kind": "event",
+         "event": "paid",
+         "contexts": [],
+         "condition": "",
+         "note": ""
+        }
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/a.md:7"
      },
      {
@@ -1041,9 +1388,11 @@
         "events": [
          "Invoice paid"
         ],
-        "where": "docs/01-domain/b.md:8"
+        "where": "docs/01-domain/b.md:8",
+        "read_model_state": "named"
        }
       ],
+      "rules": [],
       "where": "docs/01-domain/b.md:3"
      }
     ],
@@ -1131,6 +1480,40 @@
       "number": 2
      }
     ],
+    "glossary": [
+     {
+      "id": "TERM-1",
+      "term": "Order",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/a.md:29"
+     },
+     {
+      "id": "TERM-2",
+      "term": "Basket",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/a.md:30"
+     },
+     {
+      "id": "TERM-3",
+      "term": "Invoice",
+      "definition": "",
+      "context": "",
+      "removed": false,
+      "where": "docs/01-domain/b.md:20"
+     },
+     {
+      "id": "TERM-4",
+      "term": "Ledger",
+      "definition": "",
+      "context": "",
+      "removed": true,
+      "where": "docs/01-domain/b.md:21"
+     }
+    ],
     "timeline": [
      {
       "lane": "Orders",
@@ -1150,7 +1533,30 @@
    "replaced": [
     {
      "file": "docs/01-domain/a.md",
-     "checks": [],
+     "checks": [
+      {
+       "rule": "board-rule-missing",
+       "level": "warn",
+       "message": "docs/01-domain/a.md:11: Order has no aggregate rule or rules-unknown hotspot",
+       "by": "scan",
+       "stage": "01-domain",
+       "refs": [
+        "CTX-1"
+       ],
+       "part": "nexus"
+      },
+      {
+       "rule": "board-rule-missing",
+       "level": "warn",
+       "message": "docs/01-domain/b.md:8: Invoice has no aggregate rule or rules-unknown hotspot",
+       "by": "scan",
+       "stage": "01-domain",
+       "refs": [
+        "CTX-2"
+       ],
+       "part": "nexus"
+      }
+     ],
      "picture": {
       "format": 1,
       "contexts": [
@@ -1172,9 +1578,12 @@
            "Order placed",
            "Order rejected"
           ],
-          "where": "docs/01-domain/a.md:11"
+          "where": "docs/01-domain/a.md:11",
+          "read_model_state": "named",
+          "outcome": "one_of"
          }
         ],
+        "rules": [],
         "where": "docs/01-domain/a.md:6"
        },
        {
@@ -1194,9 +1603,11 @@
           "events": [
            "Invoice paid"
           ],
-          "where": "docs/01-domain/b.md:8"
+          "where": "docs/01-domain/b.md:8",
+          "read_model_state": "named"
          }
         ],
+        "rules": [],
         "where": "docs/01-domain/b.md:3"
        }
       ],
@@ -1271,6 +1682,40 @@
         "where": "docs/01-domain/b.md:16",
         "number": 2
        }
+      ],
+      "glossary": [
+       {
+        "id": "TERM-1",
+        "term": "Order",
+        "definition": "",
+        "context": "",
+        "removed": false,
+        "where": "docs/01-domain/a.md:27"
+       },
+       {
+        "id": "TERM-2",
+        "term": "Basket",
+        "definition": "",
+        "context": "",
+        "removed": false,
+        "where": "docs/01-domain/a.md:28"
+       },
+       {
+        "id": "TERM-3",
+        "term": "Invoice",
+        "definition": "",
+        "context": "",
+        "removed": false,
+        "where": "docs/01-domain/b.md:20"
+       },
+       {
+        "id": "TERM-4",
+        "term": "Ledger",
+        "definition": "",
+        "context": "",
+        "removed": true,
+        "where": "docs/01-domain/b.md:21"
+       }
       ]
      }
     },
@@ -1306,6 +1751,66 @@
         "context": "CTX-1"
        },
        "part": "nexus"
+      },
+      {
+       "rule": "board-trigger-unmatched",
+       "level": "warn",
+       "message": "docs/01-domain/a.md:13: policy trigger has no matching event: paid",
+       "by": "scan",
+       "stage": "01-domain",
+       "refs": [
+        "CTX-1"
+       ],
+       "part": "nexus"
+      },
+      {
+       "rule": "board-rule-missing",
+       "level": "warn",
+       "message": "docs/01-domain/a.md:12: Order has no aggregate rule or rules-unknown hotspot",
+       "by": "scan",
+       "stage": "01-domain",
+       "refs": [
+        "CTX-1"
+       ],
+       "part": "nexus"
+      },
+      {
+       "rule": "board-rule-missing",
+       "level": "warn",
+       "message": "docs/01-domain/a.md:13: Parcel has no aggregate rule or rules-unknown hotspot",
+       "by": "scan",
+       "stage": "01-domain",
+       "refs": [
+        "CTX-1"
+       ],
+       "part": "nexus"
+      },
+      {
+       "rule": "board-rule-missing",
+       "level": "warn",
+       "message": "docs/01-domain/b.md:12: Invoice has no aggregate rule or rules-unknown hotspot",
+       "by": "scan",
+       "stage": "01-domain",
+       "refs": [
+        "CTX-2"
+       ],
+       "part": "nexus"
+      },
+      {
+       "rule": "board-event-unmatched",
+       "level": "warn",
+       "message": "docs/01-domain/a.md:5: timeline event has no command row: Order paid",
+       "by": "scan",
+       "stage": "01-domain",
+       "part": "nexus"
+      },
+      {
+       "rule": "board-event-unmatched",
+       "level": "warn",
+       "message": "docs/01-domain/b.md:5: timeline event has no command row: Invoice sent",
+       "by": "scan",
+       "stage": "01-domain",
+       "part": "nexus"
       }
      ],
      "picture": {
@@ -1329,7 +1834,9 @@
            "Order placed",
            "Order rejected"
           ],
-          "where": "docs/01-domain/a.md:12"
+          "where": "docs/01-domain/a.md:12",
+          "read_model_state": "named",
+          "outcome": "one_of"
          },
          {
           "given_by": "Policy: when paid",
@@ -1340,9 +1847,18 @@
           "events": [
            "Order shipped"
           ],
-          "where": "docs/01-domain/a.md:13"
+          "where": "docs/01-domain/a.md:13",
+          "read_model_state": "named",
+          "trigger": {
+           "kind": "event",
+           "event": "paid",
+           "contexts": [],
+           "condition": "",
+           "note": ""
+          }
          }
         ],
+        "rules": [],
         "where": "docs/01-domain/a.md:7"
        },
        {
@@ -1362,9 +1878,11 @@
           "events": [
            "Invoice paid"
           ],
-          "where": "docs/01-domain/b.md:12"
+          "where": "docs/01-domain/b.md:12",
+          "read_model_state": "open"
          }
         ],
+        "rules": [],
         "where": "docs/01-domain/b.md:7"
        }
       ],
@@ -1435,6 +1953,40 @@
         "answer": "",
         "where": "docs/01-domain/b.md:19",
         "number": 2
+       }
+      ],
+      "glossary": [
+       {
+        "id": "TERM-1",
+        "term": "Order",
+        "definition": "",
+        "context": "",
+        "removed": false,
+        "where": "docs/01-domain/a.md:29"
+       },
+       {
+        "id": "TERM-2",
+        "term": "Basket",
+        "definition": "",
+        "context": "",
+        "removed": false,
+        "where": "docs/01-domain/a.md:30"
+       },
+       {
+        "id": "TERM-3",
+        "term": "Invoice",
+        "definition": "",
+        "context": "",
+        "removed": false,
+        "where": "docs/01-domain/b.md:23"
+       },
+       {
+        "id": "TERM-4",
+        "term": "Ledger",
+        "definition": "",
+        "context": "",
+        "removed": true,
+        "where": "docs/01-domain/b.md:24"
        }
       ],
       "timeline": [
