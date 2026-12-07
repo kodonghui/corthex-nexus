@@ -41,7 +41,27 @@ const qaRows = [
   { name: 'TC-042 #skipped' },
 ];
 
-function populate(db) {
+// A small, invented reservation board for the review-label regression.
+export const contextReferenceRows = [
+  { kind: 'policy', name: '예약됨이면 (CTX-001)' },
+  { kind: 'policy', name: '요금 확정됨이면 (CTX-002, 한 트랜잭션)' },
+  { kind: 'policy', name: '검토됨이면 (CTX-001, CTX-002)' },
+  { kind: 'policy', name: '선택됨이면 (자동 승인)' },
+  { kind: 'policy', name: 'CTX-001에서 요청됨이면 안내' },
+  { kind: 'policy', name: '승인됨이면 (CTX-999, 한 트랜잭션)' },
+  { kind: 'policy', name: '완료됨이면 (CTX-998)' },
+  { kind: 'hotspot', name: 'CTX-001·CTX-999의 규칙은 같은가?' },
+  { kind: 'command', name: 'CTX-002에 요청 보내기' },
+  { kind: 'event', name: 'CTX-001에 요청 전달됨' },
+  { kind: 'aggregate', name: 'CTX-001 예약 건' },
+  { kind: 'policy', name: '요청됨이면 (CTX-001, SPEC-001, CTX-002)' },
+  { kind: 'policy', name: '요청됨이면 [SPEC-001, CTX-001]' },
+  { kind: 'hotspot', name: 'CTX-001·SPEC-003의 규칙은 같은가?' },
+  { kind: 'command', name: 'SPEC-003, CTX-002에 요청' },
+  { kind: 'hotspot', name: 'CTX-999에 대해 여러 담당자가 각각 검토할 수 있는 조건을 어떻게 정하나요?' },
+];
+
+function populate(db, contextReferences) {
   const data = seed(db);
   const space = data.project('interaction-demo', { title: projectTitle });
   for (const [stage, kind, node] of [
@@ -50,13 +70,20 @@ function populate(db) {
     ['09-mockup', 'mockup', 'token'], ['12-qa', 'item_table', 'row'],
   ]) {
     const sourceKey = '/pictures/' + stage;
-    const diagram = data.diagram(space, { stage, kind, sourceKey, name: kind === 'item_table' ? 'Item table' : stage });
-    data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
+    const name = contextReferences && kind === 'ddd_board' ? '예약 정책 CTX-001' : kind === 'item_table' ? 'Item table' : stage;
+    const diagram = data.diagram(space, { stage, kind, sourceKey, name });
+    if (contextReferences && kind === 'ddd_board') {
+      data.elements(diagram.drawing, contextReferenceRows.map((row, index) => ({
+        ...row, key: 'reference-' + String(index).padStart(2, '0'),
+        detail: { box: { x: 30 + 180 * (index % 4), y: 30 + 160 * Math.floor(index / 4), width: 148, height: 80 } },
+      })));
+      data.elements(diagram.drawing, [{ key: 'reference-left-out', kind: 'policy', name: '실패됨이면 (CTX-999)', status: 'left_out' }]);
+    } else data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
       key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
       name: (stage === '12-qa' ? qaRows[index]?.name : undefined)
         ?? (kind === 'ddd_board' || kind === 'item_table'
           ? 'A detailed description of a user action and its expected result '.repeat(4) + index
-          : node + '_' + index),
+          : contextReferences && kind === 'user_flow' && index === 0 ? 'CTX-001 REQ-001 Sample step' : node + '_' + index),
       detail: { links: stage === '12-qa' ? qaRows[index]?.links : undefined, box: {
         // Leave background space where a reader can drag without moving an editable card.
         x: 30 + 220 * (index % 8) + (index % 8 && kind === 'ddd_board' ? 375 : 0),
@@ -64,7 +91,10 @@ function populate(db) {
       } },
     })));
     if (kind === 'ddd_board') {
-      data.elements(diagram.drawing, [
+      data.elements(diagram.drawing, contextReferences ? [
+        { key: 'context-a', kind: 'context', trace_id: 'CTX-001', name: 'CTX-001 예약', detail: { box: { x: 30, y: 700, width: 300, height: 160 } } },
+        { key: 'context-b', kind: 'context', trace_id: 'CTX-002', name: '정산', detail: { box: { x: 390, y: 700, width: 300, height: 160 } } },
+      ] : [
         { key: 'context-a', kind: 'context', name: 'Context A', detail: { box: { x: 30, y: 1240, width: 360, height: 220 } } },
         { key: 'context-b', kind: 'context', status: 'removed', name: 'Context B', detail: { box: { x: 454, y: 1240, width: 360, height: 220 } } },
         { key: 'context-i', kind: 'context', name: '접속 통제 및 여러 기기와 계정의 연결을 확인하는 매우 긴 컨텍스트 이름', detail: { box: { x: 878, y: 1240, width: 180, height: 220 } } },
@@ -98,11 +128,11 @@ function populate(db) {
 
 }
 
-export async function startFixture({ folder, port = 0 } = {}) {
+export async function startFixture({ folder, port = 0, contextReferences = false } = {}) {
   const temporary = folder === undefined;
   folder ??= mkdtempSync(join(tmpdir(), 'nexus-interaction-'));
   const { db } = openStore(folder);
-  if (temporary) populate(db);
+  if (temporary) populate(db, contextReferences);
   const local = localGate();
   const signIn = local.token();
   const settings = Object.freeze({ host: '127.0.0.1', port, allowLocalMcp: true, publicHost: 'nexus.example.test' });

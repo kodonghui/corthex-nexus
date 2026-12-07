@@ -187,8 +187,19 @@ export function dddBoard(given) {
     if (!flowPlaces.has(key)) flowPlaces.set(key, []);
     flowPlaces.get(key).push(at);
   }
+  const declared = new Map();
+  for (const entry of aggregates) {
+    if (!isObject(entry) || !isName(entry.name) || !isText(entry.context)) continue;
+    if (!declared.has(entry.context)) declared.set(entry.context, []);
+    declared.get(entry.context).push(entry);
+  }
   for (const frame of frames) {
     for (const entry of frame.read?.rows ?? []) frame.stickies.push(stickiesOf(entry, frame, terms, termIds, keyOf, glossary, legacyAggregateKey));
+    // The context map may already declare an aggregate before its command table is written.
+    // Keep its actual name, rules and definition without making up a command row.
+    if (frame.read) for (const entry of declared.get(frame.read.id) ?? []) {
+      ensureAggregate(frame, entry.name, whereText(entry.where), terms, keyOf, glossary);
+    }
   }
   const stickyCount = frames.reduce((sum, frame) => sum + frame.aggregates.size + frame.stickies.reduce((count, column) => count + column.filter((sticky) => sticky.kind !== 'aggregate').length, 0), 0);
   if (stickyCount > MAX_ELEMENTS) throw new SourceFailure();
@@ -196,8 +207,10 @@ export function dddBoard(given) {
   const eventIndex = new Map();
   for (const frame of frames) for (const sticky of frame.stickies.flat()) if (sticky.kind === 'event') {
     const name = word(sticky.name);
-    if (!eventIndex.has(name)) eventIndex.set(name, []);
-    eventIndex.get(name).push({ frame, sticky });
+    if (!frame.read?.removed) {
+      if (!eventIndex.has(name)) eventIndex.set(name, []);
+      eventIndex.get(name).push({ frame, sticky });
+    }
     sticky.detail.places = flowPlaces.get(name) ?? [];
     sticky.detail.next = [];
   }
@@ -206,7 +219,7 @@ export function dddBoard(given) {
     const command = row.find((sticky) => sticky.kind === 'command');
     const policy = row.find((sticky) => sticky.kind === 'policy');
     const trigger = command?.detail.trigger;
-    if (!policy || trigger?.kind !== 'event' || !trigger.event) continue;
+    if (!policy || trigger?.kind !== 'event' || !trigger.event || frame.read?.removed) continue;
     const matches = (eventIndex.get(word(trigger.event)) ?? []).filter(({ frame: source }) => trigger.contexts.length ? trigger.contexts.includes(source.traceId) : source === frame);
     policy.detail.unmatched = matches.length === 0;
     linked += matches.length;
@@ -242,16 +255,25 @@ export function dddBoard(given) {
   });
   // Explicit policy references are candidates, not evidence of a synchronous call or an asynchronous event.
   const pairs = new Set(lines.filter((line) => line.read).map(({ from, to }) => JSON.stringify([from, to])));
+  const candidates = new Map();
   for (const frame of frames) for (const row of frame.stickies) {
     const command = row.find((sticky) => sticky.kind === 'command');
+    const policy = row.find((sticky) => sticky.kind === 'policy');
     for (const id of command?.detail.trigger?.contexts ?? []) {
       const source = byId.get(id);
       if (!source || source === frame) continue;
       const pair = JSON.stringify([source.key, frame.key]);
       if (pairs.has(pair)) continue;
-      pairs.add(pair);
-      lines.push({ entry: {}, read: { kind: 'candidate', why: '', data: '', pattern: '' }, from: source.key, to: frame.key, name: '',
-        key: keyOf(elementKey({ kind: 'dependency', name: `${frame.key} candidate`, parent: source.key })) });
+      if (!candidates.has(pair)) {
+        const candidate = { entry: {}, read: { kind: 'candidate', why: '', data: '', pattern: '' }, from: source.key, to: frame.key, name: '',
+          key: keyOf(elementKey({ kind: 'dependency', name: `${frame.key} candidate`, parent: source.key })), policies: [] };
+        candidates.set(pair, candidate);
+        lines.push(candidate);
+      }
+      if (policy) {
+        if (++linked > MAX_ELEMENTS * 4) throw new SourceFailure();
+        candidates.get(pair).policies.push({ policy: policy.key, command: command.key });
+      }
     }
   }
   const laneKey = laneHotspots.length > 0 ? keyOf(elementKey({ kind: 'hotspot_lane', name: HOTSPOTS })) : null;
@@ -325,7 +347,7 @@ export function dddBoard(given) {
               rows: frame.stickies.map((row) => row.map((sticky) => sticky.key)),
             },
           });
-        const distinct = [...new Map(frame.stickies.flat().map((sticky) => [sticky.key, sticky])).values()];
+        const distinct = [...new Map([...frame.stickies.flat(), ...frame.aggregates.values()].map((sticky) => [sticky.key, sticky])).values()];
         for (const sticky of distinct) {
           const { key, kind, name, traceId, status, detail } = sticky;
           elements.push({
@@ -356,6 +378,7 @@ export function dddBoard(given) {
             why: line.read.why,
             data: line.read.data,
             pattern: line.read.pattern,
+            ...(line.policies === undefined ? {} : { policies: line.policies }),
             where: whereText(line.entry?.where),
             points: points.map(({ x, y }) => ({ x: round(x + shift.dx), y: round(y + shift.dy) })),
           },
@@ -377,6 +400,26 @@ export function dddBoard(given) {
   }
   for (const { key, name, where } of left) elements.push({ key, kind: 'table', name, status: 'left_out', detail: { where } });
   return { elements };
+}
+
+// One aggregate per context and normalized name, even when only the map declares it.
+function ensureAggregate(frame, name, where, terms, keyOf, glossary) {
+  const wordKey = word(name);
+  if (frame.aggregates.has(wordKey)) return frame.aggregates.get(wordKey);
+  const term = terms.aggregate.get(`${frame.read.id}\n${wordKey}`) ?? null;
+  const item = {
+    key: keyOf(elementKey({ kind: 'aggregate', name, parent: frame.key })), kind: 'aggregate', name,
+    traceId: term?.traceId ?? null, status: term?.removed ? 'removed' : null,
+    detail: { where, card: true, commands: [], legacy_keys: [] },
+  };
+  if (frame.read.rules !== undefined) item.detail.rules = frame.read.rules.filter((rule) => word(rule.aggregate) === wordKey);
+  if (glossary !== undefined) {
+    const match = glossary.find((term) => (item.traceId !== null && term.id === item.traceId) ||
+      (word(term.term) === wordKey && (LEADING_ID.exec(term.context)?.[1] === frame.traceId || term.context === frame.traceId || word(term.context) === word(frame.name))));
+    item.detail.definition = textOf(match, 'definition');
+  }
+  frame.aggregates.set(wordKey, item);
+  return item;
 }
 
 // The stickies of a row of a context's command table, in band order: each { key, kind, name, traceId, status, detail }.
@@ -403,19 +446,7 @@ function stickiesOf(entry, frame, terms, termIds, keyOf, glossary, legacyAggrega
     };
   };
   const aggregate = (name) => {
-    const wordKey = word(name);
-    if (!frame.aggregates.has(wordKey)) {
-      const item = sticky('aggregate', name);
-      if (frame.read.rules !== undefined) item.detail.rules = frame.read.rules.filter((rule) => word(rule.aggregate) === word(name));
-      if (glossary !== undefined) {
-        const match = glossary.find((term) => term.id === item.traceId || (word(term.term) === word(name) && (LEADING_ID.exec(term.context)?.[1] === frame.traceId || term.context === frame.traceId || word(term.context) === word(frame.name))));
-        item.detail.definition = textOf(match, 'definition');
-      }
-      item.detail.commands = [];
-      item.detail.legacy_keys = [];
-      frame.aggregates.set(wordKey, item);
-    }
-    const item = frame.aggregates.get(wordKey);
+    const item = ensureAggregate(frame, name, where, terms, keyOf, glossary);
     item.detail.legacy_keys.push(legacyAggregateKey(elementKey({ kind: 'aggregate', name, parent: base })));
     return item;
   };

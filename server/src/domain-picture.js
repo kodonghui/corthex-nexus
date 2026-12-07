@@ -44,6 +44,8 @@ const HEADERS = Object.freeze([
   ['status', ['status', '상태']], ['definition', ['definition', '정의']], ['lane', ['lane', '흐름']],
 ]);
 // The hub's EMPTY values, normalized.
+const NEW_ALIASES = new Set(['리드 모델', '커맨드', '이벤트', '데이터']);
+const NEW_HEADERS = new Set(['pattern', 'definition']);
 const EMPTY = new Set(['', '-', 'none', 'null', 'n a', 'na', 'tbd', '없음', '비어 있음', '미정']);
 // The hub's picture limits, in its order, and a context's rows.
 const LIMITS = Object.freeze([['contexts', 200], ['aggregates', 500], ['read_models', 500], ['dependencies', 500], ['hotspots', 500], ['timeline', 50], ['glossary', 500]]);
@@ -55,6 +57,7 @@ const DIVIDER = /^:?-{3,}:?$/u;
 const CELL_SPLIT = /(?<!\\)\|/u;
 const HEADING = new RegExp(`^(#{1,6})[${SPACE}]+(.+)`, 'u');
 const PURPOSE = new RegExp(`^[${SPACE}]*(?:Purpose|목적)[${SPACE}]*:[${SPACE}]*(.*)`, 'iu');
+const LEGACY_EXTERNAL = new RegExp(`^[${SPACE}]*[-*][${SPACE}]*(?:External systems|바깥 시스템)[${SPACE}]*:[${SPACE}]*(.*)`, 'iu');
 const EXTERNAL = new RegExp(`^[${SPACE}]*[-*][${SPACE}]*(?:External systems|바깥 시스템|외부 시스템)[${SPACE}]*:[${SPACE}]*(.*)`, 'iu');
 // Python's re.IGNORECASE also takes İ and ı for i, which JavaScript's does not; \b is between a word character and
 // another, as Python's \w takes them.
@@ -98,7 +101,7 @@ function tablesOf(lines, legacy) {
       continue;
     }
     const header = cells(lines[index]).map((cell) => norm(plain(cell)));
-    const columns = HEADERS.map(([key, aliases]) => [key, header.findIndex((name) => aliases.includes(name) && !(legacy && key === 'data' && name === '데이터'))]).filter(([, column]) => column !== -1);
+    const columns = HEADERS.filter(([key]) => !legacy || !NEW_HEADERS.has(key)).map(([key, aliases]) => [key, header.findIndex((name) => aliases.includes(name) && !(legacy && NEW_ALIASES.has(name)))]).filter(([, column]) => column !== -1);
     index += 2;
     while (index < lines.length && isTable(lines[index])) {
       const values = cells(lines[index]);
@@ -356,7 +359,7 @@ function boardChecks(picture, warn) {
 }
 
 // The hub's domain.parse (see the top of this file).
-export function readDomainPicture(documents, { ids = idFormat(), part = '', legacy = false } = {}) {
+export function readDomainPicture(documents, { ids = idFormat(), part = '', legacy = false, knownAggregates = [], deferBoardChecks = false } = {}) {
   const picture = { format: 1, contexts: [], aggregates: [], read_models: [], dependencies: [], hotspots: [], glossary: [] };
   const checks = [];
   const pendingRules = [], warningCounts = new Map();
@@ -447,9 +450,9 @@ export function readDomainPicture(documents, { ids = idFormat(), part = '', lega
           else if (line.trim()) readingRules = false;
         }
         const purpose = PURPOSE.exec(line);
-        const external = EXTERNAL.exec(line);
+        const external = (legacy ? LEGACY_EXTERNAL : EXTERNAL).exec(line);
         if (purpose !== null) current.purpose = plain(purpose[1], 300);
-        if (external !== null && !(legacy && /외부 시스템/u.test(line))) current.external = plain(external[1], 300);
+        if (external !== null) current.external = plain(external[1], 300);
       }
     }
     if (contexts.size === 0) {
@@ -542,7 +545,7 @@ export function readDomainPicture(documents, { ids = idFormat(), part = '', lega
         const kind = casefold(plain(row.kind, 120));
         picture.dependencies.push({
           from: plain(row.from, 120), to: plain(row.to, 120),
-          kind: ['call', '바로 묻기', '호출'].some((start) => kind.startsWith(start)) ? 'call' : ['event', '사건 알림', '이벤트'].some((start) => kind.startsWith(start)) ? 'event' : '',
+          kind: (legacy ? ['call', '바로 묻기'] : ['call', '바로 묻기', '호출']).some((start) => kind.startsWith(start)) ? 'call' : (legacy ? ['event', '사건 알림'] : ['event', '사건 알림', '이벤트']).some((start) => kind.startsWith(start)) ? 'event' : '',
           why: plain(row.why, 300), data: plain(row.data, 300), ...(has(row, ['pattern']) ? { pattern: plain(row.pattern, 300) } : {}), where,
         });
       }
@@ -597,9 +600,11 @@ export function readDomainPicture(documents, { ids = idFormat(), part = '', lega
 
   if (!legacy) {
     const namesByContext = new Map();
-    for (const aggregate of picture.aggregates) setFor(namesByContext, aggregate.context).add(aggregate.name);
+    for (const aggregate of [...picture.aggregates, ...knownAggregates]) {
+      if (typeof aggregate?.context === 'string' && typeof aggregate.name === 'string') setFor(namesByContext, aggregate.context).add(aggregate.name);
+    }
     for (const [context, records] of pendingRules) context.rules = aggregateRules(records, [...(namesByContext.get(context.id) ?? [])].sort(), warn);
-    boardChecks(picture, warn);
+    if (!deferBoardChecks) boardChecks(picture, warn);
     const omitted = [...warningCounts.values()].reduce((sum, count) => sum + Math.max(0, count - 50), 0);
     if (omitted) partial(documents.at(-1)[0], 1, `${omitted} additional board warnings exceed the picture's per-rule check limit`);
   }
@@ -630,4 +635,38 @@ export function readDomainPicture(documents, { ids = idFormat(), part = '', lega
     for (const dependency of picture.dependencies) delete dependency.pattern;
   }
   return { picture: picture.contexts.length > 0 ? picture : null, checks };
+}
+
+// A proposal replaces one file while NEXUS keeps only the other files' parsed entries. Re-evaluate known
+// policy sources and aggregate checks across that merged picture without fabricating any lost source text.
+export function recheckDomainBoard(picture, { ids = idFormat(), part = '', file } = {}) {
+  const strings = (value) => Array.isArray(value) && value.every((item) => typeof item === 'string');
+  // A stored picture may contain unreadable entries. Let the drawer's existing partial-entry rules
+  // handle them; a proposal may not reinterpret their fields as valid domain facts.
+  if (!Array.isArray(picture.glossary) || !picture.contexts.every((context) =>
+    typeof context?.id === 'string' && Array.isArray(context.rows) && Array.isArray(context.rules) &&
+    context.rules.every((rule) => typeof rule?.aggregate === 'string') &&
+    context.rows.every((row) => strings(row?.events) && typeof row.given_by === 'string' &&
+      (row.trigger === undefined || (row.policy === true && typeof row.trigger?.kind === 'string')))) ||
+    !picture.aggregates.every((aggregate) => typeof aggregate?.name === 'string' && typeof aggregate.context === 'string') ||
+    !picture.hotspots.every((hotspot) => strings(hotspot?.contexts) && typeof hotspot.text === 'string' && typeof hotspot.state === 'string') ||
+    !(picture.timeline ?? []).every((lane) => Array.isArray(lane?.places) && lane.places.every(strings))) return [];
+  const traceIds = (text, kind) => ids.find(text).filter(([, found]) => found === kind).map(([id]) => id);
+  for (const context of picture.contexts) for (const row of context.rows) {
+    if (row.policy === true && row.trigger) row.trigger = triggerOf(row.given_by, traceIds);
+  }
+  const checks = [], counts = new Map();
+  const warn = (rule, where, message, refs = []) => {
+    const count = (counts.get(rule) ?? 0) + 1;
+    counts.set(rule, count);
+    if (count > 50) return;
+    checks.push({ rule, level: 'warn', message: oneLine(`${where}: ${message}`, 600), by: 'scan', stage: STAGE,
+      ...(refs.length ? { refs } : {}), ...(part ? { part } : {}) });
+  };
+  boardChecks(picture, warn);
+  const omitted = [...counts.values()].reduce((sum, count) => sum + Math.max(0, count - 50), 0);
+  if (omitted) checks.push({ rule: 'picture-partial', level: 'warn',
+    message: oneLine(`${file}:1: ${omitted} additional board warnings exceed the picture's per-rule check limit`, 600),
+    by: 'scan', stage: STAGE, ...(part ? { part } : {}) });
+  return checks;
 }

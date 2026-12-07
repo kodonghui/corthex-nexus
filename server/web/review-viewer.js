@@ -9,9 +9,23 @@ import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
 import { pictureOf, refreshBoardFonts, updateContextHeads } from './picture.js';
 import { placement } from './relayout.js';
-import { cleanReviewTree, documentReferences, documentText, reviewName, reviewText } from './review-text.js';
+import { cleanReviewTree, contextNamesOf, DDD_REFERENCE_KINDS, documentReferences, documentText, reviewContextText, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
 import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
+
+// Stable DOM slots within one drawing; a viewport change does not change their order.
+const CARD_ANCHOR = '.domain-card,.domain-card-head,.domain-purpose,.domain-metadata section,.domain-cell,.domain-sticky,.domain-questions';
+const cardAnchors = (box) => [box, ...box.querySelectorAll(CARD_ANCHOR)];
+const CARD_SCREEN = /^contexts:(0|[1-9]\d{0,5})$/u;
+function cardPoint(box, pin) {
+  const matched = CARD_SCREEN.exec(pin.screen);
+  if (!matched) return null;
+  const anchor = cardAnchors(box)[Number(matched[1])];
+  if (!anchor) return null;
+  const at = anchor.getBoundingClientRect(), base = box.getBoundingClientRect();
+  return { x: at.left - base.left + pin.x * at.width, y: at.top - base.top + pin.y * at.height };
+}
+const unit = (value) => Math.max(0, Math.min(1, value));
 
 const SVG_KINDS = new Set(['ddd_board', 'erd', 'sitemap', 'user_flow']);
 const PIN_WORDS = { open: '봇이 고치기를 기다려요', fixed: '봇이 고쳤어요', closed: '확인 완료' };
@@ -53,6 +67,7 @@ function date(time) {
 }
 
 function safePicture(diagram) {
+  const contextNames = diagram.kind === 'ddd_board' ? contextNamesOf(diagram.elements) : null;
   return {
     ...diagram,
     name: reviewName(diagram),
@@ -65,7 +80,10 @@ function safePicture(diagram) {
       }
       if (Array.isArray(detail.links)) detail.links = detail.links.map((link) => reviewText(link?.name ?? link)).filter(Boolean);
       if (Array.isArray(detail.responses)) detail.responses = detail.responses.map((item) => reviewText(item)).filter(Boolean);
-      return { ...element, name: reviewText(element.name, '이름 없는 항목'), detail };
+      const name = contextNames && DDD_REFERENCE_KINDS.has(element.kind)
+        ? reviewContextText(element.name, contextNames, '이름 없는 항목')
+        : reviewText(element.name, '이름 없는 항목');
+      return { ...element, name, detail };
     }),
   };
 }
@@ -193,7 +211,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let minimum = MIN_ZOOM;
   let fit = true;
   let view = null;
-  const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => refit()) : null;
+  const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (isDomain && activeDomainView === 'contexts') drawMarkers(); else refit(); }) : null;
   let frame = null;
   let frameReady = false;
   let placing = false;
@@ -213,7 +231,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const historyEntries = new Map();
   let historyStatus = 'idle';
 
-  const viewOfPin = (pin) => pin.screen === 'contexts' ? 'contexts' : 'flow';
+  const viewOfPin = (pin) => pin.screen === 'contexts' || CARD_SCREEN.test(pin.screen) ? 'contexts' : 'flow';
   const inView = (pin) => !isDomain || (viewOfPin(pin) === activeDomainView && !(pin.screen === null && view?.diagram.legacyFlowLayout));
   const currentPins = () => pins.flatMap((pin, index) => pin.drawing === shownDrawing && pin.state !== 'closed' && inView(pin)
     ? [{ ...pin, label: String(index + 1) }] : []);
@@ -224,8 +242,11 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const layer = view?.markerLayer;
     if (!layer) return;
     if (isDomain && activeDomainView === 'contexts') {
-      fill(layer, marks.map((pin) => s('foreignObject', { x: pin.x - 16, y: pin.y - 16, width: 32, height: 32 },
-        button(pin.label, () => focusPin(pin.id), { class: `review-marker ${pin.author} ${pin.state}`, 'aria-label': `핀 ${pin.label}`, tabindex: pin.id ? 0 : -1 }))));
+      fill(layer, marks.flatMap((pin) => {
+        const at = cardPoint(view.box, pin);
+        return at ? [s('foreignObject', { x: at.x - 16, y: at.y - 16, width: 32, height: 32 },
+          button(pin.label, () => focusPin(pin.id), { class: `review-marker ${pin.author} ${pin.state}`, 'aria-label': `핀 ${pin.label}`, tabindex: pin.id ? 0 : -1 }))] : [];
+      }));
       return;
     }
     const origin = view.origin ?? { x: 0, y: 0 };
@@ -252,8 +273,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (isDomain && activeDomainView !== viewOfPin(pin)) chooseDomainView(viewOfPin(pin));
     if (!inView(pin)) return;
     if (isDomain && activeDomainView === 'contexts' && view?.box) {
-      const rect = view.box.getBoundingClientRect();
-      globalThis.scrollBy({ top: rect.top + pin.y - globalThis.innerHeight / 2 });
+      const at = cardPoint(view.box, pin);
+      if (at) globalThis.scrollBy({ top: view.box.getBoundingClientRect().top + at.y - globalThis.innerHeight / 2 });
       return;
     }
     const board = view?.box;
@@ -388,7 +409,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
     };
     const nodes = pictureOf(next);
-    for (const node of nodes) if (node && !(isDomain && activeDomainView === 'contexts')) cleanReviewTree(node);
+    for (const node of nodes) if (node && !(isDomain && activeDomainView === 'contexts')) cleanReviewTree(node, display.kind === 'ddd_board');
     const cards = isDomain && activeDomainView === 'contexts';
     const canvas = cards ? next.box : next.svg?.parentElement ?? h('div', { class: 'boardbox review-state-board' }, nodes);
     if (cards && mayPin) {
@@ -398,8 +419,11 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         if (!placing) return;
         event.preventDefault();
         event.stopPropagation();
-        const rect = canvas.getBoundingClientRect();
-        choosePoint({ x: event.clientX - rect.left, y: event.clientY - rect.top, screen: 'contexts' });
+        const anchor = event.target.closest(CARD_ANCHOR) ?? canvas;
+        const index = cardAnchors(canvas).indexOf(anchor);
+        const rect = anchor.getBoundingClientRect();
+        if (index < 0 || !rect.width || !rect.height) return;
+        choosePoint({ x: unit((event.clientX - rect.left) / rect.width), y: unit((event.clientY - rect.top) / rect.height), screen: `contexts:${index}` });
       }, true);
     }
     if (!next.box) next.box = canvas;
@@ -434,6 +458,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     sizeObserver?.disconnect();
     view = next;
     fill(pictureSlot, next.svg || cards ? nodes : canvas);
+    if (cards) sizeObserver?.observe(next.box, { box: 'border-box' });
     if (cards && initial && domainAddress.item) queueMicrotask(() => scrollToContext(canvas, domainAddress.item));
     if (next.svg) {
       updateContextHeads(next.svg, zoom);
@@ -548,7 +573,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         h('div', {}, button(`핀 ${index + 1}`, () => locatePin(pin), { disabled: pin.drawing !== shownDrawing }),
           h('strong', {}, pin.author === 'claude' ? 'Claude' : '사용자님')),
         h('p', {}, reviewText(pin.note, '핀 메모')),
-        h('p', { class: 'review-pin-state' }, PIN_WORDS[pin.state], pin.drawing !== shownDrawing ? ' · 이전 그림에 남긴 핀이에요.' : isDomain ? ` · ${viewOfPin(pin) === 'contexts' ? '컨텍스트별' : '흐름 보드'}${pin.screen === null && view?.diagram.legacyFlowLayout ? ' · 이전 배치의 좌표예요. 메모는 보존됩니다.' : ''}` : null),
+        h('p', { class: 'review-pin-state' }, PIN_WORDS[pin.state], pin.drawing !== shownDrawing ? ' · 이전 그림에 남긴 핀이에요.' : isDomain ? ` · ${viewOfPin(pin) === 'contexts' ? '컨텍스트별' : '흐름 보드'}${(pin.screen === 'contexts' || pin.screen === null && view?.diagram.legacyFlowLayout) ? ' · 이전 배치의 좌표예요. 메모는 보존됩니다.' : ''}` : null),
         pin.fix_note ? h('p', {}, reviewText(pin.fix_note, '수정 기록')) : null,
         pin.pull_request?.startsWith('https://') ? h('a', { href: pin.pull_request, target: '_blank', rel: 'noopener noreferrer' }, '수정 근거 보기') : null,
         state === 'fixed' ? button('확인하고 닫기', () => perform(`${path}/pins`, { action: 'close', pin: pin.id },

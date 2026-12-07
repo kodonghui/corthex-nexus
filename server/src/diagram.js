@@ -59,6 +59,7 @@ const STAGE_SET = new Set(STAGES);
 // What an element's detail holds that is not what the document says: where it is drawn and its file and line. A
 // change in them alone does not mark the element changed (SPEC-034).
 const PLACING = new Set(['box', 'points', 'where', 'card', 'legacy_keys']);
+const DOMAIN_DERIVED = new Set(['rows', 'commands', 'next', 'places', 'unmatched']);
 
 // The statements of each store, prepared on first use (see credentials.js).
 const prepared = new WeakMap();
@@ -234,7 +235,9 @@ function canonical(value) {
 // What an element says, for the comparison of SPEC-034: its trace ID, kind, name, parent, status and detail, without
 // where it is drawn and its file and line (PLACING).
 function meaningOf(row) {
-  const kept = Object.fromEntries(Object.entries(detailOf(row)).filter(([name]) => !PLACING.has(name)));
+  const detail = detailOf(row);
+  const domain = detail.card === true || row.kind === 'context' && Array.isArray(detail.rows);
+  const kept = Object.fromEntries(Object.entries(detail).filter(([name]) => !PLACING.has(name) && !(domain && DOMAIN_DERIVED.has(name))));
   return canonical([row.trace_id, row.kind, row.name, row.parent_key, row.status, kept]);
 }
 

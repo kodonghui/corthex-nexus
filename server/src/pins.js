@@ -93,8 +93,12 @@ function createPin(statements, diagram, body, author, time) {
   const x = coordinate(body.x, 'x');
   const y = coordinate(body.y, 'y');
   const screen = body.screen == null ? null : note(body.screen, 'screen', 200);
-  if (screen !== null && diagram.kind !== 'mockup' && !(diagram.kind === 'ddd_board' && ['contexts', 'flow'].includes(screen))) {
-    throw invalidRequest('screen', 'a DDD board takes contexts or flow; a mockup takes a screen name');
+  const anchored = screen !== null && /^contexts:(0|[1-9]\d{0,5})$/u.test(screen);
+  if (screen !== null && diagram.kind !== 'mockup' && !(diagram.kind === 'ddd_board' && (anchored || ['contexts', 'flow'].includes(screen)))) {
+    throw invalidRequest('screen', 'a DDD board takes contexts:<anchor> or flow; a mockup takes a screen name');
+  }
+  if (diagram.kind === 'ddd_board' && anchored && (x < 0 || x > 1 || y < 0 || y > 1)) {
+    throw invalidRequest('body', 'a card pin uses relative coordinates from zero to one');
   }
   const text = note(body.note, 'note', 2000);
   if (statements.count.get(diagram.id).total >= LIMIT) throw invalidRequest('body', 'this picture has reached its pin limit');

@@ -46,7 +46,8 @@ export async function browser(t) {
   function call(method, params = {}, sessionId) {
     const id = ++serial;
     return new Promise((resolve, reject) => {
-      const limit = method === 'Target.createTarget' ? 15000 : 5000;
+      // A cold Chrome on a CI runner can take longer to open its first target. Do not loosen later action deadlines.
+      const limit = method === 'Target.createTarget' ? 45000 : 5000;
       const timer = setTimeout(() => reply(undefined, new Error(method + ' timed out\n' + diagnostics)), limit);
       function reply(value, error) {
         clearTimeout(timer);

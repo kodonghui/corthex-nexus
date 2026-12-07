@@ -195,7 +195,7 @@ describe('SCR-145 workshop', () => {
     try {
       // The first step not confirmed is chosen.
       assert.deepEqual(texts(page, 'h1'), ['워크숍 · 스텝 3 커맨드']);
-      assert.deepEqual(texts(page, 'p', 'sec'), ['이벤트를 일으키는 커맨드을 왼쪽에 더해요. 워크숍이 열려 있는 동안은 이 보드가 원본이에요.']);
+      assert.deepEqual(texts(page, 'p', 'sec'), ['이벤트를 일으키는 커맨드를 왼쪽에 더해요. 워크숍이 열려 있는 동안은 이 보드가 원본이에요.']);
       assert.deepEqual(stripOf(page).all('button', 'done').map((button) => button.textContent), ['0 준비', '1-a 이벤트', '1-b 타임라인', '2 외부 시스템']);
       const notes = boardOf(page).all('button', 'stk');
       assert.equal(notes.length, 7);

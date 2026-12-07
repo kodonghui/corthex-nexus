@@ -76,7 +76,7 @@ export const WORKSHOP_WORDS = Object.freeze({
   workshop: '워크숍',
   open: '열림',
   source: '워크숍이 열려 있는 동안은 이 보드가 원본이에요.',
-  step3: '이벤트를 일으키는 커맨드을 왼쪽에 더해요.',
+  step3: '이벤트를 일으키는 커맨드를 왼쪽에 더해요.',
   add: '스티커 더하기',
   import: 'Miro에서 가져오기',
   strip: '워크숍 스텝',

@@ -66,6 +66,35 @@ test('the agreed hub format-1 reader gives the same synthetic context-card pictu
   assert.deepEqual(checks, kept.checks);
 });
 
+test('legacy hub accepts only its own headers and kinds; the new reader accepts the agreed aliases', () => {
+  const md = '# Example\n## CTX-1 A\n- 외부 시스템: Example\n| 주는 쪽 | 리드 모델 | 커맨드 | 애그리거트 | 이벤트 |\n| --- | --- | --- | --- | --- |\n| 사람 | | 빌리기 | 대출 | 빌림 |\n## Dependencies\n| From | To | Kind | Why | Data |\n| --- | --- | --- | --- | --- |\n| CTX-1 | Other | 호출 | Why | data |';
+  const old = readDomainPicture([['a.md', md]], { legacy: true }).picture;
+  const fresh = readDomainPicture([['a.md', md]]).picture;
+  assert.deepEqual([old.contexts[0].rows.length, old.contexts[0].external, old.dependencies[0].kind], [0, '', '']);
+  assert.deepEqual([fresh.contexts[0].rows.length, fresh.contexts[0].external, fresh.dependencies[0].kind], [1, 'Example', 'call']);
+});
+
+test('a multi-file proposal does not invent the origin of the status when its source is unknown', () => {
+  const a = '# CTX-1 A', b = 'Status: Draft\n# CTX-2 B';
+  const { picture } = readDomainPicture([['a.md', a], ['b.md', b]]);
+  assert.equal(picture.status, 'Draft');
+  assert.equal(mergePicture('01-domain', picture, 'a.md', a).picture.status, undefined);
+  assert.equal(mergePicture('01-domain', picture, 'a.md', 'Status: New\n' + a).picture.status, 'New');
+  assert.equal(mergePicture('01-domain', picture, 'b.md', b).picture.status, 'Draft');
+});
+
+test('new multi-file proposals resolve known aggregate rule labels and triggers from other parsed files', () => {
+  const a = '# CTX-1 Loans\n| Given by | Read model | Command | Aggregate | Events |\n| --- | --- | --- | --- | --- |\n| Member | | Borrow | Loan | Borrowed |';
+  const b = '# CTX-1 Loans\n- Aggregate rules: Loan: Keep the date (Policy).\n# CTX-2 Alerts\n| Given by | Read model | Command | Aggregate | Events |\n| --- | --- | --- | --- | --- |\n| Policy: when Borrowed (CTX-1) | | Notify | Alert | Notified |';
+  const current = readDomainPicture([['a.md', a], ['b.md', b]]).picture;
+  const text = b.replace('Keep the date', 'Keep the return date');
+  const merged = mergePicture('01-domain', current, 'b.md', text);
+  const whole = readDomainPicture([['a.md', a], ['b.md', text]]);
+  assert.deepEqual(merged.picture, whole.picture);
+  assert.ok(!merged.checks.some((check) => check.rule === 'board-trigger-unmatched' || check.rule === 'picture-partial'));
+  assert.equal(current.contexts[1].rules[0].text, 'Keep the date');
+});
+
 test('new domain fields distinguish source facts, missing cells, outcomes and opaque policies', () => {
   const md = readFileSync(new URL('./context-view-domain.md', import.meta.url), 'utf8');
   const { picture, checks } = readDomainPicture([['docs/01-domain/domain.md', md]]);

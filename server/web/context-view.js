@@ -1,6 +1,7 @@
 // Two reading views of the same DDD drawing. Cards use element keys, not copies of review targets.
 import { domainFragment } from './address.js';
 import { h } from './dom.js';
+import { contextNamesOf, reviewContextText, reviewText } from './review-text.js';
 import { aiBadge, ghostCap, markChips, nameWith, overClasses } from './overlays.js';
 
 const UNWRITTEN = '미작성';
@@ -45,7 +46,12 @@ export function domainTabs(view, choose, step = null) {
 // Older drawings contain one aggregate per command and have no row-key list. The original file/line is a row key.
 // Keep their selectable elements; hide only duplicate aggregate stickies in the cards.
 function rowsOf(context, children, byKey) {
-  if (Array.isArray(context.detail?.rows)) return context.detail.rows.map((keys) => list(keys).map((key) => byKey.get(key)).filter(Boolean));
+  if (Array.isArray(context.detail?.rows)) {
+    const rows = context.detail.rows.map((keys) => list(keys).map((key) => byKey.get(key)).filter(Boolean));
+    const used = new Set(rows.flat().map((element) => element.key));
+    // Declared aggregates may have no command row yet. Render their actual aggregate and empty cells.
+    return [...rows, ...children.filter((element) => element.kind === 'aggregate' && !used.has(element.key)).map((element) => [element])];
+  }
   const rows = new Map();
   for (const element of children) {
     if (!['command', 'read_model', 'aggregate', 'event', 'policy'].includes(element.kind)) continue;
@@ -87,8 +93,19 @@ export function contextView(view) {
   const elements = view.diagram.elements ?? [];
   const byKey = new Map(elements.map((element) => [element.key, element]));
   const contexts = elements.filter((element) => element.kind === 'context').sort((a, b) => rank(a) - rank(b));
-  const contextNames = new Map(contexts.filter((context) => context.trace_id).map((context) => [context.trace_id, context.name]));
-  const named = (value, fallback = UNWRITTEN) => text(value, fallback).replace(/(?<![A-Za-z0-9-])CTX-\d{1,6}(?![A-Za-z0-9-])/g, (id) => contextNames.get(id) ?? id);
+  const cardName = (context) => {
+    const name = text(context.name);
+    return context.trace_id && name.startsWith(context.trace_id + ' ') ? name.slice(context.trace_id.length).trimStart() : name;
+  };
+  const contextNames = new Map(contexts.filter((context) => context.trace_id).map((context) => [context.trace_id, cardName(context)]));
+  const reviewNames = contextNamesOf(elements);
+  const named = (value, fallback = UNWRITTEN) => {
+    // Reuse the review's CTX reference resolver: keep unknown IDs and remove unrelated tracking
+    // references without swallowing the separators in the domain statement.
+    const name = text(value, fallback).replace(/(?<![A-Za-z0-9-])[A-Z][A-Z0-9]*-\d{1,6}(?![A-Za-z0-9-])/g,
+      (id) => view.readOnly && /^CTX-/u.test(id) ? id : contextNames.get(id) ?? id);
+    return view.readOnly ? reviewContextText(name, reviewNames, fallback) : name;
+  };
   const children = new Map();
   const hotspots = elements.filter((element) => element.kind === 'hotspot');
   const dependencies = elements.filter((element) => element.kind === 'dependency');
@@ -114,10 +131,11 @@ export function contextView(view) {
     const alternatives = (children.get(lane.key) ?? []).filter((other) => other !== element && other.kind === 'event' && other.detail?.place === element.detail?.place).map((other) => other.name);
     flowPositions.get(key).push({ lane: lane.name, place: element.detail?.place, alternatives });
   }
+  const policyLabel = (name) => named(name).replace(/^when\s+(.+?)(\s*\(|,|$)/iu, '$1이면$2');
   const node = (element, kind = element.kind, extra = []) => {
     const mark = view.model.marks.get(element.key);
     // Keep the original policy wording, apart from the explicit structural English prefix.
-    const label = kind === 'policy' ? named(element.name).replace(/^when\s+(.+?)(\s*\(|,|$)/iu, '$1이면$2') : named(element.name);
+    const label = kind === 'policy' ? policyLabel(element.name) : kind === 'context' ? (view.readOnly ? reviewText(cardName(element), UNWRITTEN) : cardName(element)) : named(element.name);
     const parts = [kind === 'policy' ? h('span', { class: 'domain-kind-label' }, '정책') : null, nameWith(label, mark), aiBadge(mark), markChips(mark),
       element.status === 'removed' ? h('span', { class: 'tag gray' }, '지움') : null,
       element.status === 'unreadable' ? h('span', {}, '읽을 수 없음', element.detail?.where ? ` · ${element.detail.where}` : '') : null,
@@ -178,7 +196,7 @@ export function contextView(view) {
       h('p', {}, '정의: ', aggregate.detail?.definition === undefined ? OLD : named(aggregate.detail.definition)),
       h('p', { class: 'domain-muted' }, '규칙'),
       Array.isArray(aggregate.detail?.rules)
-        ? aggregate.detail.rules.length ? h('ul', {}, aggregate.detail.rules.map((rule) => h('li', {}, named(rule.text), rule.source && !rule.text.includes(rule.source) ? source(` (${rule.source})`) : null))) : placeholder()
+        ? aggregate.detail.rules.length ? h('ul', {}, aggregate.detail.rules.map((rule) => h('li', {}, named(rule.text), rule.source ? source(` (${named(rule.source)})`) : null))) : placeholder()
         : placeholder(OLD))) : placeholder(), group.rows.length);
     return h('tbody', { class: 'domain-group' }, group.rows.map(({ row }, index) => rowOf(row, index === 0 ? aggregate : null)));
   };
@@ -189,7 +207,10 @@ export function contextView(view) {
       const candidate = edge.detail.kind === 'candidate';
       const label = candidate ? '후보, 종류 미정' : edge.detail.kind === 'call' ? '호출' : edge.detail.kind === 'event' ? '이벤트' : '종류 미작성';
       return h('li', { class: candidate ? 'domain-candidate' : 'domain-relation' }, `${named(other?.name)} · ${label}`,
-        candidate ? null : [h('span', {}, `패턴: ${named(edge.detail.pattern)}`), h('span', {}, `오가는 데이터: ${named(edge.detail.data)}`),
+        candidate ? list(edge.detail.policies).map((entry) => {
+          const policy = byKey.get(entry.policy), command = byKey.get(entry.command);
+          return policy ? h('span', {}, `정책: ${policyLabel(policy.name)}${command ? ' → ' + named(command.name) : ''}`) : null;
+        }) : [h('span', {}, `패턴: ${named(edge.detail.pattern)}`), h('span', {}, `오가는 데이터: ${named(edge.detail.data)}`),
           edge.name ? h('span', {}, '연결 이유: ', node(edge, 'dependency')) : null]);
     })) : placeholder('의존 관계 표 미작성');
   };
@@ -208,7 +229,7 @@ export function contextView(view) {
           h('section', {}, h('h3', {}, '같은 말, 이 안의 뜻'), context.detail?.glossary === undefined ? placeholder(OLD) : same.length ? h('ul', {}, same.map((term) => h('li', {}, named(term.term), ': ', named(term.definition)))) : placeholder('없음 (용어집 기준)')),
           h('section', {}, h('h3', {}, '들어옴'), relations(context, 'to')),
           h('section', {}, h('h3', {}, '나감'), relations(context, 'from')))),
-      rows.length ? h('table', { class: 'domain-table', 'aria-label': `${context.name} 커맨드 표` },
+      rows.length ? h('table', { class: 'domain-table', 'aria-label': `${named(context.name)} 커맨드 표` },
         h('colgroup', {}, LABELS.map(() => h('col', {}))),
         h('thead', {}, h('tr', { class: 'domain-columns' }, LABELS.map((label) => h('th', { scope: 'col' }, label)))),
         aggregateGroups(rows).map(groupOf)) : h('p', { class: 'domain-empty' }, '커맨드 표 미작성'),
@@ -217,7 +238,7 @@ export function contextView(view) {
           h('strong', {}, question.status === 'answered' ? '✓ 답한 질문' : '열린 질문'),
           question.status === 'answered' ? h('span', {}, named(question.detail?.answer)) : null,
           list(question.detail?.contexts).filter((id) => contextNames.has(id)).length > 1 ? h('span', {}, '다른 컨텍스트에도 있어요') : null,
-          source(question.detail?.where),
+          source(question.detail?.where ? named(question.detail.where, '') : ''),
         ])) : placeholder('기록된 질문 없음')));
   };
   const status = contexts.find((context) => context.detail?.document_status)?.detail.document_status;
@@ -228,7 +249,7 @@ export function contextView(view) {
       h('button', { type: 'button', on: { click: () => {
         if (context.trace_id) setDomainFragment('contexts', context.trace_id);
         scrollToContext(section, context.key);
-      } } }, `${TYPE_NAMES[rank(context)]} · ${context.name} · 열린 질문 ${hotspotsOf(context).filter((question) => question.status !== 'answered').length}개`))),
+      } } }, `${TYPE_NAMES[rank(context)]} · ${named(context.name)} · 열린 질문 ${hotspotsOf(context).filter((question) => question.status !== 'answered').length}개`))),
     contexts.map(card),
     view.model.ghosts.length || view.model.links.length ? h('section', { class: 'domain-status' },
       h('h3', {}, 'AI 제안과 반영 대기 변경'),

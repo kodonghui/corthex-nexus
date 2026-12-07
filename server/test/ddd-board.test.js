@@ -53,7 +53,7 @@ function draw(picture, checks = []) {
 }
 
 // A picture with what the hub always sends filled in. A context is { id, name, rows }, a row { command, ... }.
-function pictureOf({ contexts = [], timeline, dependencies = [], hotspots = [], aggregates = [], readModels = [] } = {}) {
+function pictureOf({ contexts = [], timeline, dependencies = [], hotspots = [], aggregates = [], readModels = [], glossary } = {}) {
   return {
     format: 1,
     contexts: contexts.map((context, index) => ({
@@ -65,6 +65,7 @@ function pictureOf({ contexts = [], timeline, dependencies = [], hotspots = [], 
     })),
     aggregates,
     read_models: readModels,
+    ...(glossary === undefined ? {} : { glossary }),
     dependencies: dependencies.map((dependency, index) => ({ kind: 'call', why: '', data: '', where: `docs/01-domain/nexus.md:${900 + index}`, ...dependency })),
     hotspots: hotspots.map((hotspot, index) => ({ contexts: [], state: '', answer: '', where: `docs/01-domain/nexus.md:${950 + index}`, ...hotspot })),
     ...(timeline === undefined ? {} : { timeline: timeline.map((lane, index) => ({ where: `docs/01-domain/nexus.md:${980 + index}`, ...lane })) }),
@@ -204,6 +205,34 @@ describe('the DDD board drawer', () => {
     assert.deepEqual(keysOf(draw(moved)), keysOf(draw(picture)));
   });
 
+  test('a declared STEP 7-b aggregate without a command row keeps its rule and definition', () => {
+    const { elements } = draw(pictureOf({
+      contexts: [{ id: 'CTX-1', name: 'Loans', rows: [], rules: [{ aggregate: 'Loan', text: 'Keep the date', source: 'Policy', where: 'a.md:8' }] }],
+      aggregates: [{ name: 'Loan', context: 'CTX-1', term: 'TERM-1', where: 'a.md:4' }],
+      glossary: [{ id: 'TERM-1', term: 'Loan', context: 'CTX-1', definition: 'A borrowed book' }],
+    }));
+    const aggregate = elements.find((element) => element.kind === 'aggregate');
+    assert.equal(aggregate.key, 'CTX-1/aggregate:Loan');
+    assert.equal(aggregate.detail.definition, 'A borrowed book');
+    assert.equal(aggregate.detail.rules[0].text, 'Keep the date');
+    assert.deepEqual(aggregate.detail.commands, []);
+    assert.deepEqual(aggregate.detail.legacy_keys, []);
+    assert.equal(elements.some((element) => element.kind === 'command'), false);
+    assert.deepEqual(elements.find((element) => element.kind === 'context').detail.rows, []);
+  });
+
+  test('a deleted source context does not supply a live policy trigger', () => {
+    const { elements } = draw(pictureOf({
+      contexts: [
+        { id: 'CTX-1', name: 'Old loans', removed: true, rows: [{ command: 'Borrow', events: ['Borrowed'] }] },
+        { id: 'CTX-2', name: 'Notifications', rows: [{ given_by: 'Policy: when Borrowed (CTX-1)', policy: true, command: 'Notify', events: ['Notified'],
+          trigger: { kind: 'event', event: 'Borrowed', contexts: ['CTX-1'], condition: '', note: '' } }] },
+      ],
+    }));
+    assert.deepEqual(elements.find((element) => element.name === 'Borrowed').detail.next, []);
+    assert.equal(elements.find((element) => element.kind === 'policy').detail.unmatched, true);
+  });
+
   test('SPEC-003: a domain document with 7 contexts and 7 lanes draws 7 contexts and 7 lanes', () => {
     const seven = [1, 2, 3, 4, 5, 6, 7];
     const { elements } = draw(pictureOf({
@@ -231,7 +260,9 @@ describe('the DDD board drawer', () => {
     const event = keys.get('CTX-003/command:도서 대출/event:대출됨');
     assert.deepEqual(event.detail.next.map(({ context, command }) => [context, command]), [['CTX-002', 'CTX-002/command:알림 예약']]);
     assert.deepEqual(event.detail.places, [{ lane: '대출', place: 1, alternatives: [] }]);
-    assert.deepEqual(ofKind(elements, 'dependency').filter((edge) => edge.detail.kind === 'candidate').map(({ detail }) => [detail.from, detail.to]), [['CTX-003', 'CTX-002']]);
+    const candidates = ofKind(elements, 'dependency').filter((edge) => edge.detail.kind === 'candidate');
+    assert.deepEqual(candidates.map(({ detail }) => [detail.from, detail.to]), [['CTX-003', 'CTX-002']]);
+    assert.deepEqual(candidates[0].detail.policies.map(({ command }) => command), ['CTX-002/command:알림 예약']);
     const issue = ofKind(elements, 'hotspot', 'open').find((element) => element.name.startsWith('1.'));
     assert.deepEqual(issue.detail.contexts, ['CTX-002', 'CTX-003']);
     assert.ok(checks.some((check) => check.rule === 'board-trigger-unmatched'));
