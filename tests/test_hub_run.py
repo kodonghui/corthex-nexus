@@ -20,19 +20,25 @@ hub-ref.json that CORTHEX_HUB_CHECKOUT names; nothing is fetched and nothing bey
   empty to-do; push without --first sends nothing and asks for the user's yes; a claim or a write on an entry another
   session holds is refused with the server's Problem, exit 1, and its write is not kept to send again; the push job
   sends the commit of a first push again in corthex-hub/0.3 once, and then nothing, since the server holds it.
+- A synthetic feature-cycle project keeps all requirement rows and the other picture drawings, while the hub
+  excludes the missing-spec warning only for its planned feature. A read-only store query compares the checks of
+  both revisions and verifies that the server kept the feature-cycle revision's checks as received.
 - Each command calls the operations it names, in order, and no log line of the server holds the credential's secret
   or its digest, the owner's sign-in or the data folder (rule 5).
 """
 
 import hashlib
 import json
+import re
 import secrets
+import sqlite3
 import subprocess
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import closing
 from pathlib import Path
 
 from test_hub_project import HubCheckoutCase, base_environment, node_program
@@ -347,6 +353,85 @@ class HubRunTest(HubRunFixture):
         self.assertEqual(sent["stages"]["01-domain"]["parts"]["nexus"]["checkpoints"][-1]["nexus"], confirmation)
 
         self.assert_calls_and_log("push", "comment", "todo", "claim", "decide", "reflect", "record", "status", "push")
+
+    def test_feature_cycle_snapshot_keeps_requirements_and_the_hubs_checks(self):
+        # Feature status is an input to the hub's checks, not a new wire format. Use an
+        # isolated copy of the project with a part-named PRD so the feature assignment is
+        # unambiguous. No product documents are changed by the test.
+        settings_path = self.project / ".corthex" / "project.json"
+        settings = json.loads(settings_path.read_text(encoding="utf8"))
+        settings["stages"]["02-prd"]["source"] = "docs/02-prd/"
+        settings["cycle"] = "project"
+        settings_path.write_text(json.dumps(settings), encoding="utf8")
+        (self.project / "docs/02-prd/nexus-feature-example.md").write_text("""\
+# Synthetic feature list
+
+| Feature | Name | Status |
+| --- | --- | --- |
+| borrowing | Borrowing | in_progress |
+| reservations | Reservations | planned |
+
+| ID | Requirement | Type | Priority | Feature |
+| --- | --- | --- | --- | --- |
+| REQ-901 | Borrow a book | functional | Must | borrowing |
+| REQ-902 | Reserve a book | functional | Must | reservations |
+| REQ-903 | Shared catalog | functional | Must | all |
+""", encoding="utf8")
+        examples = {"REQ-901", "REQ-902", "REQ-903"}
+        original_requirements = (self.project / "docs/02-prd/requirements.md").read_text(encoding="utf8")
+        expected_requirements = examples | set(re.findall(r"^\| (REQ-\d+) \|", original_requirements, re.M))
+        self.assertGreater(len(expected_requirements), len(examples))
+        self.commit = self.commit_and_publish("Synthetic project cycle")
+        first = self.read(self.session, "push", PROJECT, "--first")
+        self.assertEqual((first["revision"], first["commit"], first["failures"], first["refused"]),
+                         (1, self.commit, [], []), first)
+        pictures = self.drawings("01-domain", "05-erd", "07-sitemap")
+
+        settings["cycle"] = "feature"
+        settings_path.write_text(json.dumps(settings), encoding="utf8")
+        self.commit = self.commit_and_publish("Synthetic feature cycle")
+        answer, home = self.push_job()
+        pushed = answer["pushed"]
+        self.assertEqual((answer["sent"], pushed["revision"], pushed["commit"], pushed["replaced"],
+                          pushed["failures"], pushed["refused"]), (True, 2, self.commit, first["commit"], [], []), answer)
+        sent = json.loads((home / ".corthex" / "hub" / "snapshots" / (PROJECT + ".json")).read_text(encoding="utf8"))
+        self.assertEqual(sent["schema"], "corthex-hub/0.3")
+        self.assertEqual(contract.validate(contract.load(), sent, {"$ref": "#/components/schemas/Snapshot"}), [])
+        self.assertEqual(expected_requirements, {item["id"] for item in sent["items"] if item["kind"] == "requirement"})
+        self.assertEqual(sent["stages"]["02-prd"]["files"], 2, "the Korean translation is not a third source")
+        self.assertEqual(self.drawings("01-domain", "05-erd", "07-sitemap"), pictures)
+
+        # The actual product draws the requirements even when the hub suppresses a warning.
+        status, project = self.server.owner("GET", "/api/projects/" + PROJECT)
+        self.assertEqual((status, project["revision"]), (200, 2))
+        tables = [d for stage in project["stages"] if stage["stage"] == "02-prd"
+                  for d in stage["diagrams"] if d["kind"] == "item_table" and not d["removed"]]
+        self.assertEqual(len(tables), 1, tables)
+        status, diagram = self.server.owner("GET", "/api/projects/%s/diagrams/%s" % (PROJECT, tables[0]["id"]))
+        self.assertEqual(status, 200)
+        self.assertEqual(expected_requirements, {element["trace_id"] for element in diagram["elements"]})
+
+        # The store retains the hub's checks as received, not an interpretation of feature status.
+        # The owner API does not expose these checks; intentionally use TBL-148–150 and the
+        # /snapshot document to verify the recorded warnings across both revisions.
+        database_uri = (self.server.data / "nexus-v3.sqlite").resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(database_uri, uri=True)) as database:
+            rows = database.execute("""SELECT s.revision, b.body FROM snapshots s
+                JOIN snapshot_files f ON f.snapshot_id = s.id AND f.path = '/snapshot'
+                JOIN document_blobs b ON b.sha256 = f.blob_sha256 ORDER BY s.revision""").fetchall()
+        self.assertEqual([revision for revision, _ in rows], [1, 2])
+        before, after = (json.loads(body) for _, body in rows)
+        for snapshot in (before, after):
+            self.assertFalse([check for check in snapshot["checks"] if check.get("stage") == "02-prd"
+                              and check["level"] == "error"], "the source and its translation read without conflicts")
+
+        def uncovered(snapshot):
+            return {ref for check in snapshot["checks"] if check["rule"] == "req-without-spec"
+                    for ref in check["refs"]} & examples
+        self.assertEqual(uncovered(before), examples)
+        self.assertEqual(uncovered(after), {"REQ-901", "REQ-903"})
+        self.assertEqual(after["checks"], sent["checks"])
+        self.assert_calls_and_log("push", "push")
 
     def test_the_v3_push_job_after_header_cutover(self):
         first = self.read(self.session, "push", PROJECT, "--first")
