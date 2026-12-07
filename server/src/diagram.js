@@ -235,10 +235,15 @@ function canonical(value) {
 
 // What an element says, for the comparison of SPEC-034: its trace ID, kind, name, parent, status and detail, without
 // where it is drawn and its file and line (PLACING).
-function meaningOf(row, legacyCommand = false) {
+function meaningOf(row, { legacyCommand = false, unknownGlossary = false } = {}) {
   const detail = detailOf(row);
   const domain = detail.card === true || row.kind === 'context' && Array.isArray(detail.rows);
-  const kept = Object.fromEntries(Object.entries(detail).filter(([name]) => !PLACING.has(name) && !(domain && DOMAIN_DERIVED.has(name)) && !(legacyCommand && NEW_COMMAND_FIELDS.has(name))));
+  const kept = Object.fromEntries(Object.entries(detail)
+    .filter(([name]) => !PLACING.has(name) && !(domain && DOMAIN_DERIVED.has(name)) &&
+      !(legacyCommand && NEW_COMMAND_FIELDS.has(name)) && !(unknownGlossary && name === 'glossary'))
+    .map(([name, value]) => [name, domain && ['rules', 'glossary'].includes(name) && Array.isArray(value)
+      ? value.map((entry) => isPlainObject(entry) ? Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'where')) : entry)
+      : value]));
   return canonical([row.trace_id, row.kind, row.name, row.parent_key, row.status, kept]);
 }
 
@@ -255,8 +260,13 @@ export function changesSince(confirmed, shown) {
     else {
       // A pre-card drawing did not retain these optional command fields. Their first appearance
       // alone is not evidence of a changed command; later card-to-card comparisons include them.
-      const legacyCommand = row.kind === 'command' && detailOf(row).card === true && detailOf(old).card !== true;
-      if (meaningOf(old, legacyCommand) !== meaningOf(row, legacyCommand)) changed.push(row.element_key);
+      const newDetail = detailOf(row), oldDetail = detailOf(old);
+      const legacyCommand = row.kind === 'command' && newDetail.card === true && oldDetail.card !== true;
+      // A glossary absent from an older hub picture does not say that its terms were absent
+      // from the document. Compare definitions only when both drawings retained the field.
+      const unknownGlossary = row.kind === 'context' && (!Object.hasOwn(oldDetail, 'glossary') || !Object.hasOwn(newDetail, 'glossary'));
+      const comparison = { legacyCommand, unknownGlossary };
+      if (meaningOf(old, comparison) !== meaningOf(row, comparison)) changed.push(row.element_key);
     }
   }
   const removed = confirmed.filter((row) => !now.has(row.element_key)).map((row) => row.element_key);

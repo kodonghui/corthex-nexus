@@ -422,6 +422,11 @@ describe('the diagram read', () => {
     const draft = row('context', { purpose: 'Loans', rows: [['K']], document_status: 'Draft' });
     const review = row('context', { purpose: 'Loans', rows: [['K']], document_status: 'Review' });
     assert.deepEqual(changesSince([draft], [review]).changed, []);
+    const oldContext = row('context', { purpose: 'Loans', box: box(0) });
+    const terms = row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed book', where: 'a.md:3' }] });
+    assert.deepEqual(changesSince([oldContext], [terms]).changed, []);
+    assert.deepEqual(changesSince([terms], [row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed book', where: 'a.md:9' }] })]).changed, []);
+    assert.deepEqual(changesSince([terms], [row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed item' }] })]).changed, ['K']);
     assert.deepEqual(changesSince([draft], [row('context', { purpose: 'Loans and returns', rows: [['K']], document_status: 'Review' })]).changed, ['K']);
   });
 

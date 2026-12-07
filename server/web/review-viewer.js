@@ -231,7 +231,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const historyEntries = new Map();
   let historyStatus = 'idle';
 
-  const viewOfPin = (pin) => pin.screen === 'contexts' || CARD_SCREEN.test(pin.screen) ? 'contexts' : 'flow';
+  const viewOfPin = (pin) => CARD_SCREEN.test(pin.screen) ? 'contexts' : 'flow';
   const inView = (pin) => !isDomain || (viewOfPin(pin) === activeDomainView && !(pin.screen === null && view?.diagram.legacyFlowLayout));
   const currentPins = () => pins.flatMap((pin, index) => pin.drawing === shownDrawing && pin.state !== 'closed' && inView(pin)
     ? [{ ...pin, label: String(index + 1) }] : []);
@@ -577,7 +577,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         h('div', {}, button(`핀 ${index + 1}`, () => locatePin(pin), { disabled: pin.drawing !== shownDrawing }),
           h('strong', {}, pin.author === 'claude' ? 'Claude' : '사용자님')),
         h('p', {}, reviewText(pin.note, '핀 메모')),
-        h('p', { class: 'review-pin-state' }, PIN_WORDS[pin.state], pin.drawing !== shownDrawing ? ' · 이전 그림에 남긴 핀이에요.' : isDomain ? ` · ${viewOfPin(pin) === 'contexts' ? '컨텍스트별' : '흐름 보드'}${(pin.screen === 'contexts' || pin.screen === null && view?.diagram.legacyFlowLayout) ? ' · 이전 배치의 좌표예요. 메모는 보존됩니다.' : ''}` : null),
+        h('p', { class: 'review-pin-state' }, PIN_WORDS[pin.state], pin.drawing !== shownDrawing ? ' · 이전 그림에 남긴 핀이에요.' : isDomain ? ` · ${viewOfPin(pin) === 'contexts' ? '컨텍스트별' : '흐름 보드'}${(pin.screen === null && view?.diagram.legacyFlowLayout) ? ' · 이전 배치의 좌표예요. 메모는 보존됩니다.' : ''}` : null),
         pin.fix_note ? h('p', {}, reviewText(pin.fix_note, '수정 기록')) : null,
         pin.pull_request?.startsWith('https://') ? h('a', { href: pin.pull_request, target: '_blank', rel: 'noopener noreferrer' }, '수정 근거 보기') : null,
         state === 'fixed' ? button('확인하고 닫기', () => perform(`${path}/pins`, { action: 'close', pin: pin.id },

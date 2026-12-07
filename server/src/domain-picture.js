@@ -643,15 +643,24 @@ export function recheckDomainBoard(picture, { ids = idFormat(), part = '', file 
   const strings = (value) => Array.isArray(value) && value.every((item) => typeof item === 'string');
   // A stored picture may contain unreadable entries. Let the drawer's existing partial-entry rules
   // handle them; a proposal may not reinterpret their fields as valid domain facts.
-  if (!Array.isArray(picture.glossary) || !picture.contexts.every((context) =>
-    typeof context?.id === 'string' && Array.isArray(context.rows) && Array.isArray(context.rules) &&
-    context.rules.every((rule) => typeof rule?.aggregate === 'string') &&
-    context.rows.every((row) => strings(row?.events) && typeof row.given_by === 'string' &&
-      (row.trigger === undefined || (row.policy === true && typeof row.trigger?.kind === 'string')))) ||
-    !picture.aggregates.every((aggregate) => typeof aggregate?.name === 'string' && typeof aggregate.context === 'string') ||
-    !picture.hotspots.every((hotspot) => strings(hotspot?.contexts) && typeof hotspot.text === 'string' && typeof hotspot.state === 'string') ||
-    !(picture.timeline ?? []).every((lane) => Array.isArray(lane?.places) && lane.places.every(strings))) {
-    return [{ rule: 'picture-partial', level: 'warn', message: oneLine(`${file}:1: board checks skipped because retained picture entries are unreadable`, 600),
+  const unreadable = [];
+  if (!Array.isArray(picture.glossary)) unreadable.push(null);
+  for (const context of picture.contexts) {
+    if (typeof context?.id !== 'string' || !Array.isArray(context.rows) || !Array.isArray(context.rules)) {
+      unreadable.push(context);
+      continue;
+    }
+    for (const rule of context.rules) if (typeof rule?.aggregate !== 'string') unreadable.push(rule);
+    for (const row of context.rows) if (!strings(row?.events) || typeof row.given_by !== 'string' ||
+      (row.trigger !== undefined && !(row.policy === true && typeof row.trigger?.kind === 'string'))) unreadable.push(row);
+  }
+  for (const aggregate of picture.aggregates) if (typeof aggregate?.name !== 'string' || typeof aggregate.context !== 'string') unreadable.push(aggregate);
+  for (const hotspot of picture.hotspots) if (!strings(hotspot?.contexts) || typeof hotspot.text !== 'string' || typeof hotspot.state !== 'string') unreadable.push(hotspot);
+  for (const lane of picture.timeline ?? []) if (!Array.isArray(lane?.places) || !lane.places.every(strings)) unreadable.push(lane);
+  if (unreadable.length) {
+    const where = unreadable.find((entry) => typeof entry?.where === 'string' && entry.where)?.where;
+    const message = 'board checks skipped because retained picture entries are unreadable';
+    return [{ rule: 'picture-partial', level: 'warn', message: oneLine(where ? `${where}: ${message}` : message, 600),
       by: 'scan', stage: STAGE, ...(part ? { part } : {}) }];
   }
   const traceIds = (text, kind) => ids.find(text).filter(([, found]) => found === kind).map(([id]) => id);
