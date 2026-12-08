@@ -51,6 +51,6 @@ test('AGENTS.md lists the check', () => {
   const agents = read('AGENTS.md');
   const checks = /^## Checks\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(agents);
   assert.ok(checks, 'AGENTS.md has its Checks section');
-  assert.match(checks[1], /^\(cd server && node --test\)$/m);
+  assert.match(checks[1], /^\(cd server && \.\.\/dev run node --test\)$/m);
   assert.match(checks[1], /Node 24/);
 });
