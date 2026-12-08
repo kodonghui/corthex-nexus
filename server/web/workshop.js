@@ -35,12 +35,12 @@ const STEP_WORDS = Object.freeze({
   1: ['1-a', '이벤트'],
   '1-b': ['1-b', '타임라인'],
   2: ['2', '외부 시스템'],
-  3: ['3', '명령'],
+  3: ['3', '커맨드'],
   4: ['4', '핫스팟'],
   5: ['5', '액터'],
   6: ['6', '애그리거트'],
   7: ['7', '경계 컨텍스트'],
-  8: ['8', '정책·읽기 모델·컨텍스트 맵'],
+  8: ['8', '정책·리드 모델·컨텍스트 맵'],
   9: ['9', '컨텍스트 표'],
 });
 // The kinds a note is added in: the design tokens' sticky names (TASK-453), in the legend's order and then actor and
@@ -50,10 +50,10 @@ export const KINDS = Object.freeze(['event', 'command', 'aggregate', 'policy', '
 // the kind of a Miro note whose colour names no kind.
 export const KIND_WORDS = Object.freeze({
   event: '이벤트',
-  command: '명령',
+  command: '커맨드',
   aggregate: '애그리거트',
   policy: '정책',
-  'read-model': '읽기 모델',
+  'read-model': '리드 모델',
   hotspot: '핫스팟',
   actor: '액터',
   'external-system': '외부 시스템',
@@ -65,10 +65,10 @@ const STEP_KINDS = Object.freeze({ 1: 'event', 2: 'external-system', 3: 'command
 const CONFIDENCE_WORDS = Object.freeze({ certain: '확실', inferred: '추론', guess: '추측' });
 const LEGEND = Object.freeze([
   ['event', '이벤트: 일어난 일'],
-  ['command', '명령: 누군가 하려는 일'],
+  ['command', '커맨드: 누군가 하려는 일'],
   ['aggregate', '애그리거트: 규칙을 함께 지키는 단위'],
   ['policy', '정책: "~하면 ~한다" 규칙'],
-  ['read-model', '읽기 모델: 판단할 때 보는 정보'],
+  ['read-model', '리드 모델: 판단할 때 보는 정보'],
   ['hotspot', '핫스팟: 아직 정하지 못한 문제'],
 ]);
 
@@ -76,7 +76,7 @@ export const WORKSHOP_WORDS = Object.freeze({
   workshop: '워크숍',
   open: '열림',
   source: '워크숍이 열려 있는 동안은 이 보드가 원본이에요.',
-  step3: '이벤트를 일으키는 명령을 왼쪽에 더해요.',
+  step3: '이벤트를 일으키는 커맨드를 왼쪽에 더해요.',
   add: '스티커 더하기',
   import: 'Miro에서 가져오기',
   strip: '워크숍 스텝',
@@ -100,7 +100,7 @@ export const WORKSHOP_WORDS = Object.freeze({
   openAsk: '워크숍을 열까요? 11개 스텝을 모두 확정하고 에이전트가 도메인 문서에 쓸 때까지 열려 있어요.',
 });
 
-// A step's label and name, as the title, the frame and the panel say it: "3 명령", "스텝 3 · 명령".
+// A step's label and name, as the title, the frame and the panel say it: "3 커맨드", "스텝 3 · 커맨드".
 export const stepTitle = (step) => `${WORKSHOP_WORDS.workshop} · 스텝 ${STEP_WORDS[step].join(' ')}`;
 export const frameTitle = (step) => `스텝 ${STEP_WORDS[step][0]} · ${STEP_WORDS[step][1]}`;
 export const confirmWords = (step) => `스텝 ${STEP_WORDS[step][0]} 확정`;
@@ -127,7 +127,7 @@ export const workshopApi = (project) => `${projectApi(project)}/workshop`;
 // Whether the address shows the workshop: stage 01 of a part the project has, with no ?d= or ?thread=, while the
 // project's workshop is open. data is what the shell read first (API-262).
 export function workshopShown({ address, data }) {
-  return address.stage === DOMAIN_STAGE && address.diagram === null && address.thread === null
+  return address.stage === DOMAIN_STAGE && !address.domainView && address.diagram === null && address.thread === null
     && data.project?.workshop?.state === 'open'
     && (data.project.stages ?? []).some((row) => row.stage === address.stage && row.part === address.part);
 }

@@ -21,6 +21,7 @@
 // The workbench keeps, for the shell it runs in, the chosen element and the moves not yet answered; only the text the
 // owner types for a thread is kept in this tab (threads.js).
 
+import { domainTabs, initialDomainView, scrollToContext, setDomainFragment } from './context-view.js';
 import { diagramApi, isThreadId, stageHref } from './address.js';
 import { newRequestKey } from './api.js';
 import { reportPicture, reportSelection } from './current-view.js';
@@ -29,7 +30,7 @@ import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { chooser, PAD, pictureOf, refreshBoardFonts, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
+import { chooser, LEGACY_FLOW_MOVE_NOTICE, legacyFlowFixed, PAD, pictureOf, refreshBoardFonts, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
 import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
@@ -63,7 +64,7 @@ export const WORKBENCH_WORDS = Object.freeze({
 // The text under the title, by the diagram's kind (TASK-458's question 7): the mockup's words where it gives them. The
 // board's on a PC is the mockup's again, F2 renaming included, since TASK-460 renames (WBS section 4).
 const DESCRIPTIONS = Object.freeze({
-  ddd_board: { pc: 'Git 문서에서 그린 그림이에요. 끌거나 화살표 키로 옮기고 F2로 이름을 바꿔요. 100% 이상에서는 두 번 눌러 이름을 바꿀 수도 있어요.', phone: 'Git 문서에서 그린 그림이에요. 눌러서 댓글을 읽고 남겨요.' },
+  ddd_board: { pc: 'Git 문서에서 그린 그림이에요. 컨텍스트별에서는 카드를 눌러 댓글을 읽고 남겨요. 흐름 보드에서 스티커를 옮길 수 있고, 선택한 항목은 F2로 이름을 바꿔요.', phone: 'Git 문서에서 그린 그림이에요. 눌러서 댓글을 읽고 남겨요.' },
   user_flow: 'Git 문서의 Mermaid 흐름도에서 그린 그림이에요. 흐름 파일마다 그림이 하나 있어요.',
   erd: 'Git의 스키마에서 그린 ERD예요. 테이블마다 상자가 하나 있어요.',
   sitemap: 'Git의 사이트맵에서 그린 화면 트리예요.',
@@ -73,10 +74,10 @@ const DESCRIPTIONS = Object.freeze({
 
 const BOARD_LEGEND = Object.freeze([
   ['event', '이벤트: 일어난 일'],
-  ['command', '명령: 누군가 하려는 일'],
+  ['command', '커맨드: 누군가 하려는 일'],
   ['aggregate', '애그리거트: 규칙을 함께 지키는 단위'],
   ['policy', '정책: "~하면 ~한다" 규칙'],
-  ['read_model', '읽기 모델: 판단할 때 보는 정보'],
+  ['read_model', '리드 모델: 판단할 때 보는 정보'],
   ['hotspot', '핫스팟: 아직 정하지 못한 문제'],
 ]);
 const OVERLAY_LEGEND = Object.freeze([
@@ -173,6 +174,13 @@ function build(ctx, row) {
   const diagram = ctx.data.diagram;
   const state = stateOf(ctx);
   state.ctx = ctx;
+  const domainAddress = [ctx.address.domainView, ctx.address.step, ctx.address.item].join('|');
+  if (state.domainAddress !== domainAddress) {
+    state.domainAddress = domainAddress;
+    state.domainView = initialDomainView(ctx.address);
+    state.domainItem = ctx.address.item;
+    state.domainStep = ctx.address.step;
+  }
   state.discussion = isThreadId(ctx.address.thread);
   state.phone = ctx.shell.isPhone();
   if (state.selected !== null && !(diagram.elements ?? []).some((element) => element.key === state.selected)) { state.selected = null; reportSelection(null); }
@@ -316,8 +324,9 @@ function drawPicture(state) {
   }
   const { ctx } = state;
   const diagram = ctx.data.diagram;
+  clearLegacyMoveNotice(state);
   const view = {
-    diagram,
+    diagram, domainView: state.domainView, moves: state.moves,
     place: placement(diagram, state.moves),
     model: state.model,
     selected: state.selected,
@@ -326,6 +335,14 @@ function drawPicture(state) {
     shapes: new Map(),
     zoom: state.zoom,
     select: (key) => select(state, key),
+    showFlow: (key) => {
+      state.domainView = 'flow';
+      state.domainItem = null;
+      state.domainStep = null;
+      setDomainFragment('flow');
+      drawPicture(state);
+      state.view.nodes.get(key)?.scrollIntoView?.({ block: 'center', inline: 'center' });
+    },
     keydown: (element, event) => keydown(state, element, event),
     dblclick: (element) => renameFrom(state, element, () => select(state, element.key)),
     pointerdown: (element, event) => pointerdown(state, element, event),
@@ -338,18 +355,36 @@ function drawPicture(state) {
   if (diagram.kind === 'mockup') {
     if (state.tokenBox !== null) fill(state.tokenBox, tokenList(view));
   } else {
+    const tabs = diagram.kind === 'ddd_board' ? domainTabs(state.domainView, (next) => {
+      if (state.domainView === next) return;
+      state.domainView = next;
+      state.domainStep = null;
+      state.domainItem = null;
+      setDomainFragment(next);
+      drawPicture(state);
+      state.pictureBox.querySelector(`[data-domain-tab="${next}"]`)?.focus();
+    }, state.domainStep) : null;
     const controls = !state.phone && !diagram.removed && MOVED_KINDS.has(diagram.kind) ? historyControls(state) : null;
     const picture = pictureOf(view);
     if (view.svg) {
+      let legacyHint = null;
       for (const element of diagram.elements ?? []) {
-        if (movable(state, element)) view.nodes.get(element.key)?.setAttribute('data-diagram-movable', '');
+        const node = view.nodes.get(element.key);
+        if (movable(state, element)) node?.setAttribute('data-diagram-movable', '');
+        else if (node && legacyMoveBlocked(state, element)) {
+          legacyHint ??= h('p', { class: 'small', id: 'legacy-flow-move-hint' },
+            '이전 그림의 외부 시스템과 컨텍스트 없는 핫스팟은 새 그림을 받은 뒤 옮길 수 있어요.');
+          node.setAttribute('data-legacy-position-fixed', '');
+          node.setAttribute('title', LEGACY_FLOW_MOVE_NOTICE);
+          node.setAttribute('aria-describedby', 'legacy-flow-move-hint');
+        }
       }
       const prior = state.zoomUI;
       const focusIndex = prior ? [prior.decrease, prior.increase, prior.fit, prior.readable].indexOf(document.activeElement) : -1;
       const oldNotice = prior?.notice.textContent ?? '';
       const zoom = zoomControls(state);
       if (state.discussionTools) fill(state.discussionTools, zoom);
-      fill(state.pictureBox, state.discussionTools ? null : zoom, controls, picture);
+      fill(state.pictureBox, tabs, state.discussionTools ? null : zoom, controls, legacyHint, picture);
       updateContextHeads(view.svg, state.zoom);
       state.zoomUI.notice.textContent = oldNotice;
       if (pinchInterrupted) state.zoomUI.notice.textContent = '그림이 바뀌어 확대를 멈췄어요. 두 손가락으로 다시 확대해 주세요.';
@@ -405,9 +440,17 @@ function drawPicture(state) {
         state.resize ??= new ResizeObserver(() => refitWorkbench(state));
         state.resize.observe(view.box, state.discussion ? { box: 'border-box' } : undefined);
       }
-    } else fill(state.pictureBox, controls, picture);
+    } else {
+      if (state.discussionTools) fill(state.discussionTools);
+      fill(state.pictureBox, tabs, diagram.kind === 'ddd_board' ? null : controls, picture);
+      if (state.domainItem && diagram.kind === 'ddd_board') {
+        const key = state.domainItem;
+        state.domainItem = null;
+        queueMicrotask(() => scrollToContext(state.pictureBox, key));
+      }
+    }
   }
-  if (view.box !== undefined) {
+  if (view.svg && view.box !== undefined) {
     state.scrolled = diagram.id;
     scrollTo(view, scroll);
   }
@@ -609,10 +652,11 @@ function select(state, key) {
   // While 잇기 waits for the other end, a choice is that end (changes.js).
   if (picked(state, key)) return;
   if (state.selected === key) return;
-  setPressed(state.view.nodes.get(state.selected), false);
+  clearLegacyMoveNotice(state);
+  for (const node of state.view.cardNodes?.get(state.selected) ?? [state.view.nodes.get(state.selected)]) setPressed(node, false);
   state.selected = key;
   reportSelection(key);
-  setPressed(state.view.nodes.get(key), true);
+  for (const node of state.view.cardNodes?.get(key) ?? [state.view.nodes.get(key)]) setPressed(node, true);
   drawSelected(state);
 }
 
@@ -623,7 +667,8 @@ function whole(state) {
   const active = document.activeElement ?? null;
   const had = active !== null && state.selectedBox.contains(active);
   stopConnecting(state);
-  setPressed(state.view.nodes.get(state.selected), false);
+  clearLegacyMoveNotice(state);
+  for (const node of state.view.cardNodes?.get(state.selected) ?? [state.view.nodes.get(state.selected)]) setPressed(node, false);
   state.selected = null;
   reportSelection(null);
   threadsWhole(state);
@@ -722,6 +767,7 @@ function updateHistoryControls(state) {
 }
 
 function historyKey(state, event) {
+  if (state?.ctx.data.diagram.kind === 'ddd_board' && state.domainView !== 'flow') return;
   if (event.defaultPrevented || !state || state.phone || state.ctx.data.diagram.removed || !state.historyUI || state.pictureBox?.isConnected === false) return;
   const key = String(event.key);
   const physicalZ = event.code === 'KeyZ' && /^\p{L}$/u.test(key) && !/^\p{Script=Latin}$/u.test(key);
@@ -884,15 +930,28 @@ async function recoverInterrupted(state, outcome) {
 function supportsMove(state, element) {
   const diagram = state.ctx.data.diagram;
   return !state.phone && !diagram.removed && MOVED_KINDS.has(diagram.kind)
-    && !CONTAINERS.has(element.kind) && state.view.place.boxes.has(element.key);
+    && !CONTAINERS.has(element.kind) && !legacyFlowFixed(state.view.diagram, element) && state.view.place.boxes.has(element.key);
 }
 
 function movable(state, element) {
+  if (state.ctx.data.diagram.kind === 'ddd_board' && state.domainView !== 'flow') return false;
   return supportsMove(state, element) && !state.history.busy && state.history.pendingWrites === 0 && !state.history.needsRefresh
     && state.failed.size === 0 && state.sending.size === 0 && (state.pending.size === 0 || state.pending.has(element.key));
 }
 
+function legacyMoveBlocked(state, element) {
+  return !state.phone && !state.ctx.data.diagram.removed && legacyFlowFixed(state.view?.diagram, element);
+}
+
+function clearLegacyMoveNotice(state) {
+  if (state.dragNotice?.textContent === LEGACY_FLOW_MOVE_NOTICE) fill(state.dragNotice);
+}
+
 function explainMoveWait(state, element) {
+  if (legacyMoveBlocked(state, element)) {
+    fill(state.dragNotice, h('div', { class: 'nt info', role: 'status' }, LEGACY_FLOW_MOVE_NOTICE));
+    return true;
+  }
   if (!supportsMove(state, element)) return false;
   const text = state.failed.size > 0 || state.history.needsRefresh || (state.history.busy && state.history.inFlight === null && !state.history.confirmedRead)
     ? MOVE_ISSUE : MOVE_WAIT;
@@ -946,7 +1005,13 @@ function keydown(state, element, event) {
 // A drag follows the pointer; below 25% it needs an eight-pixel gesture, otherwise DRAG_FROM pixels.
 function pointerdown(state, element, event) {
   if ((event.pointerType === 'touch' && event.isPrimary === false) || (event.button !== undefined && event.button !== 0)) return;
-  if (!movable(state, element)) { explainMoveWait(state, element); return; }
+  if (!movable(state, element)) {
+    // Fixed boxes have a visible, accessible explanation already. Do not insert
+    // a notice on pointerdown: shifting the canvas between touch down and up can
+    // prevent selection. Arrow-key attempts still announce the restriction.
+    if (!legacyMoveBlocked(state, element)) explainMoveWait(state, element);
+    return;
+  }
   const node = state.view.nodes.get(element.key);
   const holder = node?.parentNode?.parentNode;
   if (!node || !holder) return;

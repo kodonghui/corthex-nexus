@@ -120,7 +120,8 @@ function statementsOf(store) {
       line: store.prepare(
         `SELECT 1 AS found FROM elements WHERE drawing_id = ?
          AND json_type(detail, '$.from') = 'text' AND json_extract(detail, '$.from') = ?
-         AND json_type(detail, '$.to') = 'text' AND json_extract(detail, '$.to') = ? LIMIT 1`,
+         AND json_type(detail, '$.to') = 'text' AND json_extract(detail, '$.to') = ?
+         AND (kind <> 'dependency' OR coalesce(json_extract(detail, '$.kind'), '') <> 'candidate') LIMIT 1`,
       ),
       waitingConnect: store.prepare(
         `SELECT 1 AS found FROM changes x JOIN change_sets c ON c.id = x.change_set_id
@@ -266,7 +267,10 @@ function makeDirectEdit({ store, params, body, now }) {
   if (edit.op === 'connect' && joins === undefined) throw invalidRequest('op', 'this diagram draws no line to connect');
   const drawing = shownDrawing(statements, diagram, edit.drawing);
   const drawn = elementOf(statements, drawing, edit.element);
-  if (edit.op === 'rename' && UNNAMED.get(diagram.kind)?.has(drawn.kind)) throw invalidRequest('element', 'this element takes no rename');
+  if (edit.op === 'rename' && (UNNAMED.get(diagram.kind)?.has(drawn.kind)
+    || (diagram.kind === 'ddd_board' && drawn.kind === 'dependency' && JSON.parse(drawn.detail)?.kind === 'candidate'))) {
+    throw invalidRequest('element', 'this element takes no rename');
+  }
   if (edit.op === 'connect') {
     const target = elementOf(statements, drawing, edit.target);
     if (!joins.has(drawn.kind)) throw invalidRequest('element', 'this element takes no connection');

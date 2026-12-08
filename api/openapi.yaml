@@ -5918,7 +5918,7 @@ paths:
     post:
       operationId: moveElement
       summary: Move an element
-      description: Saves the position in NEXUS and never in Git (SPEC-012); the last ordinary move wins. If expected is supplied, the current position must match it atomically or position_changed is returned. With expected and reset true, removes the saved position to restore automatic placement and returns the drawing box coordinates (SPEC-055). A removed diagram takes no move and answers diagram_not_found (SPEC-027).
+      description: Saves the position in NEXUS and never in Git (SPEC-012); the last ordinary move wins. If expected is supplied, the current position must match it atomically or position_changed is returned. With expected and reset true, removes the saved position to restore automatic placement and returns the drawing box coordinates (SPEC-055). A removed diagram takes no move and answers diagram_not_found (SPEC-027). An external system or hotspot rebuilt in the legacy DDD flow layout cannot keep a new position and answers invalid_request on element (SPEC-012).
       tags: [owner]
       x-corthex:
         id: API-274
@@ -11733,6 +11733,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
+          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> with relative x/y in [0,1], or flow with drawing coordinates). Null is accepted as original flow coordinates for compatibility."
         note:
           type: string
           maxLength: 2000
@@ -11769,6 +11770,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
+          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> or flow); null is also accepted for original flow coordinates."
         note:
           type: string
           maxLength: 2000
@@ -11848,6 +11850,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
+          description: "For a DDD board, contexts:<slot> selects a card-view anchor with x/y fractions from 0 to 1; flow selects drawing coordinates. Null remains accepted for compatibility with original flow coordinates; those pins retain their notes. For a mockup, the screen name or null."
         note:
           type: string
           minLength: 1

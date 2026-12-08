@@ -176,7 +176,7 @@ const BLOCKED = Object.freeze({
 // makes the page a phone's (a narrow screen with a coarse pointer); clipboard 'refused' makes writing to it fail, and
 // what is written goes into copied. history.pushState and replaceState move location; location.assign keeps each
 // address in assigned; pop(href) goes back or forward to href, as the browser's buttons do.
-export function fakePage({ pathname = '/', search = '', session = {}, local = {}, systemDark = false, blocked = false, phone = false, clipboard = 'allowed' } = {}) {
+export function fakePage({ pathname = '/', search = '', hash = '', session = {}, local = {}, systemDark = false, blocked = false, phone = false, clipboard = 'allowed' } = {}) {
   const document = {
     listeners: new Map(),
     title: '',
@@ -204,11 +204,12 @@ export function fakePage({ pathname = '/', search = '', session = {}, local = {}
   document.documentElement = new FakeElement('html', document);
   const app = new FakeElement('div', document);
   // assign() keeps the addresses the page went to, in assigned, and goes nowhere.
-  const location = { pathname, search, reloads: 0, assigned: [], reload() { this.reloads += 1; }, assign(url) { this.assigned.push(String(url)); } };
+  const location = { pathname, search, hash, reloads: 0, assigned: [], reload() { this.reloads += 1; }, assign(url) { this.assigned.push(String(url)); } };
   const go = (href) => {
-    const at = href.indexOf('?');
-    location.pathname = at === -1 ? href : href.slice(0, at);
-    location.search = at === -1 ? '' : href.slice(at);
+    const parsed = new URL(href, 'https://example.test');
+    location.pathname = parsed.pathname;
+    location.search = parsed.search;
+    location.hash = parsed.hash;
   };
   const history = {
     pushed: [],

@@ -1,0 +1,675 @@
+{
+ "about": "Synthetic library domain parsed by hub format 1 with context-card fields.",
+ "domain_reader_sha256": "b569417c04e80403b714febaf2ae127ec4693d3ea64b36a4876cd20af00e6d4b",
+ "source": "context-view-domain.md",
+ "source_sha256": "5dd71d44197cbf514e818cd08d6db66266be283bf21aa3a9657e23c4651c168a",
+ "part": "example",
+ "picture": {
+  "format": 1,
+  "contexts": [
+   {
+    "id": "CTX-001",
+    "name": "회원 관리",
+    "type": "일반",
+    "purpose": "도서관 회원을 등록한다.",
+    "removed": false,
+    "external": "없음",
+    "rows": [
+     {
+      "given_by": "사서",
+      "policy": false,
+      "read_model": "회원 목록",
+      "command": "회원 등록",
+      "aggregate": "회원",
+      "events": [
+       "회원 등록됨"
+      ],
+      "where": "docs/01-domain/domain.md:32",
+      "read_model_state": "named"
+     }
+    ],
+    "rules": [
+     {
+      "aggregate": "회원",
+      "text": "회원 번호는 유일하다",
+      "source": "운영 규칙",
+      "where": "docs/01-domain/domain.md:34"
+     }
+    ],
+    "where": "docs/01-domain/domain.md:28"
+   },
+   {
+    "id": "CTX-002",
+    "name": "알림",
+    "type": "지원",
+    "purpose": "반납 알림을 예약한다.",
+    "removed": false,
+    "external": "문자 발송 서비스",
+    "rows": [
+     {
+      "given_by": "정책: 대출됨이면 (CTX-003), 조건: 알림 동의, 한 트랜잭션",
+      "policy": true,
+      "read_model": "",
+      "command": "알림 예약",
+      "aggregate": "알림",
+      "events": [
+       "반납 알림 예약됨",
+       "알림 기록됨"
+      ],
+      "where": "docs/01-domain/domain.md:41",
+      "read_model_state": "open",
+      "outcome": "together",
+      "trigger": {
+       "kind": "event",
+       "event": "대출됨",
+       "contexts": [
+        "CTX-003"
+       ],
+       "condition": "알림 동의",
+       "note": "한 트랜잭션"
+      }
+     },
+     {
+      "given_by": "정책: 시간: 반납일 아침",
+      "policy": true,
+      "read_model": "필요 없음",
+      "command": "알림 전송",
+      "aggregate": "알림",
+      "events": [
+       "알림 전송됨"
+      ],
+      "where": "docs/01-domain/domain.md:42",
+      "read_model_state": "not_needed",
+      "trigger": {
+       "kind": "time",
+       "event": "",
+       "contexts": [],
+       "condition": "",
+       "note": "반납일 아침"
+      }
+     },
+     {
+      "given_by": "Policy: when Missing event",
+      "policy": true,
+      "read_model": "",
+      "command": "재시도",
+      "aggregate": "알림",
+      "events": [
+       "재시도됨"
+      ],
+      "where": "docs/01-domain/domain.md:43",
+      "read_model_state": "open",
+      "trigger": {
+       "kind": "event",
+       "event": "Missing event",
+       "contexts": [],
+       "condition": "",
+       "note": ""
+      }
+     }
+    ],
+    "rules": [
+     {
+      "aggregate": "알림",
+      "text": "알림 동의를 확인한다",
+      "source": "운영 규칙",
+      "where": "docs/01-domain/domain.md:46"
+     }
+    ],
+    "where": "docs/01-domain/domain.md:37"
+   },
+   {
+    "id": "CTX-003",
+    "name": "대출",
+    "type": "핵심",
+    "purpose": "도서를 빌리고 되돌려 받는 책임을 가진다.",
+    "removed": false,
+    "external": "없음",
+    "rows": [
+     {
+      "given_by": "회원",
+      "policy": false,
+      "read_model": "대출 가능 도서",
+      "command": "도서 대출",
+      "aggregate": "대출 기록",
+      "events": [
+       "대출됨"
+      ],
+      "where": "docs/01-domain/domain.md:53",
+      "read_model_state": "named"
+     },
+     {
+      "given_by": "사서",
+      "policy": false,
+      "read_model": "",
+      "command": "반납 확인",
+      "aggregate": "반납 기록",
+      "events": [
+       "반납됨"
+      ],
+      "where": "docs/01-domain/domain.md:54",
+      "read_model_state": "open"
+     },
+     {
+      "given_by": "회원",
+      "policy": false,
+      "read_model": "필요 없음",
+      "command": "대출 연장",
+      "aggregate": "대출 기록",
+      "events": [
+       "연장됨",
+       "연장 거절됨"
+      ],
+      "where": "docs/01-domain/domain.md:55",
+      "read_model_state": "not_needed",
+      "outcome": "one_of"
+     }
+    ],
+    "rules": [
+     {
+      "aggregate": "대출 기록",
+      "text": "한 회원은 도서를 최대 세 권 빌린다",
+      "source": "운영 규칙",
+      "where": "docs/01-domain/domain.md:57"
+     },
+     {
+      "aggregate": "반납 기록",
+      "text": "반납 시간 기록을 보존한다",
+      "source": "운영 규칙",
+      "where": "docs/01-domain/domain.md:57"
+     }
+    ],
+    "where": "docs/01-domain/domain.md:49"
+   },
+   {
+    "id": "CTX-004",
+    "name": "재고",
+    "type": "지원",
+    "purpose": "도서의 상태를 관리한다.",
+    "removed": false,
+    "external": "",
+    "rows": [
+     {
+      "given_by": "사서",
+      "policy": false,
+      "read_model": "",
+      "command": "도서 등록",
+      "aggregate": "도서",
+      "events": [
+       "도서 등록됨"
+      ],
+      "where": "docs/01-domain/domain.md:64",
+      "read_model_state": "open"
+     },
+     {
+      "given_by": "Policy: when 반납됨 (CTX-003)",
+      "policy": true,
+      "read_model": "",
+      "command": "상태 변경",
+      "aggregate": "도서",
+      "events": [
+       "상태 갱신됨"
+      ],
+      "where": "docs/01-domain/domain.md:65",
+      "read_model_state": "open",
+      "trigger": {
+       "kind": "event",
+       "event": "반납됨",
+       "contexts": [
+        "CTX-003"
+       ],
+       "condition": "",
+       "note": ""
+      }
+     }
+    ],
+    "rules": [
+     {
+      "aggregate": "도서",
+      "text": "도서 식별 번호는 중복할 수 없다",
+      "source": "운영 규칙",
+      "where": "docs/01-domain/domain.md:66"
+     }
+    ],
+    "where": "docs/01-domain/domain.md:60"
+   },
+   {
+    "id": "CTX-005",
+    "name": "예약",
+    "type": "핵심",
+    "purpose": "예약한 도서를 보관한다.",
+    "removed": false,
+    "external": "",
+    "rows": [
+     {
+      "given_by": "회원",
+      "policy": false,
+      "read_model": "",
+      "command": "도서 예약",
+      "aggregate": "예약",
+      "events": [
+       "예약됨"
+      ],
+      "where": "docs/01-domain/domain.md:72",
+      "read_model_state": "open"
+     },
+     {
+      "given_by": "사서",
+      "policy": false,
+      "read_model": "",
+      "command": "예약 해제",
+      "aggregate": "예약",
+      "events": [
+       "예약 해제됨"
+      ],
+      "where": "docs/01-domain/domain.md:73",
+      "read_model_state": "open"
+     }
+    ],
+    "rules": [],
+    "where": "docs/01-domain/domain.md:68"
+   },
+   {
+    "id": "CTX-006",
+    "name": "요금",
+    "type": "핵심",
+    "purpose": "연체 요금을 처리한다.",
+    "removed": false,
+    "external": "",
+    "rows": [
+     {
+      "given_by": "사서",
+      "policy": false,
+      "read_model": "",
+      "command": "요금 부과",
+      "aggregate": "요금",
+      "events": [
+       "요금 부과됨"
+      ],
+      "where": "docs/01-domain/domain.md:79",
+      "read_model_state": "open"
+     },
+     {
+      "given_by": "회원",
+      "policy": false,
+      "read_model": "",
+      "command": "요금 결제",
+      "aggregate": "요금",
+      "events": [
+       "결제됨"
+      ],
+      "where": "docs/01-domain/domain.md:80",
+      "read_model_state": "open"
+     }
+    ],
+    "rules": [
+     {
+      "aggregate": "요금",
+      "text": "부과액은 음수가 아니다",
+      "source": "운영 규칙",
+      "where": "docs/01-domain/domain.md:81"
+     }
+    ],
+    "where": "docs/01-domain/domain.md:75"
+   },
+   {
+    "id": "CTX-007",
+    "name": "보고",
+    "type": "일반",
+    "purpose": "통계 자료를 남긴다.",
+    "removed": false,
+    "external": "",
+    "rows": [
+     {
+      "given_by": "사서",
+      "policy": false,
+      "read_model": "",
+      "command": "보고서 저장",
+      "aggregate": "보고서",
+      "events": [
+       "보고서 저장됨"
+      ],
+      "where": "docs/01-domain/domain.md:87",
+      "read_model_state": "open"
+     }
+    ],
+    "rules": [],
+    "where": "docs/01-domain/domain.md:83"
+   }
+  ],
+  "aggregates": [
+   {
+    "name": "회원",
+    "context": "CTX-001",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:18",
+    "term": "TERM-001"
+   },
+   {
+    "name": "알림",
+    "context": "CTX-002",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:19",
+    "term": "TERM-003"
+   },
+   {
+    "name": "대출 기록",
+    "context": "CTX-003",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:20",
+    "term": "TERM-004"
+   },
+   {
+    "name": "반납 기록",
+    "context": "CTX-003",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:20",
+    "term": "TERM-005"
+   },
+   {
+    "name": "도서",
+    "context": "CTX-004",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:21",
+    "term": "TERM-006"
+   },
+   {
+    "name": "예약",
+    "context": "CTX-005",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:22",
+    "term": "TERM-007"
+   },
+   {
+    "name": "요금",
+    "context": "CTX-006",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:23",
+    "term": "TERM-008"
+   },
+   {
+    "name": "보고서",
+    "context": "CTX-007",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:24",
+    "term": "TERM-009"
+   }
+  ],
+  "read_models": [
+   {
+    "name": "회원 목록",
+    "context": "CTX-001",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:32",
+    "term": "TERM-011"
+   },
+   {
+    "name": "대출 가능 도서",
+    "context": "CTX-003",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:53",
+    "term": "TERM-010"
+   }
+  ],
+  "dependencies": [
+   {
+    "from": "CTX-003",
+    "to": "CTX-004",
+    "kind": "call",
+    "why": "재고 확인",
+    "data": "도서 번호",
+    "where": "docs/01-domain/domain.md:92",
+    "pattern": "Customer/Supplier"
+   },
+   {
+    "from": "CTX-006",
+    "to": "CTX-007",
+    "kind": "event",
+    "why": "통계 알림",
+    "data": "결제 번호",
+    "where": "docs/01-domain/domain.md:93",
+    "pattern": "Published Language"
+   }
+  ],
+  "hotspots": [
+   {
+    "text": "1. 반납 알림 기준은 무엇인가?",
+    "contexts": [
+     "CTX-002",
+     "CTX-003"
+    ],
+    "state": "open",
+    "answer": "",
+    "where": "docs/01-domain/domain.md:98",
+    "number": 1
+   },
+   {
+    "text": "2. 대출 기간은 며칠인가?",
+    "contexts": [
+     "CTX-003"
+    ],
+    "state": "answered",
+    "answer": "14일 (운영 규칙)",
+    "where": "docs/01-domain/domain.md:99",
+    "number": 2
+   },
+   {
+    "text": "3. 예약 규칙 미정",
+    "contexts": [
+     "CTX-005"
+    ],
+    "state": "open",
+    "answer": "",
+    "where": "docs/01-domain/domain.md:100",
+    "number": 3
+   },
+   {
+    "text": "4. 도서관 휴관일은?",
+    "contexts": [],
+    "state": "open",
+    "answer": "",
+    "where": "docs/01-domain/domain.md:101",
+    "number": 4
+   }
+  ],
+  "glossary": [
+   {
+    "id": "TERM-001",
+    "term": "회원",
+    "definition": "도서관에 등록된 사람",
+    "context": "CTX-001",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:106"
+   },
+   {
+    "id": "TERM-002",
+    "term": "회원 (대출)",
+    "definition": "현재 도서를 빌린 사람",
+    "context": "CTX-003",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:107"
+   },
+   {
+    "id": "TERM-003",
+    "term": "알림",
+    "definition": "반납 예정 안내",
+    "context": "CTX-002",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:108"
+   },
+   {
+    "id": "TERM-004",
+    "term": "대출 기록",
+    "definition": "현재 대출 상태",
+    "context": "CTX-003",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:109"
+   },
+   {
+    "id": "TERM-005",
+    "term": "반납 기록",
+    "definition": "반납 시각",
+    "context": "CTX-003",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:110"
+   },
+   {
+    "id": "TERM-006",
+    "term": "도서",
+    "definition": "소장 도서 한 권",
+    "context": "CTX-004",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:111"
+   },
+   {
+    "id": "TERM-007",
+    "term": "예약",
+    "definition": "책을 보관하는 요청",
+    "context": "CTX-005",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:112"
+   },
+   {
+    "id": "TERM-008",
+    "term": "요금",
+    "definition": "연체 금액",
+    "context": "CTX-006",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:113"
+   },
+   {
+    "id": "TERM-009",
+    "term": "보고서",
+    "definition": "통계 자료",
+    "context": "CTX-007",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:114"
+   },
+   {
+    "id": "TERM-010",
+    "term": "대출 가능 도서",
+    "definition": "대출할 수 있는 도서 목록",
+    "context": "CTX-003",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:115"
+   },
+   {
+    "id": "TERM-011",
+    "term": "회원 목록",
+    "definition": "등록된 회원의 목록",
+    "context": "CTX-001",
+    "removed": false,
+    "where": "docs/01-domain/domain.md:116"
+   }
+  ],
+  "status": "draft for checking context boundaries",
+  "timeline": [
+   {
+    "lane": "대출",
+    "places": [
+     [
+      "대출됨"
+     ],
+     [
+      "연장됨",
+      "연장 거절됨"
+     ],
+     [
+      "반납됨"
+     ]
+    ],
+    "where": "docs/01-domain/domain.md:7"
+   },
+   {
+    "lane": "알림",
+    "places": [
+     [
+      "반납 알림 예약됨"
+     ],
+     [
+      "알림 기록됨"
+     ]
+    ],
+    "where": "docs/01-domain/domain.md:8"
+   },
+   {
+    "lane": "재고",
+    "places": [
+     [
+      "도서 등록됨"
+     ],
+     [
+      "상태 갱신됨"
+     ]
+    ],
+    "where": "docs/01-domain/domain.md:9"
+   },
+   {
+    "lane": "예약",
+    "places": [
+     [
+      "예약됨"
+     ],
+     [
+      "예약 해제됨"
+     ]
+    ],
+    "where": "docs/01-domain/domain.md:10"
+   },
+   {
+    "lane": "요금",
+    "places": [
+     [
+      "요금 부과됨"
+     ],
+     [
+      "결제됨"
+     ]
+    ],
+    "where": "docs/01-domain/domain.md:11"
+   },
+   {
+    "lane": "회원",
+    "places": [
+     [
+      "회원 등록됨"
+     ]
+    ],
+    "where": "docs/01-domain/domain.md:12"
+   },
+   {
+    "lane": "보고",
+    "places": [
+     [
+      "보고서 저장됨"
+     ]
+    ],
+    "where": "docs/01-domain/domain.md:13"
+   }
+  ]
+ },
+ "checks": [
+  {
+   "rule": "board-trigger-unmatched",
+   "level": "warn",
+   "message": "docs/01-domain/domain.md:43: policy trigger has no matching event: Missing event",
+   "by": "scan",
+   "stage": "01-domain",
+   "refs": [
+    "CTX-002"
+   ],
+   "part": "example"
+  },
+  {
+   "rule": "board-rule-missing",
+   "level": "warn",
+   "message": "docs/01-domain/domain.md:24: 보고서 has no aggregate rule or rules-unknown hotspot",
+   "by": "scan",
+   "stage": "01-domain",
+   "refs": [
+    "CTX-007"
+   ],
+   "part": "example"
+  }
+ ]
+}

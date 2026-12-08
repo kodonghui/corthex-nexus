@@ -413,6 +413,29 @@ describe('the diagram read', () => {
     }
   });
 
+  test('DDD card projection and document banner do not mark unchanged source elements changed', () => {
+    const row = (kind, detail) => ({ element_key: 'K', trace_id: null, kind, name: 'Borrow', parent_key: null, status: null, detail: JSON.stringify(detail) });
+    const before = row('command', { actor: 'Member', box: box(0) });
+    const now = row('command', { card: true, actor: 'Member', given_by: 'Member', read_model: '', read_model_state: 'open' });
+    assert.deepEqual(changesSince([before], [now]).changed, []);
+    assert.deepEqual(changesSince([now], [row('command', { card: true, actor: 'Member', given_by: 'Member', read_model: 'List', read_model_state: 'named' })]).changed, ['K']);
+    const draft = row('context', { purpose: 'Loans', rows: [['K']], document_status: 'Draft' });
+    const review = row('context', { purpose: 'Loans', rows: [['K']], document_status: 'Review' });
+    assert.deepEqual(changesSince([draft], [review]).changed, []);
+    const oldContext = row('context', { purpose: 'Loans', box: box(0) });
+    const terms = row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed book', where: 'a.md:3' }] });
+    assert.deepEqual(changesSince([oldContext], [terms]).changed, []);
+    assert.deepEqual(changesSince([terms], [row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed book', where: 'a.md:9' }] })]).changed, []);
+    assert.deepEqual(changesSince([terms], [row('context', { purpose: 'Loans', rows: [['K']], glossary: [{ term: 'Loan', definition: 'A borrowed item' }] })]).changed, ['K']);
+    const oldAggregate = row('aggregate', { card: true, commands: ['K'] });
+    const newAggregate = row('aggregate', { card: true, commands: ['K'], definition: 'A borrowed book', rules: [{ text: 'Keep date', source: 'Policy', where: 'a.md:3' }] });
+    assert.deepEqual(changesSince([oldAggregate], [newAggregate]).changed, []);
+    assert.deepEqual(changesSince([newAggregate], [row('aggregate', { card: true, commands: ['K'], definition: 'A borrowed book', rules: [{ text: 'Keep date', source: 'Policy', where: 'a.md:9' }] })]).changed, []);
+    assert.deepEqual(changesSince([newAggregate], [row('aggregate', { card: true, commands: ['K'], definition: 'A borrowed book', rules: [] })]).changed, ['K']);
+
+    assert.deepEqual(changesSince([draft], [row('context', { purpose: 'Loans and returns', rows: [['K']], document_status: 'Review' })]).changed, ['K']);
+  });
+
   test('lists the threads, open ones first, with their entries and last entry; a removed element\'s thread keeps its key and last name (SPEC-027)', async () => {
     const space = s.project();
     const erd = s.diagram(space);

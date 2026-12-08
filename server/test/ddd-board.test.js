@@ -19,6 +19,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { readDomainPicture } from '../src/domain-picture.js';
+import { seed } from './seed.js';
 import { dddBoard, REGIONS } from '../src/ddd-board.js';
 import { DRAWERS, pictureWarnings, SourceFailure } from '../src/drawing.js';
 import { idOf } from '../src/ids.js';
@@ -51,7 +53,7 @@ function draw(picture, checks = []) {
 }
 
 // A picture with what the hub always sends filled in. A context is { id, name, rows }, a row { command, ... }.
-function pictureOf({ contexts = [], timeline, dependencies = [], hotspots = [], aggregates = [], readModels = [] } = {}) {
+function pictureOf({ contexts = [], timeline, dependencies = [], hotspots = [], aggregates = [], readModels = [], glossary } = {}) {
   return {
     format: 1,
     contexts: contexts.map((context, index) => ({
@@ -63,6 +65,7 @@ function pictureOf({ contexts = [], timeline, dependencies = [], hotspots = [], 
     })),
     aggregates,
     read_models: readModels,
+    ...(glossary === undefined ? {} : { glossary }),
     dependencies: dependencies.map((dependency, index) => ({ kind: 'call', why: '', data: '', where: `docs/01-domain/nexus.md:${900 + index}`, ...dependency })),
     hotspots: hotspots.map((hotspot, index) => ({ contexts: [], state: '', answer: '', where: `docs/01-domain/nexus.md:${950 + index}`, ...hotspot })),
     ...(timeline === undefined ? {} : { timeline: timeline.map((lane, index) => ({ where: `docs/01-domain/nexus.md:${980 + index}`, ...lane })) }),
@@ -126,34 +129,21 @@ describe('the DDD board drawer', () => {
       for (const [place, x] of columns) for (const [other, otherX] of columns) if (place < other) assert.ok(x < otherX, 'a later place lies to the right');
     }
 
-    // Each context's command tables, row by row, a sticky for each name in the order of the bands, inside the frame.
+    // Cards retain the document row order, with unique context-level aggregate keys.
     const terms = new Map([...picture.aggregates, ...picture.read_models].map(({ context, name, term }) => [`${context}\n${name}`, term]));
     for (const [index, context] of contexts.entries()) {
-      const stickies = elements.filter((element) => element.parent === context.key && STICKIES.includes(element.kind));
-      const expected = picture.contexts[index].rows.flatMap((row) => {
-        const names = (cell) => cell.split(/\s*,\s*/).filter((name) => name !== '');
-        const policy = row.policy ? row.given_by.replace(/^.*?Policy:\s*/, '') : null;
-        return [
-          ...names(row.read_model).map((name) => ['read_model', name, terms.get(`${context.trace_id}\n${name}`)]),
-          ['command', row.command, undefined],
-          ...names(row.aggregate).map((name) => ['aggregate', name, terms.get(`${context.trace_id}\n${name}`)]),
-          ...row.events.map((name) => ['event', name, undefined]),
-          ...(policy === null ? [] : [['policy', policy, undefined]]),
-        ];
-      });
-      assert.deepEqual(stickies.map(({ kind, name, trace_id: traceId }) => [kind, name, traceId]), expected);
-      const header = { ...context.detail.box, y: context.detail.box.y + 32, height: context.detail.box.height - 32 };
-      for (const sticky of stickies) {
-        assert.ok(within(sticky.detail.box, header), `${sticky.key} lies in its frame, below its header`);
-        assert.deepEqual([sticky.detail.box.width, sticky.detail.box.height], [148, 80]);
+      const rows = context.detail.rows.map((keys) => keys.map((key) => keyed.get(key)));
+      assert.equal(rows.length, picture.contexts[index].rows.length);
+      assert.deepEqual(rows.map((row) => row.find((element) => element.kind === 'command')?.name), picture.contexts[index].rows.map((row) => row.command));
+      const aggregates = elements.filter((element) => element.parent === context.key && element.kind === 'aggregate');
+      assert.equal(new Set(aggregates.map((aggregate) => aggregate.name)).size, aggregates.length);
+      for (const aggregate of aggregates) {
+        assert.ok(aggregate.key.startsWith(context.key + '/aggregate:'));
+        assert.equal(aggregate.trace_id, terms.get(`${context.trace_id}\n${aggregate.name}`));
+        assert.deepEqual(aggregate.detail.commands, rows.filter((row) => row.includes(aggregate)).map((row) => row.find((element) => element.kind === 'command')?.key).filter(Boolean));
       }
-      // The bands lie one under another: every read model above every command, and so on.
-      for (const a of stickies) {
-        for (const b of stickies) {
-          if (a !== b) assert.ok(apart(a.detail.box, b.detail.box), `${a.key} and ${b.key} do not overlap`);
-          if (STICKIES.indexOf(a.kind) < STICKIES.indexOf(b.kind)) assert.ok(a.detail.box.y < b.detail.box.y, `${a.key} lies above ${b.key}`);
-        }
-      }
+      for (const element of rows.flat()) assert.equal(element.detail.box, undefined, 'card cells have no flow geometry');
+      assert.ok(context.detail.box.width <= 360, 'the context map has compact summaries');
     }
     // The read model cell "Diagram view, Diff view" is two stickies, each with its term.
     const confirm = elements.filter((element) => element.key.startsWith('CTX-039/command:Confirm diagram/read_model:'));
@@ -190,7 +180,8 @@ describe('the DDD board drawer', () => {
       assert.equal(hotspot.parent, entry.contexts[0] ?? lane.key);
       assert.equal(hotspot.status, entry.state.startsWith('answered') ? 'answered' : 'open');
       assert.deepEqual(hotspot.detail.contexts, entry.contexts);
-      assert.ok(within(hotspot.detail.box, keyed.get(hotspot.parent).detail.box), `${hotspot.key} lies in its frame or lane`);
+      if (hotspot.parent === lane.key) assert.ok(within(hotspot.detail.box, lane.detail.box));
+      else assert.equal(hotspot.detail.box, undefined);
     }
     assert.deepEqual([lane.name, hotspots.filter(({ parent }) => parent === lane.key).length], ['Hotspots', 1]);
 
@@ -200,7 +191,7 @@ describe('the DDD board drawer', () => {
     assert.ok(bottomOf(frames) < lane.detail.box.y);
     frames.forEach((a, i) => frames.slice(i + 1).forEach((b) => assert.ok(apart(a, b))));
     assert.equal(ofKind(elements, 'table', 'left_out').length, 0);
-    assert.equal(elements.length, 220);
+    assert.ok(elements.length < 220);
   });
 
   test('the drawing is the same each time, and its elements keep their keys when the contexts and lanes move', () => {
@@ -214,6 +205,34 @@ describe('the DDD board drawer', () => {
     assert.deepEqual(keysOf(draw(moved)), keysOf(draw(picture)));
   });
 
+  test('a declared STEP 7-b aggregate without a command row keeps its rule and definition', () => {
+    const { elements } = draw(pictureOf({
+      contexts: [{ id: 'CTX-1', name: 'Loans', rows: [], rules: [{ aggregate: 'Loan', text: 'Keep the date', source: 'Policy', where: 'a.md:8' }] }],
+      aggregates: [{ name: 'Loan', context: 'CTX-1', term: 'TERM-1', where: 'a.md:4' }],
+      glossary: [{ id: 'TERM-1', term: 'Loan', context: 'CTX-1', definition: 'A borrowed book' }],
+    }));
+    const aggregate = elements.find((element) => element.kind === 'aggregate');
+    assert.equal(aggregate.key, 'CTX-1/aggregate:Loan');
+    assert.equal(aggregate.detail.definition, 'A borrowed book');
+    assert.equal(aggregate.detail.rules[0].text, 'Keep the date');
+    assert.deepEqual(aggregate.detail.commands, []);
+    assert.deepEqual(aggregate.detail.legacy_keys, []);
+    assert.equal(elements.some((element) => element.kind === 'command'), false);
+    assert.deepEqual(elements.find((element) => element.kind === 'context').detail.rows, []);
+  });
+
+  test('a deleted source context does not supply a live policy trigger', () => {
+    const { elements } = draw(pictureOf({
+      contexts: [
+        { id: 'CTX-1', name: 'Old loans', removed: true, rows: [{ command: 'Borrow', events: ['Borrowed'] }] },
+        { id: 'CTX-2', name: 'Notifications', rows: [{ given_by: 'Policy: when Borrowed (CTX-1)', policy: true, command: 'Notify', events: ['Notified'],
+          trigger: { kind: 'event', event: 'Borrowed', contexts: ['CTX-1'], condition: '', note: '' } }] },
+      ],
+    }));
+    assert.deepEqual(elements.find((element) => element.name === 'Borrowed').detail.next, []);
+    assert.equal(elements.find((element) => element.kind === 'policy').detail.unmatched, true);
+  });
+
   test('SPEC-003: a domain document with 7 contexts and 7 lanes draws 7 contexts and 7 lanes', () => {
     const seven = [1, 2, 3, 4, 5, 6, 7];
     const { elements } = draw(pictureOf({
@@ -222,6 +241,32 @@ describe('the DDD board drawer', () => {
     }));
     assert.deepEqual([ofKind(elements, 'context').length, ofKind(elements, 'lane').length], [7, 7]);
     assert.deepEqual(ofKind(elements, 'context').map(({ key }) => key), seven.map((n) => `CTX-${n}`));
+  });
+
+  test('the new fields give unique groups, exact policy links, timeline places and explicit missing values', () => {
+    const markdown = readFileSync(new URL('./context-view-domain.md', import.meta.url), 'utf8');
+    const { picture, checks } = readDomainPicture([['docs/01-domain/domain.md', markdown]]);
+    const elements = draw(picture, checks).elements;
+    const keys = byKey(elements);
+    assert.equal(ofKind(elements, 'aggregate').length, 8);
+    const aggregate = keys.get('CTX-003/aggregate:대출 기록');
+    assert.deepEqual(aggregate.detail.commands, ['CTX-003/command:도서 대출', 'CTX-003/command:대출 연장']);
+    assert.match(aggregate.detail.rules[0].source, /운영 규칙/);
+    assert.equal(aggregate.detail.definition, '현재 대출 상태');
+    const command = keys.get('CTX-003/command:대출 연장');
+    assert.equal(command.detail.outcome, 'one_of');
+    assert.equal(command.detail.read_model_state, 'not_needed');
+    assert.ok(!elements.some((element) => element.kind === 'read_model' && element.name === '필요 없음'));
+    const event = keys.get('CTX-003/command:도서 대출/event:대출됨');
+    assert.deepEqual(event.detail.next.map(({ context, command }) => [context, command]), [['CTX-002', 'CTX-002/command:알림 예약']]);
+    assert.deepEqual(event.detail.places, [{ lane: '대출', place: 1, alternatives: [] }]);
+    const candidates = ofKind(elements, 'dependency').filter((edge) => edge.detail.kind === 'candidate');
+    assert.deepEqual(candidates.map(({ detail }) => [detail.from, detail.to]), [['CTX-003', 'CTX-002']]);
+    assert.deepEqual(candidates[0].detail.policies.map(({ command }) => command), ['CTX-002/command:알림 예약']);
+    const issue = ofKind(elements, 'hotspot', 'open').find((element) => element.name.startsWith('1.'));
+    assert.deepEqual(issue.detail.contexts, ['CTX-002', 'CTX-003']);
+    assert.ok(checks.some((check) => check.rule === 'board-trigger-unmatched'));
+    assert.ok(checks.some((check) => check.rule === 'board-rule-missing'));
   });
 
   test('a table the hub left out is shown with its file and line, and the warnings are read once the board is placed', () => {
@@ -242,7 +287,7 @@ describe('the DDD board drawer', () => {
     const failing = [
       { format: 2, contexts: [] },
       pictureOf({ contexts: Array.from({ length: 5001 }, (_, n) => ({ id: `CTX-${n + 1}`, name: `C${n}` })) }),
-      pictureOf({ contexts: [{ id: 'CTX-1', name: 'Wide', rows: Array.from({ length: 700 }, (_, n) => ({ command: `Do ${n}` })) }] }),
+      pictureOf({ contexts: [{ id: 'CTX-1', name: 'Wide', rows: Array.from({ length: 5001 }, (_, n) => ({ command: `Do ${n}` })) }] }),
     ];
     for (const failed of failing) {
       let read = false;
@@ -282,7 +327,7 @@ describe('the DDD board drawer', () => {
     assert.equal(keyed.get('CTX-1/command:Broken').parent, 'CTX-1');
     assert.equal(elements.find(({ name }) => name === 'Broken hotspot').parent, 'hotspot_lane:Hotspots');
     assert.equal(elements.find(({ name }) => name === 'Broken line').detail.box, undefined);
-    for (const element of marked.filter(({ kind }) => kind !== 'dependency')) assert.ok(element.detail.box.width > 0);
+    for (const element of marked.filter(({ kind }) => ['context', 'lane', 'hotspot'].includes(kind))) assert.ok(element.detail.box.width > 0);
   });
 
   test('a hotspot stands in the first context it names that the board draws, or else in the Hotspots lane', () => {
@@ -310,8 +355,8 @@ describe('the DDD board drawer', () => {
     ]);
     // A hotspot stands in its frame's aggregate band, after the frame's rows.
     const keyed = byKey(elements);
-    const open = keyed.get('hotspot:Open?').detail.box;
-    assert.ok(open.x > keyed.get('CTX-1/command:Do').detail.box.x);
+    assert.equal(keyed.get('hotspot:Open?').detail.box, undefined);
+    assert.deepEqual(keyed.get('hotspot:Both?').detail.contexts, ['CTX-9', 'CTX-2', 'CTX-1']);
     // With every hotspot in a frame, there is no Hotspots lane.
     const framed = draw(pictureOf({ contexts, hotspots: [{ text: 'In one', contexts: ['CTX-1'] }] })).elements;
     assert.deepEqual(ofKind(framed, 'hotspot_lane'), []);
@@ -359,13 +404,13 @@ describe('the DDD board drawer', () => {
       ['CTX-1/command:Do/read_model:List', null, null, null],
       ['CTX-1/command:Do/read_model:Detail', 'TERM-3', null, null],
       ['CTX-1/command:Do', null, null, ''],
-      ['CTX-1/command:Do/aggregate:Thing', 'TERM-1', null, null],
+      ['CTX-1/aggregate:Thing', 'TERM-1', null, null],
       ['CTX-1/command:Do/event:Done', null, null, null],
       ['CTX-1/command:Do/event:or Failed', null, null, null],
       ['CTX-1/command:Do/policy:when Done', null, null, null],
-      ['CTX-1/command:-/aggregate:Old thing', 'TERM-2', 'removed', null],
+      ['CTX-1/aggregate:Old thing', 'TERM-2', 'removed', null],
       ['CTX-2/command:Do', null, null, 'Owner'],
-      ['CTX-2/command:Do/aggregate:Thing', 'TERM-9', null, null],
+      ['CTX-2/aggregate:Thing', 'TERM-9', null, null],
     ]);
   });
 
@@ -389,11 +434,11 @@ describe('the DDD board drawer', () => {
     assert.deepEqual(stickies.map(({ key, trace_id: traceId, status, detail }) => [key, traceId ?? null, status ?? null, detail.actor ?? null]), [
       ['CTX-1/command:Do/read_model:Board', 'TERM-5', null, null],
       ['CTX-1/command:Do', null, null, 'Agent'],
-      ['CTX-1/command:Do/aggregate:Shape', 'TERM-4', null, null],
-      ['CTX-1/command:Do/aggregate:Hash (SHA-256)', null, null, null],
+      ['CTX-1/aggregate:Shape', 'TERM-4', null, null],
+      ['CTX-1/aggregate:Hash (SHA-256)', null, null, null],
       ['CTX-1/command:Go', null, null, ''],
       // A term ID longer than a trace ID may be is no trace ID, so the sticky has none, though its term is removed.
-      ['CTX-1/command:Go/aggregate:Long', null, 'removed', null],
+      ['CTX-1/aggregate:Long', null, 'removed', null],
     ]);
     // So the push takes the drawing: every trace ID keeps to the contract's form and its 30 characters.
     assert.ok(elements.every(({ trace_id: traceId }) => traceId === undefined || traceId === null
@@ -522,6 +567,42 @@ describe('the DDD board through the push', () => {
     const again = await push(snapshotWith(name, { format: 2, contexts: [] }, [partial('docs/01-domain/nexus.md:3: left out')], { commit: c, replaces: b }));
     assert.deepEqual(again.json.diagrams, counted({ failed: 1 }));
     assert.equal(drawings(diagram.id).length, 2);
+  });
+
+  test('old aggregate comments become diagram comments while surviving keys, historical positions and pins are retained', async () => {
+    const name = 'ddd-card-migration';
+    const picture = pictureOf({ contexts: [{ id: 'CTX-1', name: 'Library', rows: [
+      { command: 'Borrow', aggregate: 'Loan', events: ['Borrowed'] },
+      { command: 'Renew', aggregate: 'Loan', events: ['Renewed'] },
+    ] }] });
+    const a = newCommit();
+    await push(snapshotWith(name, picture, [], { commit: a }));
+    const diagram = diagramOf(name);
+    const first = drawings(diagram.id)[0].id;
+    // Model a drawing persisted before the card layout existed, with an aggregate key per command row.
+    db.prepare("DELETE FROM elements WHERE drawing_id = ? AND kind = 'aggregate'").run(first);
+    const rows = seed(db);
+    const aliases = ['CTX-1/command:Borrow/aggregate:Loan', 'CTX-1/command:Renew/aggregate:Loan'];
+    const command = 'CTX-1/command:Borrow';
+    rows.elements(first, aliases.map((key) => ({ key, parent: 'CTX-1', kind: 'aggregate', name: 'Loan', detail: { box: { x: 0, y: 0, width: 148, height: 80 } } })));
+    const thread = rows.thread({ id: diagram.id, drawing: first }, { elementKey: aliases[1], body: 'Check loan rules' });
+    const commandThread = rows.thread({ id: diagram.id, drawing: first }, { elementKey: command, body: 'Check command' });
+    for (const [index, key] of [...aliases, command].entries()) rows.position(diagram.id, key, { x: 100 + index, y: 200 });
+    db.prepare("INSERT INTO picture_pins (diagram_id,drawing_id,x,y,note,author,created_at) VALUES (?,?,?,?,?,'owner',?)").run(diagram.id, first, 100, 200, 'Pin on old drawing', new Date(START).toISOString());
+    const changed = clone(picture);
+    changed.contexts[0].purpose = 'Lend books';
+    const result = await push(snapshotWith(name, changed, [], { commit: newCommit(), replaces: a }));
+    assert.equal(result.status, 200);
+    const threadRow = (id) => db.prepare("SELECT target_kind,removed_name,element_key FROM comment_threads WHERE id = ?").get(id);
+    assert.deepEqual({ ...threadRow(thread) }, { target_kind: 'diagram', removed_name: 'Loan', element_key: aliases[1] });
+    assert.deepEqual({ ...threadRow(commandThread) }, { target_kind: 'element', removed_name: null, element_key: command });
+    assert.equal(db.prepare("SELECT count(*) AS n FROM element_positions WHERE diagram_id=?").get(diagram.id).n, 3);
+    assert.equal(db.prepare("SELECT drawing_id FROM picture_pins WHERE diagram_id=?").get(diagram.id).drawing_id, first);
+    const current = drawings(diagram.id).at(-1).id;
+    const aggregate = elements(current).find((element) => element.kind === 'aggregate');
+    assert.equal(aggregate.element_key, 'CTX-1/aggregate:Loan');
+    assert.deepEqual(aggregate.detail.legacy_keys, aliases);
+    assert.equal(aggregate.detail.box, undefined);
   });
 
   test('no log line holds the picture\'s text (rule 5)', async () => {

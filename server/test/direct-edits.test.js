@@ -199,8 +199,10 @@ describe('direct edits', () => {
       { key: 'CTX-036', trace_id: 'CTX-036', kind: 'context', name: 'Intake' },
       { key: 'CTX-037', trace_id: 'CTX-037', kind: 'context', name: 'Diagram' },
       { key: 'dependency:CTX-036>CTX-037', kind: 'dependency', name: 'reads', parent: 'CTX-036', detail: { from: 'CTX-036', to: 'CTX-037', points: [] } },
+      { key: 'dependency:CTX-037>CTX-036', kind: 'dependency', name: '', parent: 'CTX-037', detail: { from: 'CTX-037', to: 'CTX-036', kind: 'candidate', points: [] } },
     ]);
     assert.equal((await edit(space.name, board.id, connect(board.drawing, 'CTX-036', 'CTX-037'))).status, 200);
+    assert.equal((await edit(space.name, board.id, rename(board.drawing, 'dependency:CTX-037>CTX-036', 'read'))).status, 400);
     assert.equal((await edit(space.name, board.id, connect(board.drawing, 'CTX-037', 'CTX-036'))).status, 201);
   });
 

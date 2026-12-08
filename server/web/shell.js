@@ -379,8 +379,8 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   // state. Any other address opens as a page of its own.
   function go(href) {
     pending?.flush();
-    const { pathname, search } = partsOf(href);
-    if (!samePlace(parseAddress(pathname, search))) {
+    const { pathname, search, hash } = partsOf(href);
+    if (!samePlace(parseAddress(pathname, search, hash))) {
       globalThis.location.assign(href);
       return;
     }
@@ -418,7 +418,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
   function arrive(pathname, search, how) {
     if (ended) return;
     afterComposition = null;
-    const next = parseAddress(pathname, search);
+    const next = parseAddress(pathname, search, globalThis.location.hash);
     if (!samePlace(next)) {
       globalThis.location.reload();
       return;
@@ -427,6 +427,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       showPanelAt(next.panel ?? null);
       if (showStageRoute || busy) return;
     }
+    delete address.domainView; delete address.step; delete address.item;
     Object.assign(address, next);
     arrivals += 1;
     via = how;
@@ -447,7 +448,8 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (other === null) return render({ gone });
     const { pathname, search } = partsOf(other.href);
     globalThis.history.replaceState(null, '', other.href);
-    Object.assign(address, parseAddress(pathname, search));
+    for (const member of ['domainView', 'step', 'item']) delete address[member];
+    Object.assign(address, parseAddress(pathname, search, globalThis.location.hash));
     arrivals += 1;
     via = 'instead';
     insteadNext = false;
@@ -711,8 +713,11 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
 
 // The path and the query of an address of this site, such as stageHref gives: "/p/a/_/03-user-flow?d=dg_...".
 function partsOf(href) {
-  const at = href.indexOf('?');
-  return at === -1 ? { pathname: href, search: '' } : { pathname: href.slice(0, at), search: href.slice(at) };
+  const at = href.indexOf('#');
+  const path = at === -1 ? href : href.slice(0, at);
+  const hash = at === -1 ? '' : href.slice(at);
+  const query = path.indexOf('?');
+  return query === -1 ? { pathname: path, search: '', hash } : { pathname: path.slice(0, query), search: path.slice(query), hash };
 }
 
 function reloadButton() {

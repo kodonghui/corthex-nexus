@@ -72,7 +72,7 @@ export const KIND_STEPS = Object.freeze({
 });
 // A step name at the start of a frame's title, after "Step" or "스텝" or not, ending where no letter, digit or hyphen
 // follows: "2", "Step 2 · External systems", "1-b 타임라인". "1-a" is the mockup's label of step 1.
-const TITLE_STEP = /^\s*(?:step|스텝)?\s*(1-a|1-b|[0-9])(?![\p{L}\p{N}-])/iu;
+const TITLE_STEP = /^\s*(?:step|스텝)?\s*(1-a|1-b|7-b|[0-9])(?![\p{L}\p{N}-])/iu;
 
 // The member an object has of its own, or undefined.
 const own = (value, name) => (isObject(value) && Object.hasOwn(value, name) ? value[name] : undefined);
@@ -129,6 +129,7 @@ function noteOf(item, index, frames, textLimit) {
   if (typeof content !== 'string' || !shorter(content, CONTENT_LENGTH)) {
     throw invalidRequest(`${at}.data.content`, `${at}.data.content must be the text of a Miro sticky note, under ${CONTENT_LENGTH} characters`);
   }
+  const parent = own(own(item, 'parent'), 'id');
   const position = own(item, 'position');
   for (const axis of ['x', 'y']) {
     if (typeof own(position, axis) !== 'number') throw invalidRequest(`${at}.position.${axis}`, `${at}.position.${axis} must be a number`);
@@ -138,7 +139,6 @@ function noteOf(item, index, frames, textLimit) {
   boundedText(text, `${at}.data.content`, textLimit, { empty: false });
   const colour = own(own(item, 'style'), 'fillColor');
   const kind = typeof colour === 'string' && Object.hasOwn(COLOURS, colour) ? COLOURS[colour] : NOTE;
-  const parent = own(own(item, 'parent'), 'id');
   const framed = typeof parent === 'string' ? frames.get(parent) ?? null : null;
   return { id: item.id, step: framed ?? KIND_STEPS[kind], kind, text, x: position.x, y: position.y };
 }
@@ -161,16 +161,28 @@ export function readMiroBoard(body, textLimit) {
   if (!Array.isArray(data) || data.length > ITEMS) throw invalidRequest('data', `data must be a list of at most ${ITEMS} Miro items`);
   const ids = new Set();
   const frames = new Map();
+  const children = new Map();
   for (const item of data) {
     if (!isId(own(item, 'id')) || typeof own(item, 'type') !== 'string' || ids.has(item.id)) {
       throw invalidRequest('data', `each item of data must be an object with a type and an id of 1 to ${ID_LENGTH} characters that no other item has`);
     }
     ids.add(item.id);
     if (item.type === 'frame') frames.set(item.id, stepOfTitle(own(own(item, 'data'), 'title')));
+    const parent = own(own(item, 'parent'), 'id');
+    if (typeof parent === 'string') {
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(item.id);
+    }
+  }
+  // The reading frame and its descendants are copies, not another persistent workshop step.
+  const skipped = new Set([...frames].filter(([, step]) => step === '7-b').map(([id]) => id));
+  const queue = [...skipped];
+  for (let index = 0; index < queue.length; index += 1) for (const id of children.get(queue[index]) ?? []) {
+    if (!skipped.has(id)) { skipped.add(id); queue.push(id); }
   }
   const read = [];
   data.forEach((item, index) => {
-    if (item.type !== 'sticky_note') return;
+    if (item.type !== 'sticky_note' || skipped.has(item.id)) return;
     const note = noteOf(item, index, frames, textLimit);
     if (note !== null) read.push(note);
   });

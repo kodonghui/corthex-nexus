@@ -210,6 +210,36 @@ describe('moving an element', () => {
     assert.deepEqual([...positionsOf(mockup.id), ...positionsOf(items.id)], []);
   });
 
+  test('legacy-reflowed external and unassigned hotspot moves are refused while current flow moves are saved', async () => {
+    for (const legacy of [true, false]) {
+      const name = legacy ? 'legacy-flow-position' : 'current-flow-position';
+      const space = s.project(name);
+      const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'Reservations' });
+      s.elements(board.drawing, [
+        { key: 'CTX-001', kind: 'context', name: 'Reservations', detail: { box: box(0,200) } },
+        { key: 'command:Reserve', kind: 'command', parent: 'CTX-001', name: 'Reserve', detail: legacy ? { box: box(10,240) } : { card: true } },
+        { key: 'external:Service', kind: 'external', name: 'Service', detail: { box: box(400,200) } },
+        { key: 'hotspot:Question', kind: 'hotspot', name: 'Question', detail: { box: box(10,480) } },
+        { key: 'event:Reserved', kind: 'event', name: 'Reserved', detail: { box: box(10,10) } },
+      ]);
+      for (const element of ['external:Service','hotspot:Question']) s.position(board.id, element, { x: 500, y: 600 });
+      const previous = positionsOf(board.id);
+      for (const element of ['external:Service','hotspot:Question']) {
+        const answer = await move(name, board.id, { element, x: 700, y: 800 });
+        if (legacy) assert.deepEqual([answer.status, answer.json.code, answer.json.field], [400,'invalid_request','element']);
+        else assert.equal(answer.status,200);
+      }
+      if (legacy) {
+        const stale = await move(name, board.id, { element: 'external:Service', x: 700, y: 800, expected: { x: 1, y: 2 } });
+        assert.deepEqual([stale.status, stale.json.code], [409, 'position_changed'], 'stale history still rereads the diagram');
+        const undo = await move(name, board.id, { element: 'external:Service', x: 700, y: 800, expected: { x: 500, y: 600 } });
+        assert.deepEqual([undo.status, undo.json.code, undo.json.field], [400, 'invalid_request', 'element']);
+        assert.deepEqual(positionsOf(board.id),previous,'the old coordinates remain historical');
+      } else assert.deepEqual(positionsOf(board.id).map(({x,y}) => [x,y]),[[700,800],[700,800]]);
+      assert.equal((await move(name, board.id, { element:'event:Reserved', x:30, y:50 })).status,200,'unaffected timeline movement still works');
+    }
+  });
+
   test('an element the drawing shown does not hold gets element_not_found naming it, as on a diagram that never drew', async () => {
     const { space, erd } = erdProject('delta');
     // A page opened before the latest push: an element only the older drawing holds is gone, one the new one holds

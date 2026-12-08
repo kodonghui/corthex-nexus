@@ -103,6 +103,17 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   assert.equal((await confirm()).status, 201);
   assert.equal((await agentTodo()).paused_confirmations, undefined);
 
+  // Flow pins use drawing coordinates; card pins must name a slot and relative coordinates.
+  const flow = await post(pins, { ...addBody, screen: 'flow' });
+  assert.equal(flow.status, 201);
+  assert.equal(flow.json.pin.screen, 'flow');
+  assert.equal((await post(pins, { ...addBody, screen: 'contexts' })).status, 400);
+  const anchored = await post(pins, { ...addBody, screen: 'contexts:12', x: 0.4, y: 0.6 });
+  assert.deepEqual([anchored.status, anchored.json.pin.screen, anchored.json.pin.x, anchored.json.pin.y], [201, 'contexts:12', 0.4, 0.6]);
+  assert.equal((await post(pins, { ...addBody, screen: 'contexts:12' })).status, 400);
+  assert.equal((await post(pins, { ...addBody, screen: 'unknown-view' })).status, 400);
+  assert.deepEqual(new Set((await get(pins)).pins.map((entry) => entry.screen)), new Set(['contexts:12', 'flow', null]));
+
   checkTables(recorder, 'listPicturePins');
   checkTables(recorder, 'changeOwnerPin');
   checkTables(recorder, 'changeAgentPin');

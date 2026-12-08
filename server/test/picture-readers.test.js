@@ -5,7 +5,7 @@
 // tests/test_picture_cases.py keeps, the hub's picture and checks. A case's replaced files are put in place of what one
 // file gave its picture (picture-merge.js), which makes the hub's picture of the files with that one changed. Then the
 // limits that are NEXUS's own: YAML nested deeper than the hub can read, and long texts that are read in time that
-// grows with their length.
+// grows with their length. legacy-domain-merge-case.json archives the old pin's two-file case and is not regenerated.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -52,9 +52,82 @@ test("NEXUS reads this repository's stage-01 documents as the pinned hub does (d
     assert.equal(sha256(bytes), digest, `${path} changed since the stored picture`);
     return [path, bytes.toString('utf8').replace(/^\uFEFF/u, '')];
   });
-  const { picture, checks } = readDomainPicture(documents, { part: kept.part });
+  const { picture, checks } = readDomainPicture(documents, { part: kept.part, legacy: !Array.isArray(kept.picture.glossary) });
   assert.deepEqual(picture, kept.picture);
   assert.deepEqual(checks, kept.checks);
+});
+
+test('the agreed hub format-1 reader gives the same synthetic context-card picture and checks', () => {
+  const kept = fixture('context-view-picture.json');
+  const bytes = readFileSync(new URL(kept.source, import.meta.url));
+  assert.equal(sha256(bytes), kept.source_sha256);
+  const { picture, checks } = readDomainPicture([['docs/01-domain/domain.md', bytes.toString('utf8')]], { part: kept.part });
+  assert.deepEqual(picture, kept.picture);
+  assert.deepEqual(checks, kept.checks);
+});
+
+test('legacy hub accepts only its own headers and kinds; the new reader accepts the agreed aliases', () => {
+  const md = '# Example\n## CTX-1 A\n- 외부 시스템: Example\n| 주는 쪽 | 리드 모델 | 커맨드 | 애그리거트 | 이벤트 |\n| --- | --- | --- | --- | --- |\n| 사람 | | 빌리기 | 대출 | 빌림 |\n## Dependencies\n| From | To | Kind | Why | Data |\n| --- | --- | --- | --- | --- |\n| CTX-1 | Other | 호출 | Why | data |';
+  const old = readDomainPicture([['a.md', md]], { legacy: true }).picture;
+  const fresh = readDomainPicture([['a.md', md]]).picture;
+  assert.deepEqual([old.contexts[0].rows.length, old.contexts[0].external, old.dependencies[0].kind], [0, '', '']);
+  assert.deepEqual([fresh.contexts[0].rows.length, fresh.contexts[0].external, fresh.dependencies[0].kind], [1, 'Example', 'call']);
+});
+
+test('a multi-file proposal does not invent the origin of the status when its source is unknown', () => {
+  const a = '# CTX-1 A', b = 'Status: Draft\n# CTX-2 B';
+  const { picture } = readDomainPicture([['a.md', a], ['b.md', b]]);
+  assert.equal(picture.status, 'Draft');
+  assert.equal(mergePicture('01-domain', picture, 'a.md', a).picture.status, undefined);
+  assert.equal(mergePicture('01-domain', picture, 'a.md', 'Status: New\n' + a).picture.status, 'New');
+  assert.equal(mergePicture('01-domain', picture, 'b.md', b).picture.status, 'Draft');
+});
+
+test('new multi-file proposals resolve known aggregate rule labels and triggers from other parsed files', () => {
+  const a = '# CTX-1 Loans\n| Given by | Read model | Command | Aggregate | Events |\n| --- | --- | --- | --- | --- |\n| Member | | Borrow | Loan | Borrowed |';
+  const b = '# CTX-1 Loans\n- Aggregate rules: Loan: Keep the date (Policy).\n# CTX-2 Alerts\n| Given by | Read model | Command | Aggregate | Events |\n| --- | --- | --- | --- | --- |\n| Policy: when Borrowed (CTX-1) | | Notify | Alert | Notified |';
+  const current = readDomainPicture([['a.md', a], ['b.md', b]]).picture;
+  const text = b.replace('Keep the date', 'Keep the return date');
+  const merged = mergePicture('01-domain', current, 'b.md', text);
+  const whole = readDomainPicture([['a.md', a], ['b.md', text]]);
+  assert.deepEqual(merged.picture, whole.picture);
+  assert.ok(!merged.checks.some((check) => check.rule === 'board-trigger-unmatched' || check.rule === 'picture-partial'));
+  assert.equal(current.contexts[1].rules[0].text, 'Keep the date');
+});
+
+test('a proposal that cannot recheck unreadable retained entries reports the omission', () => {
+  const a = '# CTX-1 A', b = '# CTX-2 B';
+  const { picture } = readDomainPicture([['a.md', a], ['b.md', b]]);
+  picture.hotspots.push({ where: 'a.md:2', contexts: 'unreadable', text: 'Question', state: 'open' });
+  const { checks } = mergePicture('01-domain', picture, 'b.md', b);
+  assert.ok(checks.some((check) => check.rule === 'picture-partial' && check.message.startsWith('a.md:2: board checks skipped')));
+  picture.hotspots = [];
+  picture.contexts[0].rows.push(null);
+  assert.ok(mergePicture('01-domain', picture, 'b.md', b).checks.some((check) => check.message.startsWith('a.md:1: board checks skipped')));
+
+});
+
+test('new domain fields distinguish source facts, missing cells, outcomes and opaque policies', () => {
+  const md = readFileSync(new URL('./context-view-domain.md', import.meta.url), 'utf8');
+  const { picture, checks } = readDomainPicture([['docs/01-domain/domain.md', md]]);
+  const context = (id) => picture.contexts.find((context) => context.id === id);
+  const row = (id, command) => context(id).rows.find((row) => row.command === command);
+  assert.equal(picture.status, 'draft for checking context boundaries');
+  assert.equal(picture.glossary.find((term) => term.id === 'TERM-004').definition, '현재 대출 상태');
+  assert.equal(row('CTX-003', '반납 확인').read_model_state, 'open');
+  assert.equal(row('CTX-003', '대출 연장').read_model_state, 'not_needed');
+  assert.equal(row('CTX-003', '도서 대출').read_model_state, 'named');
+  assert.equal(row('CTX-003', '도서 대출').outcome, undefined);
+  assert.equal(row('CTX-003', '대출 연장').outcome, 'one_of');
+  assert.equal(row('CTX-002', '알림 예약').outcome, 'together');
+  assert.deepEqual(row('CTX-002', '알림 예약').trigger.contexts, ['CTX-003']);
+  assert.equal(row('CTX-002', '알림 예약').trigger.kind, 'event');
+  assert.equal(row('CTX-002', '알림 전송').trigger.kind, 'time');
+  assert.deepEqual(picture.dependencies.map(({kind,pattern}) => [kind,pattern]), [['call','Customer/Supplier'],['event','Published Language']]);
+  assert.ok(checks.some(({rule}) => rule === 'board-trigger-unmatched'));
+  const mixed = readDomainPicture([['a.md', md.replace('연장됨, 또는 연장 거절됨 |', '연장됨, 보류됨, 또는 연장 거절됨 |')]]);
+  assert.ok(mixed.checks.some(({rule}) => rule === 'board-events-mixed'));
+  assert.equal(mixed.picture.contexts.find(({id}) => id === 'CTX-003').rows.find(({command}) => command === '대출 연장').outcome, undefined);
 });
 
 test('NEXUS reads each case as the pinned hub does', () => {
@@ -63,7 +136,7 @@ test('NEXUS reads each case as the pinned hub does', () => {
   assert.deepEqual([...new Set(cases.map((each) => each.stage))].sort(), Object.keys(READERS));
   for (const each of cases) {
     const extra = Object.entries(each.ids ?? {}).map(([kind, prefix]) => [prefix, kind]);
-    const { picture, checks } = READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part });
+    const { picture, checks } = READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part, legacy: each.stage === '01-domain' && !Object.hasOwn(each.picture, 'glossary') });
     assert.deepEqual(each.shape ? shape(picture) : picture, each.picture, each.name);
     assert.deepEqual(checks, each.checks, each.name);
   }
@@ -81,7 +154,7 @@ test("a text in place of one of two files makes the hub's picture of the files s
       const name = `${each.name}: ${file}`;
       // The text changes the picture, and the merge makes the hub's picture of the changed files.
       assert.notDeepEqual(replaced.picture, each.picture, name);
-      const merged = mergePicture(each.stage, each.picture, file, text, { ids: idFormat(extra), part: each.part });
+      const merged = mergePicture(each.stage, each.picture, file, text, { ids: idFormat(extra), part: each.part, legacy: each.stage === '01-domain' && !Object.hasOwn(each.picture, 'glossary') });
       assert.equal(merged.failure, null, name);
       assert.deepEqual(merged.picture, replaced.picture, name);
       // What the hub left out of the other file stays, and the text's own warnings come with it, as a proposal keeps them.
@@ -89,8 +162,33 @@ test("a text in place of one of two files makes the hub's picture of the files s
       assert.deepEqual(partials([...kept, ...merged.checks]), partials(replaced.checks), name);
     }
     // The picture the merge was given is as it was.
-    assert.deepEqual(READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part }).picture, each.picture, each.name);
+    assert.deepEqual(READERS[each.stage](each.documents, { ids: idFormat(extra), part: each.part, legacy: each.stage === '01-domain' && !Object.hasOwn(each.picture, 'glossary') }).picture, each.picture, each.name);
   }
+});
+
+test('proposals against an older format-1 domain picture still match its original hub', () => {
+  const { case: each } = fixture('legacy-domain-merge-case.json');
+  const options = { ids: idFormat(Object.entries(each.ids ?? {}).map(([kind, prefix]) => [prefix, kind])), part: each.part };
+  assert.ok(!Object.hasOwn(each.picture, 'glossary'));
+  assert.equal(each.documents.length, 2);
+  assert.deepEqual(each.replaced.map(({ file }) => file), each.documents.map(([file]) => file));
+  const original = structuredClone(each.picture);
+  assert.deepEqual(readDomainPicture(each.documents, { ...options, legacy: true }), { picture: original, checks: each.checks });
+  for (const [index, replaced] of each.replaced.entries()) {
+    const [file, text] = each.replace[index];
+    assert.equal(replaced.file, file);
+    assert.notDeepEqual(replaced.picture, original, file);
+    const merged = mergePicture('01-domain', each.picture, file, text, options);
+    assert.equal(merged.failure, null);
+    assert.deepEqual(merged.picture, replaced.picture, file);
+    // A legacy proposal reports only its replacement file's checks, not all checks
+    // on unchanged source files. Neither replacement file alone raises a check here.
+    assert.deepEqual(merged.checks, [], file);
+    const documents = each.documents.map(([name, body]) => [name, name === file ? text : body]);
+    assert.deepEqual(readDomainPicture(documents, { ...options, legacy: true }),
+      { picture: replaced.picture, checks: replaced.checks }, file);
+  }
+  assert.deepEqual(each.picture, original, 'a proposal does not change the previous picture');
 });
 
 test('a text with none of its own entries takes its file\'s place; the picture is empty when no other file gives one', () => {

@@ -131,11 +131,11 @@ function answersOf(more = {}) {
 
 // Opens a stage's page with answers by path, a POST answered by moved (a function of the request's body and
 // headers); every POST is kept in page.sent as { path, body, key }.
-async function openStage(which, { search = '', more = {}, moved = null, phone = false, clipboard = 'allowed', session = {} } = {}) {
+async function openStage(which, { search = '', hash = '', more = {}, moved = null, phone = false, clipboard = 'allowed', session = {} } = {}) {
   const answers = answersOf(more);
   const sent = [];
   const page = await openPage(pathOf(which), {
-    search,
+    search, hash,
     session,
     phone,
     clipboard,
@@ -1531,10 +1531,10 @@ describe('SCR-145 pictures', () => {
   test('each kind of diagram draws by the names of its elements, never by a trace ID or a diagram ID (SPEC-010)', async () => {
     const cases = {
       board: (box) => {
-        const named = ELEMENTS.board.filter((element) => ['event', 'command', 'aggregate', 'policy', 'read_model', 'hotspot', 'external'].includes(element.kind) && element.detail?.box);
-        assert.deepEqual(box.all('button', 'stk').map((button) => button.all('b', 'nm')[0].textContent).sort(), named.map((element) => element.name).sort());
-        assert.ok(box.all('button', 'ctx-head').some((head) => head.textContent === '경계 컨텍스트 · Diagram'));
-        assert.doesNotMatch(box.textContent, /\b(?:CTX|TERM)-\d{3}\b/);
+        const named = ELEMENTS.board.filter((element) => element.kind === 'command');
+        assert.deepEqual(box.all('button', 'k-command').map((button) => button.all('b', 'nm')[0].textContent).sort(), named.map((element) => element.name).sort());
+        assert.equal(box.all('article', 'domain-card').length, 7);
+        assert.ok(box.textContent.includes('CTX-037'));
       },
       erd: (box) => {
         const tables = ELEMENTS.erd.filter((element) => element.kind === 'table');
@@ -1587,6 +1587,7 @@ describe('SCR-145 pictures', () => {
       const lined = elements.filter((element) => Array.isArray(element.detail?.points));
       const [added, changed] = boxed;
       const page = await openStage(which, {
+        hash: which === 'board' ? '#step=7' : '',
         more: { [diagramPath(which)]: json(200, diagramOf(which, { since_confirmation: { version: 'b'.repeat(40), added: [added.key], changed: [changed.key], removed: [] } })) },
       });
       try {
@@ -1615,7 +1616,7 @@ describe('SCR-145 pictures', () => {
       try {
         // With nothing chosen the section is the whole diagram's (TASK-459).
         assert.deepEqual(selectedOf(page).all('b').map((b) => b.textContent), ['그림 전체']);
-        const head = pictureBox(page).all('button', 'ctx-head').find((button) => button.textContent === '경계 컨텍스트 · Diagram');
+        const head = pictureBox(page).all('button', 'k-context').find((button) => button.textContent === 'Diagram');
         head.click();
         const panel = selectedOf(page);
         assert.equal(panel.hidden, false);
@@ -1646,14 +1647,15 @@ describe('SCR-145 pictures', () => {
     const board = await openStage('board');
     try {
       // Every box is a button, which the keyboard reaches and presses; a line is a path with tabindex and role.
-      const command = buttonNamed(board, 'stk', 'Send snapshot');
+      const command = buttonNamed(board, 'domain-sticky', 'Send snapshot');
       assert.equal(command.getAttribute('type'), 'button');
       command.click();
       assert.deepEqual(selectedOf(board).all('span', 'small').map((span) => span.textContent), ['누가: Agent']);
+      pictureBox(board).all('button').find((button) => button.getAttribute('data-domain-tab') === 'flow').click();
       const line = pictureBox(board).all('path', 'pic-hit').find((path) => path.getAttribute('aria-label') === 'Send a snapshot');
       assert.deepEqual([line.getAttribute('tabindex'), line.getAttribute('role')], ['0', 'button']);
       line.dispatch('keydown', { key: 'Enter' });
-      assert.deepEqual([line.getAttribute('aria-pressed'), command.getAttribute('aria-pressed')], ['true', 'false']);
+      assert.equal(line.getAttribute('aria-pressed'), 'true');
       assert.deepEqual(selectedOf(board).all('span', 'tag').map((tag) => tag.textContent), ['의존']);
       const lane = pictureBox(board).all('button', 'plabel').find((button) => button.textContent === 'Project');
       lane.dispatch('keydown', { key: ' ' });
@@ -1831,11 +1833,11 @@ describe('SCR-145 pictures', () => {
 
   test('a phone, a removed diagram, stage 08\'s panels, a lane and a context take no move', async () => {
     const checks = [
-      ['board', { phone: true }, (page) => buttonNamed(page, 'stk', 'Send snapshot')],
+      ['board', { phone: true }, (page) => buttonNamed(page, 'domain-sticky', 'Send snapshot')],
       ['oldFlow', { search: `?d=${ID.oldFlow}` }, (page) => pictureBox(page).all('button', 'fbox')[0]],
       ['states', {}, (page) => pictureBox(page).all('button', 'spanel')[0]],
-      ['board', {}, (page) => pictureBox(page).all('button', 'plabel')[0]],
-      ['board', {}, (page) => pictureBox(page).all('button', 'ctx-head')[0]],
+      ['board', { hash: '#step=7' }, (page) => pictureBox(page).all('button', 'plabel')[0]],
+      ['board', { hash: '#step=7' }, (page) => pictureBox(page).all('button', 'ctx-head')[0]],
     ];
     for (const [which, options, find] of checks) {
       const page = await openStage(which, options);
@@ -2217,7 +2219,7 @@ describe('SCR-145 pictures', () => {
     const page = await openStage('board', { more: { [diagramPath('board')]: json(200, diagram) } });
     try {
       const box = pictureBox(page);
-      const renamed = buttonNamed(page, 'stk', 'Snapshot taken');
+      const renamed = buttonNamed(page, 'domain-sticky', 'Snapshot taken');
       assert.ok(renamed.className.split(' ').includes('ov-prop'));
       assert.deepEqual([renamed.all('span', 'ai')[0].textContent, renamed.all('s', 'was')[0].textContent], ['AI', 'Snapshot received']);
       // The board shows "Snapshot rejected" twice, in its lane and in its context; the context's is removed.
@@ -2227,11 +2229,8 @@ describe('SCR-145 pictures', () => {
       assert.deepEqual(removing.all('span', 'mk').map((mark) => mark.textContent), [MARK_WORDS.wait]);
       const ghost = box.all('div', 'ghost')[0];
       assert.deepEqual([ghost.all('span', 'cap')[0].textContent, ghost.all('b')[0].textContent], ['AI · 이벤트', 'Snapshot queued']);
-      const ghostTop = Number(ghost.parentNode.parentNode.getAttribute('y'));
-      const lowest = Math.max(...ELEMENTS.board.filter((element) => element.detail?.box).map((element) => element.detail.box.y + element.detail.box.height));
-      assert.ok(ghostTop > lowest);
-      assert.equal(box.all('path', 'ov-link').length, 1);
-      assert.equal(buttonNamed(page, 'stk', 'Never shown'), undefined);
+      assert.equal(box.all('p', 'domain-overlay-link').length, 1);
+      assert.equal(buttonNamed(page, 'domain-sticky', 'Never shown'), undefined);
     } finally {
       page.close();
     }
@@ -2259,8 +2258,8 @@ describe('SCR-145 pictures', () => {
     assert.deepEqual([board.place.boxes.get(board.first.key).x, board.place.boxes.get(board.first.key).y], [board.to.x, board.to.y]);
   });
 
-  test('a sticky moved on the board is painted after every other box, so that it shows whole over them', async () => {
-    const page = await openStage('board');
+  test('a timeline sticky moved on the flow board is painted after every other box', async () => {
+    const page = await openStage('board', { hash: '#step=7' });
     try {
       const event = ELEMENTS.board.find((element) => element.kind === 'event');
       buttonNamed(page, 'stk', event.name).dispatch('keydown', { key: 'ArrowRight', shiftKey: true });

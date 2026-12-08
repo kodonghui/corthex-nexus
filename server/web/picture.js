@@ -18,7 +18,9 @@ import { h, s } from './dom.js';
 import { stageHref } from './address.js';
 import { emptyStageGuidance } from './guidance.js';
 import { aiBadge, ghostCap, KIND_WORDS, markChips, nameWith, overClasses } from './overlays.js';
-import { endsOf, straight } from './relayout.js';
+import { contextView } from './context-view.js';
+import { layout } from './layout.js';
+import { endsOf, placement, straight } from './relayout.js';
 
 // Room round each box for its ring, so that the foreignObject does not cut it.
 export const PAD = 6;
@@ -93,6 +95,11 @@ export function pictureOf(view) {
     case 'item_table':
       return [itemTable(view), leftOutList(diagram)];
     case 'ddd_board':
+      if (view.domainView !== 'flow') return [contextView(view), leftOutList(view.reviewDisplay ?? diagram)];
+      view.diagram = flowDiagram(diagram);
+      view.place = placement(view.diagram, view.moves);
+      return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
+        svgPicture(view), flowRelations(view), leftOutList(diagram))];
     case 'erd':
     case 'sitemap':
     case 'user_flow':
@@ -100,6 +107,81 @@ export function pictureOf(view) {
     default:
       return [];
   }
+}
+
+// Filter card-only elements before computing flow geometry. Old stored drawings may still contain enormous
+// row frames. Re-layout those context summaries without changing any persisted element or position.
+export function flowDiagram(diagram) {
+  const all = diagram.elements ?? [];
+  const contexts = new Set(all.filter((element) => element.kind === 'context').map((element) => element.key));
+  const cardOnly = (element) => contexts.has(element.parent) && STICKIES.has(element.kind);
+  const elements = all.filter((element) => !cardOnly(element));
+  const old = all.some((element) => cardOnly(element) && element.detail?.box);
+  if (!old) return { ...diagram, elements };
+  const summaries = elements.filter((element) => element.kind === 'context' || element.kind === 'external');
+  const ids = new Set(summaries.map((element) => element.key));
+  const dependencies = elements.filter((element) => element.kind === 'dependency' && ids.has(element.detail?.from) && ids.has(element.detail?.to));
+  const laid = layout({
+    nodes: summaries.map((element) => ({ id: element.key, width: 260, height: 132 })),
+    edges: dependencies.map((element) => ({ from: element.detail.from, to: element.detail.to })),
+  });
+  const others = elements.filter((element) => !ids.has(element.key) && element.kind !== 'dependency' && element.kind !== 'hotspot_lane' && element.kind !== 'hotspot');
+  const bottom = Math.max(0, ...others.map((element) => element.detail?.box ? element.detail.box.y + element.detail.box.height : 0)) + 48;
+  const boxes = new Map(laid.nodes.map(({ id, x, y, width, height }) => [id, { x, y: y + bottom, width, height }]));
+  const lines = new Map(dependencies.map((element, index) => [element.key, laid.edges[index].points.map(({ x, y }) => ({ x, y: y + bottom }))]));
+  const oldBottom = Math.max(0, ...summaries.map((element) => element.detail.box.y + element.detail.box.height));
+  const shift = bottom + laid.bounds.height - oldBottom;
+  return { ...diagram, legacyFlowLayout: true, elements: elements.map((element) => {
+    const box = boxes.get(element.key);
+    const points = lines.get(element.key);
+    if (box) return { ...element, position: null, detail: { ...element.detail, box } };
+    if (points) return { ...element, detail: { ...element.detail, points } };
+    if (['hotspot_lane', 'hotspot'].includes(element.kind) && element.detail?.box) return { ...element, position: null, detail: { ...element.detail, box: { ...element.detail.box, y: element.detail.box.y + shift } } };
+    return element;
+  }) };
+}
+
+// These boxes are rebuilt from the old drawing in a different coordinate system. A new
+// move cannot be stored in the old coordinates without losing it on the next redraw.
+export const legacyFlowFixed = (diagram, element) => diagram?.legacyFlowLayout === true
+  && ['external', 'hotspot'].includes(element.kind);
+export const LEGACY_FLOW_MOVE_NOTICE = '이전 그림의 이 요소는 위치를 옮길 수 없어요. 새 그림을 받은 뒤 옮겨 주세요.';
+
+// The same source facts remain readable outside the zoomed overview, including on a phone.
+const contextTypeNames = new Map([['core', '핵심'], ['supporting', '지원'], ['generic', '일반']]);
+const contextText = (value) => typeof value === 'string' ? value.trim() : '';
+function contextType(element) {
+  const type = contextText(element.detail?.type);
+  return contextTypeNames.get(type.toLowerCase()) ?? (type || '종류 미작성');
+}
+
+const contextMapName = (element, over) => over?.rename ? over.rename.name : shownName(element);
+
+function flowRelations(view) {
+  const byKey = new Map((view.diagram.elements ?? []).map((element) => [element.key, element]));
+  const edges = [...byKey.values()].filter((element) => element.kind === 'dependency' && element.status !== 'unreadable');
+  const contexts = [...byKey.values()].filter((element) => element.kind === 'context');
+  const endpointName = (key) => {
+    const element = byKey.get(key);
+    return element ? contextMapName(element, view.model.marks.get(key)) : '미작성';
+  };
+  return h('section', { class: 'domain-flow-relations' },
+    h('h3', {}, '컨텍스트 맵 · 요약'),
+    h('p', {}, '전체 보기에서는 이름을, 100%에서는 종류와 목적을 읽을 수 있어요. 아래에서도 내용을 읽을 수 있어요.'),
+    contexts.length ? h('ul', { class: 'domain-flow-summaries' }, contexts.map((context) => {
+      const over = view.model.marks.get(context.key);
+      return h('li', {}, h('strong', {}, contextMapName(context, over)), h('span', { class: 'domain-map-type' }, ' · ', contextType(context)),
+        ' ', aiBadge(over), ' ', stateChips(context), ' ', markChips(over),
+        h('p', {}, '목적: ', contextText(context.detail?.purpose) || '미작성'));
+    })) : h('p', {}, '컨텍스트 미작성'),
+    h('h3', {}, '관계'),
+    h('p', {}, '실선: 호출 · 파선: 이벤트 · 점선: 정책 후보 (종류 미정)'),
+    edges.length ? h('ul', {}, edges.map((edge) => {
+      const { from, to, kind, pattern, data, why } = edge.detail;
+      const label = kind === 'candidate' ? '후보, 종류 미정' : kind === 'call' ? '호출' : kind === 'event' ? '이벤트' : '종류 미작성';
+      return h('li', {}, `${endpointName(from)} → ${endpointName(to)} · ${label}`,
+        kind === 'candidate' ? null : h('span', {}, ` · 패턴: ${pattern || '미작성'} · 오가는 데이터: ${data || '미작성'}`, why ? ` · 연결 이유: ${why}` : null));
+    })) : h('p', {}, '의존 관계 표 미작성'));
 }
 
 // What the drawing leaves out (SPEC-003): each with what the hub says of it and its file and line.
@@ -118,6 +200,9 @@ function leftOutList(diagram) {
 function svgPicture(view) {
   const { diagram, model } = view;
   const board = diagram.kind === 'ddd_board';
+  // Reserve the upper strip only in frames that have an owner-question pin.
+  const questions = (diagram.threads ?? []).filter((thread) => thread.state === 'open' && thread.waits_on === 'owner');
+  view.contextQuestions = new Set(questions.map((thread) => thread.element));
   const place = board ? expandBoard(view) : view.place;
   view.displayPlace = place;
   const rendered = { ...view, place };
@@ -134,7 +219,7 @@ function svgPicture(view) {
   const width = Math.max(1, bounds.width + 2 * MARGIN);
   const height = Math.max(1, bounds.height + 2 * MARGIN);
   // A moved box is painted after the others, so that where it lies over one it shows whole (relayout.js's 'over').
-  const layers = { back: [], lines: [], boxes: [], moved: [], over: [], heads: [], leaders: [] };
+  const layers = { back: [], lines: [], boxes: [], moved: [], over: [], heads: [] };
   // Give every placed context a different tone until the palette repeats. Sorting keys keeps the same drawing stable.
   const contextTones = new Map((diagram.elements ?? []).filter(e => FRAMES.has(e.kind) && place.boxes.has(e.key))
     .map(e => e.key).sort().map((key, index) => [key, index % 8]));
@@ -155,9 +240,8 @@ function svgPicture(view) {
     const points = straight(from, to);
     layers.over.push(s('path', { class: link.waiting ? 'ov-link wait' : 'ov-link', d: pathOf(points) }), s('path', { class: 'ov-head', d: headOf(points) }));
   }
-  const questions = (diagram.threads ?? []).filter((thread) => thread.state === 'open' && thread.waits_on === 'owner' && place.boxes.has(thread.element));
   const used = new Map();
-  questions.forEach((thread, index) => {
+  questions.filter((thread) => place.boxes.has(thread.element)).forEach((thread, index) => {
     const box = place.boxes.get(thread.element);
     const offset = used.get(thread.element) ?? 0;
     used.set(thread.element, offset + 1);
@@ -168,10 +252,9 @@ function svgPicture(view) {
   const svg = s('svg', {
     class: `pic k-${diagram.kind}`, width: width * (view.zoom ?? 1), height: height * (view.zoom ?? 1), viewBox: `${x} ${y} ${width} ${height}`,
     'data-title-only': view.zoom < 0.64 ? '' : null,
-  }, layers.back, layers.lines, layers.boxes, layers.moved, layers.leaders, layers.heads, layers.over);
+  }, layers.back, layers.lines, layers.boxes, layers.moved, layers.heads, layers.over);
   // The workbench keeps the box's scroll across redraws and opens a picture at its first box (workbench.js).
-  const extender = s('svg', { class: 'ctx-extender', width: 0, height: 0, 'aria-hidden': 'true' });
-  view.box = h('div', { class: 'boardbox' }, h('div', { class: 'pic-wrap', role: 'group', 'aria-label': labelOf(diagram, place) }, svg, extender));
+  view.box = h('div', { class: 'boardbox' }, h('div', { class: 'pic-wrap', role: 'group', 'aria-label': labelOf(diagram, place) }, svg));
   view.origin = { x, y };
   view.svg = svg;
   updateContextHeads(svg, view.zoom ?? 1);
@@ -365,15 +448,25 @@ function sizeBoard(view, loading) {
   for (const element of diagram.elements ?? []) {
     // Build the bands from the drawing so they stay put when the owner moves a card.
     const box = element.detail?.box;
-    if (!box || !STICKIES.has(element.kind)) continue;
-    const content = h('div', { class: 'stk' }, stickyContent(view, element));
-    measure.append(s('foreignObject', { width: box.width + PAD * 2, height: 1 }, h('div', { class: 'fo' }, content)));
-    cards.push({ key: element.key, box, content });
+    if (!box || !(box.width > 0 && box.height > 0)) continue;
+    if (FRAMES.has(element.kind)) {
+      // Measure the full reading-size summary in the same width as its frame. Include space for
+      // question pins, and grow the band through the existing reversible Y projection (not stored boxes).
+      const { insetX, top, bottom } = contextInsets(view, element, box);
+      const content = h('div', { class: 'ctx-head' }, contextHeadContent(view, element));
+      measure.append(s('foreignObject', { class: 'ctx-label', width: box.width - 2 * insetX, height: 1 },
+        h('div', { class: 'fo' }, content)));
+      cards.push({ key: element.key, box, content, extra: top + bottom });
+    } else if (STICKIES.has(element.kind)) {
+      const content = h('div', { class: 'stk' }, stickyContent(view, element));
+      measure.append(s('foreignObject', { width: box.width + PAD * 2, height: 1 }, h('div', { class: 'fo' }, content)));
+      cards.push({ key: element.key, box, content, extra: 0 });
+    }
   }
   document.body.append(measure);
   const heights = new Map();
-  const rows = cards.map(({ key, box, content }) => {
-    const height = Math.ceil(content.getBoundingClientRect().height) + (loading ? 18 : 0);
+  const rows = cards.map(({ key, box, content, extra }) => {
+    const height = Math.ceil(content.getBoundingClientRect().height) + extra + (loading ? 18 : 0);
     heights.set(key, height);
     return { start: box.y, end: box.y + box.height, scale: Math.max(1, height / box.height) };
   }).sort((a, b) => a.start - b.start);
@@ -430,59 +523,66 @@ function laneOf(view, element, layers) {
   layers.boxes.push(boxed(label, chooser(view, element, 'plabel', [h('span', { class: 'nm' }, name), stateChips(element), markChips(over)])));
 }
 
-// Keep context headings at a readable screen size while their anchors follow the drawing.
+// Keep every summary inside its own frame at every zoom. At small scales, enlarge the
+// name towards its normal text size only as far as the frame permits. Never move a label
+// onto a different frame: the unscaled summary list supplies the full text at overview sizes.
 export function updateContextHeads(svg, zoom) {
-  const occupied = [];
-  // Read all sizes before writing transforms to avoid forcing layout once per label.
-  const labels = [...svg.querySelectorAll('.ctx-label')].map(label => {
+  const overview = zoom < 0.64;
+  const labels = [...svg.querySelectorAll('.ctx-label')].map((label) => {
     const head = label.querySelector('.ctx-head');
-    return { label, width: head.offsetWidth || Math.min(220, 36 + head.textContent.length * 16), height: head.offsetHeight || 32 };
+    const width = Number(label.dataset.width), height = Number(label.dataset.height);
+    const name = head.querySelector('.nm')?.textContent ?? '';
+    const nameWidth = Math.max(28, [...name].length * 16 + 12);
+    const scale = overview && zoom < 1
+      ? Math.min(1 / zoom, Math.max(1, width / nameWidth), Math.max(1, height / 32))
+      : 1;
+    return { label, head, width, height, scale, x: Number(label.dataset.x), y: Number(label.dataset.y) };
   });
-  for (const { label, width, height } of labels) {
-    const x = Number(label.dataset.x), y = Number(label.dataset.y);
-    const left = x * zoom;
-    let top = y * zoom;
-    // Earlier rectangles are sorted by top, so one forward pass finds a gap without revisiting them.
-    for (const r of occupied) {
-      if (left < r.right + 4 && left + width + 4 > r.left && top < r.bottom + 4 && top + height + 4 > r.top) top = r.bottom + 4;
-    }
-    let position = 0;
-    while (position < occupied.length && occupied[position].top <= top) position += 1;
-    occupied.splice(position, 0, { left, right: left + width, top, bottom: top + height });
-    const targetY = top / zoom;
-    label.setAttribute('transform', `translate(${x} ${targetY}) scale(${1 / zoom})`);
-    const leader = label.contextLeader;
-    leader.setAttribute('x1', x); leader.setAttribute('y1', y);
-    leader.setAttribute('x2', x); leader.setAttribute('y2', targetY);
-    if (targetY === y) leader.setAttribute('hidden', '');
-    else leader.removeAttribute('hidden');
-  }
-  // Displaced headings can extend beyond the drawing, so keep them reachable in the scroll box.
-  const wrap = svg.parentElement;
-  if (wrap && occupied.length) {
-    const [originX, originY] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
-    const right = Math.max(...occupied.map(r => r.right)) - originX * zoom + 12;
-    const bottom = Math.max(...occupied.map(r => r.bottom)) - originY * zoom + 12;
-    const extender = wrap.querySelector('.ctx-extender');
-    extender.setAttribute('width', Math.max(Number(svg.getAttribute('width')), right));
-    extender.setAttribute('height', Math.max(Number(svg.getAttribute('height')), bottom));
-  }
+  const setSize = ({ label, width, height, x, y }, scale) => {
+    label.setAttribute('width', width / scale);
+    label.setAttribute('height', height / scale);
+    label.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
+  };
+  // Batch layout writes and reads. If wrapped text is taller than the allocated logical height,
+  // reduce its scale rather than moving it. The increased logical width can only reduce wrapping.
+  for (const entry of labels) setSize(entry, entry.scale);
+  const measured = labels.map((entry) => {
+    const contentHeight = entry.head.offsetHeight || 0;
+    const available = entry.height / entry.scale;
+    // The frame already fits the full reading-size text at scale 1. Do not make it
+    // smaller merely because a narrower enlarged label wrapped onto more lines.
+    return contentHeight > available ? Math.max(1, Math.min(entry.scale, entry.height / (contentHeight + 1))) : entry.scale;
+  });
+  labels.forEach((entry, index) => {
+    if (measured[index] !== entry.scale) setSize(entry, measured[index]);
+  });
 }
 
-// A context's frame, headed by "경계 컨텍스트 · name" as the mockup heads it; the head is chosen.
+// The frame and its reading-size measurement share exactly the same content and horizontal inset.
+function contextInsets(view, element, box) {
+  const bottom = Math.min(4, box.height / 4);
+  return { insetX: Math.min(8, box.width / 4), top: view.contextQuestions.has(element.key) ? 36 : bottom, bottom };
+}
+
+function contextHeadContent(view, element) {
+  const over = view.model.marks.get(element.key);
+  return [h('span', { class: 'nm' }, contextMapName(element, over)), aiBadge(over), stateChips(element), markChips(over),
+    h('span', { class: 'ctx-kind' }, contextType(element)),
+    h('span', { class: 'ctx-summary' }, '목적: ', contextText(element.detail?.purpose) || '미작성')];
+}
+
+// Each context map frame has a selectable summary inside its own coloured surface.
 function frameOf(view, element, layers, index) {
   const box = view.place.boxes.get(element.key);
   if (box === undefined) return;
-  const over = view.model.marks.get(element.key);
-  layers.back.push(s('rect', { class: `pic-frame context-tone-${index % 8}${element.status === 'removed' ? ' removed' : ''}`, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
-  const name = over?.rename ? over.rename.name : shownName(element);
-  const leader = s('line', { class: 'ctx-leader' });
-  layers.leaders.push(leader);
-  const label = s('foreignObject', { class: 'ctx-label', x: 0, y: 0, width: 220, height: 120,
-    'data-x': box.x + 8, 'data-y': box.y + 4 }, h('div', { class: 'fo' }, chooser(view, element, 'ctx-head', [
-    h('span', { class: 'ctx-kind' }, `${KIND_WORDS.context} · `), h('span', { class: 'nm' }, name), aiBadge(over), stateChips(element), markChips(over),
-  ])));
-  label.contextLeader = leader;
+  layers.back.push(s('rect', { class: `pic-frame context-tone-${index % 8}${element.status === 'removed' ? ' removed' : ''}`,
+    'data-context-frame-key': element.key, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
+  const { insetX, top, bottom } = contextInsets(view, element, box);
+  const width = box.width - insetX * 2, height = box.height - top - bottom;
+  const x = box.x + insetX, y = box.y + top;
+  const label = s('foreignObject', { class: 'ctx-label', 'data-context-map-key': element.key, x: 0, y: 0, width, height,
+    'data-x': x, 'data-y': y, 'data-width': width, 'data-height': height, transform: `translate(${x} ${y})` },
+    h('div', { class: 'fo' }, chooser(view, element, 'ctx-head', contextHeadContent(view, element))));
   layers.heads.push(label);
 }
 
@@ -569,7 +669,7 @@ function lineOf(view, element, layers) {
   points = onOutline(points, view.diagram, view.place, from, to);
   const over = view.model.marks.get(element.key);
   const on = view.selected === element.key;
-  const kind = element.kind === 'arrow' ? ` l-${element.detail?.line ?? 'pass'}` : '';
+  const kind = element.kind === 'arrow' ? ` l-${element.detail?.line ?? 'pass'}` : element.kind === 'dependency' ? ` l-${element.detail?.kind || 'unknown'}` : '';
   const d = pathOf(points);
   layers.lines.push(s('path', { class: `pic-ln${kind}${on ? ' sel' : ''}${over?.waiting ? ' waiting' : ''}${over?.proposed ? ' ov-prop' : ''}`, d }));
   layers.lines.push(s('path', { class: `pic-hd${on ? ' sel' : ''}`, d: headOf(points) }));

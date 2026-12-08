@@ -259,6 +259,13 @@ describe('Miro import', () => {
     for (const title of [7, null, ['2'], { step: '2' }]) assert.equal(stepOf(title), '1', JSON.stringify(title));
   });
 
+  test('Step 7-b is a reading frame, not an imported workshop step', () => {
+    const data = page([frame(FRAME_2, 'Step 7-b · Contexts'),
+      sticky(miro(1), 'Copy of event', 'orange', 0, 0, FRAME_2),
+      sticky(miro(2), 'Original event', 'orange', 0, 0)]);
+    assert.deepEqual(readMiroBoard(data, 200).notes.map(({ step, text }) => [step, text]), [['1', 'Original event']]);
+  });
+
   test('the notes of each step move together so that their smallest x and y are 0, within ±1,000,000', async () => {
     const read1 = readMiroBoard(notesBoard([{ x: -250.5, y: 1e6 }, { x: 749.5, y: 1e6 + 40 }, { colour: 'red', x: 3, y: -3 }]), 200);
     assert.deepEqual(read1.notes.map(({ step, x, y }) => [step, x, y]), [['1', 0, 0], ['1', 1000, 40], ['4', 0, 0]]);

@@ -11,6 +11,7 @@
 // `_` is the project as a whole, whose part is the empty string in the API. A project and a part are named as the
 // contract's ProjectName and Part are, so an address never needs escaping; any other form names no screen. ?d= and
 // ?thread= are read as they are given: whether one is a diagram or a thread of the project is the screen's to say.
+// On stage 01, #step= selects a reading view and #item=CTX-### selects a card, not a workshop step.
 
 import { STAGES } from './stages.js';
 
@@ -31,7 +32,7 @@ export const isThreadId = (value) => typeof value === 'string' && THREAD.test(va
 
 // The screen pathname and search name: { screen, project, part, stage, diagram, thread } with only the members of
 // that screen, diagram and thread being the query's text or null; or null when the address names no screen.
-export function parseAddress(pathname, search = '') {
+export function parseAddress(pathname, search = '', hash = '') {
   if (pathname === '/') return new URLSearchParams(search).get('view') === 'todo' ? { screen: 'SCR-142', view: 'todo' } : { screen: 'SCR-142' };
   if (pathname === '/p') return { screen: 'SCR-143' };
   const parts = pathname.split('/');
@@ -50,11 +51,13 @@ export function parseAddress(pathname, search = '') {
   if (!STAGE_IDS.has(parts[4])) return null;
   const query = new URLSearchParams(search);
   const place = { project, part: parts[3] === '_' ? '' : parts[3], stage: parts[4], diagram: query.get('d') };
+  const domain = parts[4] === '01-domain' ? domainFragment(hash) : {};
   if (parts.length === 5) return {
+    ...domain,
     screen: 'SCR-145', ...place, thread: query.get('thread'),
     ...(query.get('view') === 'picture' ? { view: 'picture', ...(query.get('preview') === 'large' ? { large: true } : {}) } : {}),
   };
-  return parts[5] === 'changes' ? { screen: 'SCR-146', ...place } : null;
+  return parts[5] === 'changes' ? { screen: 'SCR-146', ...place, ...domain } : null;
 }
 
 export function projectHref(project) {
@@ -97,4 +100,17 @@ function stagePath(project, part, stage) {
 function query(values) {
   const entries = Object.entries(values).filter(([, value]) => value !== null && value !== undefined);
   return entries.length === 0 ? '' : `?${new URLSearchParams(entries)}`;
+}
+
+// Reading views only; these are not persistent workshop steps.
+export function domainFragment(hash = '') {
+  const query = new URLSearchParams(hash.replace(/^#/, ''));
+  const item = query.get('item');
+  const step = query.get('step');
+  if (item && /^CTX-\d{1,6}$/.test(item)) return { domainView: 'contexts', item, step: null };
+  if (/^(?:1-b|[2-7])$/.test(step)) return { domainView: 'flow', step, item: null };
+  if (/^(?:7-b|8|9|8-a|8-b[–-]9|8-b)$/.test(step)) return { domainView: 'contexts', step, item: null };
+  const view = query.get('view');
+  if (view === 'flow' || view === 'contexts') return { domainView: view, step: null, item: null };
+  return {};
 }

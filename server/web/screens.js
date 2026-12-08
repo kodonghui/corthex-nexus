@@ -111,7 +111,7 @@ const stageViewers = new WeakMap();
 function sharedPicture(ctx, comparison = false) {
   const { shell, address: { project, part, stage, diagram: asked, large }, data: { diagram } } = ctx;
   const signature = JSON.stringify([project, part, stage, asked, comparison, large,
-    diagram?.id, diagram?.drawing?.id, diagram?.last_drawn?.id, diagram?.removed]);
+    ctx.address.domainView, ctx.address.step, ctx.address.item, diagram?.id, diagram?.drawing?.id, diagram?.last_drawn?.id, diagram?.removed]);
   const previous = stageViewers.get(shell);
   if (previous?.signature === signature) {
     previous.viewer.update?.(diagram);
@@ -121,7 +121,7 @@ function sharedPicture(ctx, comparison = false) {
   if (!previous) shell.onLeave(() => stageViewers.get(shell)?.viewer.end());
   const row = stageRow(ctx.data.project, ctx.address);
   const viewer = pictureViewer({
-    project, row, diagram, shell, large, comparison, workshopOpen: ctx.data.project.workshop?.state === 'open',
+    project, row, diagram, shell, large, comparison, domainAddress: ctx.address, workshopOpen: ctx.data.project.workshop?.state === 'open',
     onPick: (id) => shell.go(comparison ? changesHref(project, part, stage, { diagram: id }) : pictureHref(project, part, stage, id)),
   });
   stageViewers.set(shell, { signature, viewer });

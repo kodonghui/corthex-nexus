@@ -11,7 +11,8 @@
 // - The hub reads a stage's files in the order of their paths, compared by code point, and lists each file's entries
 //   after the entries of the files before it. So the entries keep their order, and those of file go where its path's
 //   order puts them.
-// - Stages 01 and 07 read each file on its own, so this is the hub's picture of the stage with the one file changed.
+// - Stages 01 and 07 read each file's entries on its own. New domain rule labels and policy checks also use
+//   the known entries of other files. A rule the hub previously omitted has no retained raw text to re-read.
 //   A screen's parent is its place in the list, so each one is counted again.
 // - Stage 05 reads every file's statements against every file's tables. So a foreign key that file's ALTER TABLE gave
 //   a table of another file goes with file's old text, the text is read with the other files' tables known, so that
@@ -31,7 +32,7 @@
 //
 // Nothing here logs; the text is read and never kept (rule 5).
 
-import { readDomainPicture } from './domain-picture.js';
+import { readDomainPicture, recheckDomainBoard } from './domain-picture.js';
 import { casefold, oneLine } from './picture-text.js';
 import { readSitemapPicture } from './sitemap-picture.js';
 import { readSqlPicture } from './sql-picture.js';
@@ -89,7 +90,7 @@ function partial(stage, part, file, line, detail) {
   return row;
 }
 
-const DOMAIN_LISTS = Object.freeze([['contexts', 200], ['aggregates', 500], ['read_models', 500], ['dependencies', 500], ['hotspots', 500], ['timeline', 50]]);
+const DOMAIN_LISTS = Object.freeze([['contexts', 200], ['aggregates', 500], ['read_models', 500], ['dependencies', 500], ['hotspots', 500], ['timeline', 50], ['glossary', 500]]);
 const MAX_TABLES = 500;
 const MAX_SCREENS = 500;
 const TOO_MANY_TABLES = `more than ${MAX_TABLES} tables; later tables are omitted`;
@@ -127,12 +128,22 @@ function mergeDomain(current, file, read, part, checks) {
     let entries = inFileOrder([...listOf(current, key).filter((entry) => fileOf(entry?.where) !== file), ...(read[key] ?? [])]);
     // The hub gives a timeline only when a file has a lane.
     if (key === 'timeline' && entries.length === 0) continue;
+    if (key === 'glossary' && !Array.isArray(current?.glossary) && !Array.isArray(read.glossary)) continue;
     if (entries.length > limit || over) {
       entries = entries.slice(0, limit);
       checks.push(partial('01-domain', part, last, 1, domainLimit(key)));
     }
     picture[key] = entries;
   }
+  // Format 1 gives no source locator for status. When several files contributed contexts, an
+  // ambiguous replacement must not assert the old or the new status as the authoritative first one.
+  const oldFiles = new Set(listOf(current, 'contexts').map((context) => fileOf(context.where)));
+  const first = fileOf(picture.contexts[0]?.where);
+  let status;
+  if (current?.status === undefined || (file === first && read.status !== undefined)) status = read.status;
+  else if (oldFiles.size === 1) status = oldFiles.has(file) ? read.status : current.status;
+  else if (read.status === current.status || (!oldFiles.has(file) && read.status === undefined)) status = current.status;
+  if (status !== undefined) picture.status = status;
   return picture;
 }
 
@@ -215,8 +226,14 @@ export function mergePicture(stage, current, file, text, { ids, part = '' } = {}
     return { picture, checks, failure, empty: picture.screens.length === 0 };
   }
   if (stage === '01-domain') {
-    const { picture: read, checks } = readDomainPicture([[file, text]], { ids, part });
+    const legacy = current !== null && current !== undefined && !Array.isArray(current.glossary);
+    const knownAggregates = listOf(current, 'aggregates').filter((entry) => fileOf(entry?.where) !== file);
+    const { picture: read, checks } = readDomainPicture([[file, text]], { ids, part, legacy, knownAggregates, deferBoardChecks: !legacy });
     const picture = mergeDomain(current, file, read ?? {}, part, checks);
+    if (!legacy) {
+      picture.contexts = structuredClone(picture.contexts);
+      checks.push(...recheckDomainBoard(picture, { ids, part, file: lastFile([file, ...picture.contexts.map((context) => fileOf(context?.where) ?? '')]) }));
+    }
     return { picture, checks, failure: null, empty: picture.contexts.length === 0 };
   }
   throw new TypeError(`no picture is read for stage ${stage}`);

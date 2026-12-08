@@ -131,7 +131,7 @@ function statementsOf(store) {
       holds: store.prepare(
         "SELECT 1 AS held FROM elements WHERE drawing_id = ? AND trace_id = ? AND (status IS NULL OR status <> 'unreadable') LIMIT 1",
       ),
-      elements: store.prepare('SELECT element_key, trace_id, kind, name, status, detail FROM elements WHERE drawing_id = ? ORDER BY id'),
+      elements: store.prepare('SELECT element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ? ORDER BY id'),
       // A document of the snapshot a drawing was drawn from: its picture, or the snapshot's rest with its checks.
       document: store.prepare(
         `SELECT b.body FROM drawings w JOIN snapshot_files f ON f.snapshot_id = w.snapshot_id AND f.path = ?
@@ -376,10 +376,23 @@ function changesOf(statements, request, diagram, drawing) {
     const { line, says = 'source_text does not draw' } = proposed.failure;
     throw invalidRequest('source_text', line === null ? says : `${says} at its line ${line}`);
   }
-  const before = new Map(current.map((element) => [element.element_key, element]));
-  const after = new Set(proposed.elements.map((element) => element.key));
+  // The context view replaces old per-command aggregate keys. A proposal against an older, persisted drawing
+  // must not propose these layout-only key changes, nor treat a derived policy candidate as a confirmed dependency.
+  const sourceElement = (element) => element.kind !== 'dependency' || element.detail.kind !== 'candidate';
+  const comparable = proposed.elements.filter(sourceElement);
+  const aggregateKey = (parent, name) => JSON.stringify([parent, name.normalize('NFC').replace(/\s+/g, '').toUpperCase().toLowerCase()]);
+  const aggregateByName = new Map(comparable.filter((element) => element.kind === 'aggregate')
+    .map((element) => [aggregateKey(element.parent, element.name), element]));
+  const before = new Map();
+  for (const element of current.filter(sourceElement)) {
+    const group = element.kind === 'aggregate' && element.detail.card !== true
+      ? aggregateByName.get(aggregateKey(element.parent_key, element.name)) : undefined;
+    const key = group?.key ?? element.element_key;
+    if (!before.has(key)) before.set(key, group ? { ...element, element_key: key, name: group.name } : element);
+  }
+  const after = new Set(comparable.map((element) => element.key));
   const changes = [];
-  for (const element of proposed.elements) {
+  for (const element of comparable) {
     const was = before.get(element.key);
     const { from, to } = element.detail;
     const joining = JOINING.has(element.kind);
@@ -396,7 +409,7 @@ function changesOf(statements, request, diagram, drawing) {
       changes.push({ op: 'rename', element: element.key, name: element.name, target: null });
     }
   }
-  for (const element of current) {
+  for (const element of before.values()) {
     if (!after.has(element.element_key)) changes.push({ op: 'remove', element: element.element_key, name: null, target: null });
   }
   if (changes.length > CHANGES) throw invalidRequest('source_text', `source_text makes more than ${CHANGES} changes`);

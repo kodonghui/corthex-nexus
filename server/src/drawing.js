@@ -408,7 +408,7 @@ function drawOne(statements, snapshotId, drawer, document, kind, warnings) {
 // for a file diagram, text in place of the file at the diagram's key, with no warnings; for a stage's picture (05 and
 // 07), text the picture NEXUS read from a proposal's SQL or YAML, key null, source the file it read and warnings what
 // the reading left out, each { path, line, detail } as pictureWarnings gives them. Drawn by the drawer of its kind, it
-// returns { elements }, each { key, kind, name, detail } in the drawing's order and checked as a push's elements are,
+// returns { elements }, each { key, kind, name, parent, detail } in the drawing's order and checked as a push's elements are,
 // or { failure: { line } } when it does not draw, line the line it fails at or null: a SourceFailure, or more elements
 // than a drawing holds. A kind with no drawer draws nothing: null. Anything else a drawer throws is a fault.
 export function drawProposed({ stage, part, kind, key, text, source = key, warnings = NONE, drawers = DRAWERS }) {
@@ -423,7 +423,7 @@ export function drawProposed({ stage, part, kind, key, text, source = key, warni
   }
   checkResult(result);
   if (result.elements.length > MAX_ELEMENTS) return { failure: { line: null } };
-  const elements = elementsOf(result.elements).map((row) => ({ key: row[0], kind: row[2], name: row[3], detail: JSON.parse(row[6]) }));
+  const elements = elementsOf(result.elements).map((row) => ({ key: row[0], kind: row[2], name: row[3], parent: row[4], detail: JSON.parse(row[6]) }));
   return { elements };
 }
 

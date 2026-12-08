@@ -19,7 +19,8 @@ export async function browser(t) {
       chrome.kill();
       await ended;
     }
-    rmSync(profile, { force: true, recursive: true });
+    // A Chrome child may still close or create profile files just after the browser exits.
+    rmSync(profile, { force: true, recursive: true, maxRetries: 10, retryDelay: 100 });
   });
   const pending = new Map();
   const frames = new Set();
@@ -46,7 +47,8 @@ export async function browser(t) {
   function call(method, params = {}, sessionId) {
     const id = ++serial;
     return new Promise((resolve, reject) => {
-      const limit = method === 'Target.createTarget' ? 15000 : 5000;
+      // A cold Chrome on a CI runner can take longer to open its first target. Do not loosen later action deadlines.
+      const limit = method === 'Target.createTarget' ? 45000 : 5000;
       const timer = setTimeout(() => reply(undefined, new Error(method + ' timed out\n' + diagnostics)), limit);
       function reply(value, error) {
         clearTimeout(timer);
