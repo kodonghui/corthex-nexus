@@ -7,7 +7,7 @@ import { domainTabs, initialDomainView, scrollToContext, setDomainFragment } fro
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { pictureOf, refreshBoardFonts, updateContextHeads } from './picture.js';
+import { pictureOf, refreshBoardFonts, scrollFlowStart, updateContextHeads } from './picture.js';
 import { placement } from './relayout.js';
 import { cleanReviewTree, contextNamesOf, DDD_REFERENCE_KINDS, documentReferences, documentText, reviewContextText, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
@@ -210,6 +210,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let zoom = 1;
   let minimum = MIN_ZOOM;
   let fit = true;
+  let startAtLane = false;
   let view = null;
   const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (isDomain && activeDomainView === 'contexts') drawMarkers(); else refit(); }) : null;
   let frame = null;
@@ -251,7 +252,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     }
     const origin = view.origin ?? { x: 0, y: 0 };
     fill(layer, marks.map((pin) => {
-      const left = (pin.x - origin.x) * zoom;
+      const left = ((view.projectX?.(pin.x, pin.y) ?? pin.x) - origin.x) * zoom;
       const top = ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom;
       const marker = button(pin.label, () => focusPin(pin.id), {
         class: `review-marker ${pin.author} ${pin.state}`, 'aria-label': `핀 ${pin.label}`, tabindex: pin.id ? '0' : '-1',
@@ -284,9 +285,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     }
     const board = view?.box;
     if (!board) return;
+    startAtLane = false;
     const origin = view.origin ?? { x: 0, y: 0 };
     board.scrollTo({
-      left: (pin.x - origin.x) * zoom - board.clientWidth / 2,
+      left: ((view.projectX?.(pin.x, pin.y) ?? pin.x) - origin.x) * zoom - board.clientWidth / 2,
       top: ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom - board.clientHeight / 2,
     });
   }
@@ -327,6 +329,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const height = room >= 180 ? Math.min(box.offsetHeight, room) : box.offsetHeight;
     const measured = canvasFit(box, size, height);
     if (measured === null) return;
+    if (startAtLane) {
+      startAtLane = false;
+      scrollFlowStart(view);
+    }
     const previous = minimum;
     const before = zoom;
     minimum = measured.zoom;
@@ -337,6 +343,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   }
 
   function changeZoom(wanted, x, y, center = false) {
+    startAtLane = false;
     const next = Math.max(minimum, clampZoom(wanted));
     fit = next === minimum;
     if (!fit) { fitNotice.hidden = true; fitNotice.textContent = ''; }
@@ -387,6 +394,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     placing = false;
     point = null;
     fit = true;
+    startAtLane = false;
     zoom = 1;
     drawPicture();
     drawSide();
@@ -395,6 +403,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
 
   function drawPicture() {
     const initial = view === null;
+    const viewReadBefore = Boolean(view?.svg);
     if (!visual) { fill(pictureSlot, documentView(display, row.stage === '12-qa')); return; }
     if (diagram.kind === 'mockup') {
       frame = mockupFrame({ diagram: display, shell, large, onEscape: onClose, review: reviewed ? {
@@ -409,6 +418,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       domainView: activeDomainView, reviewDisplay: display,
       showFlow: (key) => {
         chooseDomainView('flow');
+        startAtLane = false;
         [...root.querySelectorAll('[data-context-map-key]')].find((node) => node.getAttribute('data-context-map-key') === key)?.scrollIntoView({ block: 'center', inline: 'center' });
       }, place: placement(display, new Map()), model,
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
@@ -437,6 +447,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     }
     if (!next.box) next.box = canvas;
     if (next.svg) {
+      // User input takes precedence over an initial scroll deferred until layout.
+      for (const event of ['pointerdown', 'wheel', 'keydown', 'touchstart']) next.box.addEventListener(event, () => { startAtLane = false; }, { passive: true });
       wheelZoom(next.box, (factor, x, y) => changeZoom(zoom * factor, x, y));
       dragCanvas(next.box);
       next.box.setAttribute('tabindex', '0');
@@ -456,10 +468,12 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         event.preventDefault();
         event.stopPropagation();
         const rect = next.svg.getBoundingClientRect();
-        const y = (event.clientY - rect.top) / zoom + (next.origin?.y ?? 0);
+        const displayY = (event.clientY - rect.top) / zoom + (next.origin?.y ?? 0);
+        const displayX = (event.clientX - rect.left) / zoom + (next.origin?.x ?? 0);
+        const y = next.unprojectY?.(displayY) ?? displayY;
         choosePoint({
-          x: (event.clientX - rect.left) / zoom + (next.origin?.x ?? 0),
-          y: next.unprojectY?.(y) ?? y, screen: isDomain ? 'flow' : null,
+          x: next.unprojectX?.(displayX, y) ?? displayX,
+          y, screen: isDomain ? 'flow' : null,
         });
       }, true);
     }
@@ -470,6 +484,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (cards) sizeObserver?.observe(next.box, { box: 'border-box' });
     if (cards && initial && domainAddress.item) queueMicrotask(() => scrollToContext(canvas, domainAddress.item));
     if (next.svg) {
+      if (next.flowStart && (initial || !viewReadBefore)) {
+        fit = false;
+        startAtLane = true;
+      }
       updateContextHeads(next.svg, zoom);
       sizeObserver?.observe(next.box, { box: 'border-box' });
       refit();

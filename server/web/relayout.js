@@ -20,9 +20,9 @@ const REBUILT = Object.freeze(['erd', 'sitemap', 'user_flow']);
 const checked = new Map();
 const CHECKED_KEPT = 20;
 
-const boxOf = (element) => {
+export const boxOf = (element) => {
   const box = element.detail?.box;
-  return box && Number.isFinite(box.x) && Number.isFinite(box.y) && box.width > 0 && box.height > 0 ? box : null;
+  return box && Number.isFinite(box.x) && Number.isFinite(box.y) && Number.isFinite(box.width) && Number.isFinite(box.height) && box.width > 0 && box.height > 0 ? box : null;
 };
 const pointsOf = (element) => (Array.isArray(element.detail?.points) ? element.detail.points : null);
 
@@ -177,7 +177,7 @@ function edgePoint(box, centre, toward) {
 const round = (value) => Math.round(value * 100) / 100;
 
 // The box that holds every box, line and label.
-function boundsOf(boxes, lines, labels) {
+export function boundsOf(boxes, lines, labels) {
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;

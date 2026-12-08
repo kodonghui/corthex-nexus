@@ -20,7 +20,7 @@ import { emptyStageGuidance } from './guidance.js';
 import { aiBadge, ghostCap, KIND_WORDS, markChips, nameWith, overClasses } from './overlays.js';
 import { contextView } from './context-view.js';
 import { layout } from './layout.js';
-import { endsOf, placement, straight } from './relayout.js';
+import { boundsOf, boxOf as logicalBoxOf, endsOf, placement, straight } from './relayout.js';
 
 // Room round each box for its ring, so that the foreignObject does not cut it.
 export const PAD = 6;
@@ -94,12 +94,19 @@ export function pictureOf(view) {
       return [statePanels(view), leftOutList(diagram)];
     case 'item_table':
       return [itemTable(view), leftOutList(diagram)];
-    case 'ddd_board':
+    case 'ddd_board': {
       if (view.domainView !== 'flow') return [contextView(view), leftOutList(view.reviewDisplay ?? diagram)];
       view.diagram = flowDiagram(diagram);
       view.place = placement(view.diagram, view.moves);
+      const picture = svgPicture(view);
       return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
-        svgPicture(view), flowRelations(view), leftOutList(diagram))];
+        view.flowStart ? h('p', { class: 'small domain-flow-help' },
+            view.alignment ? '왼쪽 위부터 읽으세요. ' : view.unprojectableBoxes
+            ? '기존 위치와 핀을 지키기 위해 원래 배치로 표시했어요. 첫 레인부터 읽으세요. '
+            : '영역을 안전하게 구분할 수 없어 원래 배치로 표시했어요. 첫 레인부터 읽으세요. ',
+            '큰 그림은 가로·세로로 스크롤하고, 전체를 보려면 위의 크기 조절 버튼을 누르세요.') : null,
+        picture, flowRelations(view, diagram), leftOutList(diagram))];
+    }
     case 'erd':
     case 'sitemap':
     case 'user_flow':
@@ -126,10 +133,10 @@ export function flowDiagram(diagram) {
     edges: dependencies.map((element) => ({ from: element.detail.from, to: element.detail.to })),
   });
   const others = elements.filter((element) => !ids.has(element.key) && element.kind !== 'dependency' && element.kind !== 'hotspot_lane' && element.kind !== 'hotspot');
-  const bottom = Math.max(0, ...others.map((element) => element.detail?.box ? element.detail.box.y + element.detail.box.height : 0)) + 48;
+  const bottom = Math.max(0, ...others.map(logicalBoxOf).filter(Boolean).map(box => box.y + box.height)) + 48;
   const boxes = new Map(laid.nodes.map(({ id, x, y, width, height }) => [id, { x, y: y + bottom, width, height }]));
   const lines = new Map(dependencies.map((element, index) => [element.key, laid.edges[index].points.map(({ x, y }) => ({ x, y: y + bottom }))]));
-  const oldBottom = Math.max(0, ...summaries.map((element) => element.detail.box.y + element.detail.box.height));
+  const oldBottom = Math.max(0, ...summaries.map(logicalBoxOf).filter(Boolean).map(box => box.y + box.height));
   const shift = bottom + laid.bounds.height - oldBottom;
   return { ...diagram, legacyFlowLayout: true, elements: elements.map((element) => {
     const box = boxes.get(element.key);
@@ -139,6 +146,63 @@ export function flowDiagram(diagram) {
     if (['hotspot_lane', 'hotspot'].includes(element.kind) && element.detail?.box) return { ...element, position: null, detail: { ...element.detail, box: { ...element.detail.box, y: element.detail.box.y + shift } } };
     return element;
   }) };
+}
+
+// Both drawers stack regions by their centres. Translate their separated Y bands
+// horizontally, keeping the exact drawing coordinates of every point. A whole box
+// must fit within one constant offset; otherwise its corners and absolute pins could
+// not all be projected exactly. Loose historical boxes are placed by their actual Y.
+export function flowAlignment(diagram) {
+  const regions = [[], [], []];
+  const elements = diagram.elements ?? [];
+  const lanes = new Set(elements.filter(e => e.kind === 'lane').map(e => e.key));
+  const hotspots = new Set(elements.filter(e => e.kind === 'hotspot_lane').map(e => e.key));
+  for (const element of elements) {
+    const box = logicalBoxOf(element);
+    if (!box) continue;
+    if (element.kind === 'lane' || lanes.has(element.parent)) regions[0].push(box);
+    else if (['context', 'external'].includes(element.kind)) regions[1].push(box);
+    else if (element.kind === 'hotspot_lane' || hotspots.has(element.parent)) regions[2].push(box);
+  }
+  if (!regions[0].length || !regions[1].length) return null;
+  const bands = regions.filter(region => region.length).map(region => ({
+    left: Math.min(...region.map(box => box.x)),
+    top: Math.min(...region.map(box => box.y)),
+    bottom: Math.max(...region.map(box => box.y + box.height)),
+  }));
+  if (bands.some((band, index) => ![band.left, band.top, band.bottom].every(Number.isFinite)
+    || (index && band.top <= bands[index - 1].bottom))) return null;
+  const offsets = bands.map(band => bands[0].left - band.left);
+  if (!offsets.every(Number.isFinite)) return null;
+  const cuts = bands.slice(1).map((band, index) => (bands[index].bottom + band.top) / 2);
+  function offsetAt(y) {
+    const index = cuts.findIndex(cut => y < cut);
+    return offsets[index < 0 ? offsets.length - 1 : index];
+  }
+  function offsetForBox(box) {
+    const offset = offsetAt(box.y);
+    for (let i = 0; i < cuts.length; i++) {
+      if (box.y < cuts[i] && box.y + box.height >= cuts[i] && offsets[i + 1] !== offset) return null;
+    }
+    return offset;
+  }
+  return {
+    offsetForBox,
+    project: (x, y) => x + offsetAt(y),
+    unproject: (x, y) => x - offsetAt(y),
+  };
+}
+
+// Reading always starts at the first timeline lane, even for a historical picture
+// whose existing saved coordinates cannot safely be realigned.
+export function scrollFlowStart(view) {
+  const lanes = (view.diagram.elements ?? []).filter(e => e.kind === 'lane')
+    .map(e => view.displayPlace.boxes.get(e.key)).filter(Boolean);
+  if (!lanes.length) return;
+  const first = lanes.reduce((a, b) => a.y < b.y || a.y === b.y && a.x <= b.x ? a : b);
+  const zoom = view.zoom ?? 1;
+  view.box.scrollLeft = Math.max(0, (first.x - view.origin.x - MARGIN) * zoom);
+  view.box.scrollTop = Math.max(0, (first.y - view.origin.y - MARGIN) * zoom);
 }
 
 // These boxes are rebuilt from the old drawing in a different coordinate system. A new
@@ -157,12 +221,13 @@ function contextType(element) {
 
 const contextMapName = (element, over) => over?.rename ? over.rename.name : shownName(element);
 
-function flowRelations(view) {
+function flowRelations(view, source) {
   const byKey = new Map((view.diagram.elements ?? []).map((element) => [element.key, element]));
+  const sourceByKey = new Map((source.elements ?? []).map(element => [element.key, element]));
   const edges = [...byKey.values()].filter((element) => element.kind === 'dependency' && element.status !== 'unreadable');
   const contexts = [...byKey.values()].filter((element) => element.kind === 'context');
   const endpointName = (key) => {
-    const element = byKey.get(key);
+    const element = sourceByKey.get(key);
     return element ? contextMapName(element, view.model.marks.get(key)) : '미작성';
   };
   return h('section', { class: 'domain-flow-relations' },
@@ -175,6 +240,7 @@ function flowRelations(view) {
         h('p', {}, '목적: ', contextText(context.detail?.purpose) || '미작성'));
     })) : h('p', {}, '컨텍스트 미작성'),
     h('h3', {}, '관계'),
+    view.missingLineEnds ? h('p', {}, '그림에 표시할 상자가 없는 관계는 아래 목록에서 확인하세요.') : null,
     h('p', {}, '실선: 호출 · 파선: 이벤트 · 점선: 정책 후보 (종류 미정)'),
     edges.length ? h('ul', {}, edges.map((edge) => {
       const { from, to, kind, pattern, data, why } = edge.detail;
@@ -397,13 +463,14 @@ export function refreshBoardFonts(getView, redraw, live, busy = () => false) {
     const x = view.origin.x + view.box.scrollLeft / scale;
     const y = view.origin.y + view.box.scrollTop / scale;
     const logicalY = view.unprojectY?.(y) ?? y;
+    const logicalX = view.unprojectX?.(x, logicalY) ?? x;
     const focus = document.activeElement;
     const inside = view.box.contains(focus);
     const key = inside ? [...view.nodes].find(([, node]) => node === focus)?.[0] : null;
     const pin = inside && focus.classList.contains('review-marker') ? focus.getAttribute('aria-label') : null;
     redraw();
     const next = getView();
-    next.box.scrollLeft = (x - next.origin.x) * scale;
+    next.box.scrollLeft = ((next.projectX?.(logicalX, logicalY) ?? logicalX) - next.origin.x) * scale;
     next.box.scrollTop = ((next.projectY?.(logicalY) ?? logicalY) - next.origin.y) * scale;
     if (inside) {
       const marker = pin ? [...next.box.querySelectorAll('.review-marker')].find((node) => node.getAttribute('aria-label') === pin) : null;
@@ -425,19 +492,72 @@ function expandBoard(view) {
   const { heights, project, unproject } = cached.sizing;
   view.projectY = project;
   view.unprojectY = unproject;
-  const point = (value) => ({ ...value, y: project(value.y) });
-  const box = (value) => ({ ...point(value), height: project(value.y + value.height) - project(value.y) });
+  const elements = diagram.elements ?? [];
+  view.flowStart = elements.some(e => e.kind === 'lane' && place.boxes.has(e.key))
+    && elements.some(e => ['context', 'external'].includes(e.kind) && place.boxes.has(e.key));
+  const candidate = flowAlignment(diagram);
+  const displayHeight = (key, value) => Math.max(project(value.y + value.height) - project(value.y), heights.get(key) ?? 0);
+  // A measured sticky can grow after moving; include its entire rendered height
+  // when testing the horizontal band, not just the saved unexpanded box.
+  const offsetForPlace = (key, value) => candidate?.offsetForBox({
+    ...value, height: unproject(project(value.y) + displayHeight(key, value)) - value.y,
+  }) ?? null;
+  const byKey = new Map(elements.map(e => [e.key, e]));
+  // Keep existing positions and pins exact, even if a historical or API move left
+  // a box straddling two offsets. Open such a drawing at reading size too, just
+  // without the horizontal reflow. A missing line end does not affect other boxes.
+  const candidateOffsets = new Map([...place.boxes].map(([key, box]) => [key, offsetForPlace(key, box)]));
+  view.unprojectableBoxes = Boolean(candidate && [...candidateOffsets.values()].some(offset => offset === null));
+  const alignment = view.unprojectableBoxes ? null : candidate;
+  view.alignment = alignment;
+  // Even in the raw fallback keep the candidate offsets for move checks. A box
+  // that straddles them cannot be moved to turn on an entirely different layout.
+  view.moveOffsetFor = candidate ? offsetForPlace : null;
+  view.moveOffsetOf = candidate ? key => candidateOffsets.get(key) : null;
+  view.projectX = alignment?.project;
+  view.unprojectX = alignment?.unproject;
+  view.offsetXOf = key => alignment ? candidateOffsets.get(key) ?? 0 : 0;
+  const point = (value, dx) => ({ ...value, x: value.x + dx, y: project(value.y) });
+  const box = (value, dx) => ({ ...point(value, dx), height: project(value.y + value.height) - project(value.y) });
   const boxes = new Map([...place.boxes].map(([key, value]) => {
-    const display = box(value);
-    display.height = Math.max(display.height, heights.get(key) ?? 0);
+    const display = box(value, view.offsetXOf(key));
+    display.height = displayHeight(key, value);
     return [key, display];
   }));
+  const lines = new Map();
+  const labels = new Map();
+  for (const [key, points] of place.lines) {
+    const element = byKey.get(key);
+    const ends = endsOf(element);
+    if (!ends || !boxes.has(ends.from) || !boxes.has(ends.to)) {
+      // The relationship still has its source facts in flowRelations. Drawing a
+      // line to a hidden card or a missing box would imply a location it doesn't have.
+      if (ends && element.kind === 'dependency' && element.status !== 'unreadable') view.missingLineEnds = true;
+      continue;
+    }
+    const dx = view.offsetXOf(ends.from);
+    const label = place.labels.get(key);
+    // A line joining regions with different offsets is routed between the displayed
+    // endpoints, not sheared. This also covers a saved box moved into another region.
+    const summary = key => ['context', 'external'].includes(byKey.get(key)?.kind);
+    // Legacy flowDiagram rebuilt the map; an older line to only one summary
+    // retains its obsolete points and needs a new route even in raw fallback.
+    const legacyCross = diagram.legacyFlowLayout && element.kind === 'dependency' && summary(ends.from) !== summary(ends.to);
+    if (legacyCross || alignment && dx !== view.offsetXOf(ends.to)) {
+      const routed = straight(boxes.get(ends.from), boxes.get(ends.to));
+      lines.set(key, routed);
+      labels.set(key, label ? { ...label, x: (routed[0].x + routed[1].x) / 2 + 4, y: (routed[0].y + routed[1].y) / 2 - label.height / 2 } : null);
+    } else {
+      lines.set(key, points.map(value => point(value, dx)));
+      labels.set(key, label ? box(label, dx) : null);
+    }
+  }
   return {
     ...place,
-    bounds: grow(box(place.bounds), [...boxes.values()]),
+    bounds: boundsOf(boxes, lines, labels),
     boxes,
-    lines: new Map([...place.lines].map(([key, points]) => [key, points.map(point)])),
-    labels: new Map([...place.labels].map(([key, value]) => [key, value ? box(value) : value])),
+    lines,
+    labels,
   };
 }
 
@@ -447,8 +567,8 @@ function sizeBoard(view, loading) {
   const cards = [];
   for (const element of diagram.elements ?? []) {
     // Build the bands from the drawing so they stay put when the owner moves a card.
-    const box = element.detail?.box;
-    if (!box || !(box.width > 0 && box.height > 0)) continue;
+    const box = logicalBoxOf(element);
+    if (!box) continue;
     if (FRAMES.has(element.kind)) {
       // Measure the full reading-size summary in the same width as its frame. Include space for
       // question pins, and grow the band through the existing reversible Y projection (not stored boxes).
@@ -515,7 +635,7 @@ function sizeBoard(view, loading) {
 function laneOf(view, element, layers) {
   const box = view.place.boxes.get(element.key);
   if (box === undefined) return;
-  layers.back.push(s('rect', { class: 'pic-lane', x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
+  layers.back.push(s('rect', { class: 'pic-lane', 'data-lane-kind': element.kind, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
   const name = element.kind === 'hotspot_lane' ? KIND_WORDS.hotspot : shownName(element);
   // The label sits in the lane's left gutter, centred on its height as the mockup's row labels are.
   const label = { x: box.x + 8, y: box.y + Math.max(8, (box.height - 32) / 2), width: Math.min(232, Math.max(88, box.width - 16)), height: 32 };

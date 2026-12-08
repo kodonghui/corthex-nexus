@@ -30,7 +30,7 @@ import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { chooser, LEGACY_FLOW_MOVE_NOTICE, legacyFlowFixed, PAD, pictureOf, refreshBoardFonts, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
+import { chooser, LEGACY_FLOW_MOVE_NOTICE, legacyFlowFixed, PAD, pictureOf, refreshBoardFonts, scrollFlowStart, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
 import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
@@ -348,6 +348,7 @@ function drawPicture(state) {
     pointerdown: (element, event) => pointerdown(state, element, event),
   };
   const before = state.view?.box;
+  const enteringFlow = !state.view?.svg;
   // A box the shell has taken out of the page with the rest of the body no longer knows where it was scrolled.
   const kept = before !== undefined && before.isConnected !== false && state.scrolled === diagram.id;
   const scroll = kept ? { left: before.scrollLeft, top: before.scrollTop } : null;
@@ -367,7 +368,14 @@ function drawPicture(state) {
     const controls = !state.phone && !diagram.removed && MOVED_KINDS.has(diagram.kind) ? historyControls(state) : null;
     const picture = pictureOf(view);
     if (view.svg) {
-      let legacyHint = null;
+      if (view.flowStart && enteringFlow) {
+        state.fit = undefined;
+        state.zoom = view.zoom = 1;
+        view.svg.setAttribute('width', view.size.width);
+        view.svg.setAttribute('height', view.size.height);
+        view.svg.removeAttribute('data-title-only');
+      }
+      let legacyHint = null, unsafeHint = null;
       for (const element of diagram.elements ?? []) {
         const node = view.nodes.get(element.key);
         if (movable(state, element)) node?.setAttribute('data-diagram-movable', '');
@@ -377,6 +385,12 @@ function drawPicture(state) {
           node.setAttribute('data-legacy-position-fixed', '');
           node.setAttribute('title', LEGACY_FLOW_MOVE_NOTICE);
           node.setAttribute('aria-describedby', 'legacy-flow-move-hint');
+        } else if (node && unsafeFlowMoveBlocked(state, element)) {
+          unsafeHint ??= h('p', { class: 'small', id: 'flow-position-hint' },
+            '영역 경계에 걸쳐 저장된 요소는 기존 배치를 지키기 위해 옮길 수 없어요.');
+          node.setAttribute('data-flow-position-fixed', '');
+          node.setAttribute('title', UNSAFE_FLOW_MOVE_NOTICE);
+          node.setAttribute('aria-describedby', 'flow-position-hint');
         }
       }
       const prior = state.zoomUI;
@@ -384,7 +398,7 @@ function drawPicture(state) {
       const oldNotice = prior?.notice.textContent ?? '';
       const zoom = zoomControls(state);
       if (state.discussionTools) fill(state.discussionTools, zoom);
-      fill(state.pictureBox, tabs, state.discussionTools ? null : zoom, controls, legacyHint, picture);
+      fill(state.pictureBox, tabs, state.discussionTools ? null : zoom, controls, legacyHint, unsafeHint, picture);
       updateContextHeads(view.svg, state.zoom);
       state.zoomUI.notice.textContent = oldNotice;
       if (pinchInterrupted) state.zoomUI.notice.textContent = '그림이 바뀌어 확대를 멈췄어요. 두 손가락으로 다시 확대해 주세요.';
@@ -480,6 +494,7 @@ function scrollTo(view, scroll) {
       return;
     }
     // An ERD has no first table: it opens at its top-left corner.
+    if (view.flowStart) { scrollFlowStart(view); return; }
     if (view.diagram.kind === 'erd') return;
     let first = null;
     for (const shown of place.boxes.values()) {
@@ -583,7 +598,7 @@ function refitWorkbench(state, requested = false) {
   const measured = canvasFit(box, size, remaining > 150 ? Math.min(remaining, maximum) : maximum);
   if (measured === null) return;
   const minimum = measured.zoom;
-  const wasFitted = state.fit === undefined || state.zoom === state.fit;
+  const wasFitted = state.fit === undefined ? !state.view.flowStart : state.zoom === state.fit;
   state.fit = minimum;
   if (requested || wasFitted || state.zoom < minimum) changeZoom(state, minimum, undefined, undefined, true);
   if (state.zoom === minimum && !measured.complete) state.zoomUI.notice.textContent = '그림이 너무 커서 전체를 한 화면에 담지 못했어요.';
@@ -930,7 +945,7 @@ async function recoverInterrupted(state, outcome) {
 function supportsMove(state, element) {
   const diagram = state.ctx.data.diagram;
   return !state.phone && !diagram.removed && MOVED_KINDS.has(diagram.kind)
-    && !CONTAINERS.has(element.kind) && !legacyFlowFixed(state.view.diagram, element) && state.view.place.boxes.has(element.key);
+    && !CONTAINERS.has(element.kind) && !legacyFlowFixed(state.view.diagram, element) && !unsafeFlowMoveBlocked(state, element) && state.view.place.boxes.has(element.key);
 }
 
 function movable(state, element) {
@@ -943,13 +958,21 @@ function legacyMoveBlocked(state, element) {
   return !state.phone && !state.ctx.data.diagram.removed && legacyFlowFixed(state.view?.diagram, element);
 }
 
+function unsafeFlowMoveBlocked(state, element) {
+  return !state.phone && !state.ctx.data.diagram.removed && state.view?.moveOffsetOf?.(element.key) === null;
+}
+
 function clearLegacyMoveNotice(state) {
-  if (state.dragNotice?.textContent === LEGACY_FLOW_MOVE_NOTICE) fill(state.dragNotice);
+  if ([LEGACY_FLOW_MOVE_NOTICE, UNSAFE_FLOW_MOVE_NOTICE].includes(state.dragNotice?.textContent)) fill(state.dragNotice);
 }
 
 function explainMoveWait(state, element) {
   if (legacyMoveBlocked(state, element)) {
     fill(state.dragNotice, h('div', { class: 'nt info', role: 'status' }, LEGACY_FLOW_MOVE_NOTICE));
+    return true;
+  }
+  if (unsafeFlowMoveBlocked(state, element)) {
+    fill(state.dragNotice, h('div', { class: 'nt info', role: 'status' }, UNSAFE_FLOW_MOVE_NOTICE));
     return true;
   }
   if (!supportsMove(state, element)) return false;
@@ -975,6 +998,7 @@ function redrawMovedBox(state, key) {
   drawPicture(state);
 }
 
+const UNSAFE_FLOW_MOVE_NOTICE = '저장 위치가 영역 경계에 걸쳐 있어 옮길 수 없어요. 배치를 유지할게요.';
 const ARROWS = Object.freeze({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] });
 const positionBound = (value) => Math.max(-1_000_000, Math.min(1_000_000, value));
 
@@ -1009,7 +1033,7 @@ function pointerdown(state, element, event) {
     // Fixed boxes have a visible, accessible explanation already. Do not insert
     // a notice on pointerdown: shifting the canvas between touch down and up can
     // prevent selection. Arrow-key attempts still announce the restriction.
-    if (!legacyMoveBlocked(state, element)) explainMoveWait(state, element);
+    if (!legacyMoveBlocked(state, element) && !unsafeFlowMoveBlocked(state, element)) explainMoveWait(state, element);
     return;
   }
   const node = state.view.nodes.get(element.key);
@@ -1019,7 +1043,8 @@ function pointerdown(state, element, event) {
   const at = state.view.place.boxes.get(element.key);
   const shape = state.view.shapes.get(element.key) ?? null;
   const drag = { key: element.key, start: { x: event.clientX, y: event.clientY }, at, holder, shape, moved: false, to: at, zoom: state.zoom,
-    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM, projectY: state.view.projectY, unprojectY: state.view.unprojectY };
+    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM, projectY: state.view.projectY, unprojectY: state.view.unprojectY,
+    offsetX: state.view.offsetXOf?.(element.key) ?? 0 };
   if (!state.dragListeners.has(node)) {
     node.addEventListener('pointermove', (move) => dragged(state.drags.get(node), move));
     node.addEventListener('pointerup', (up) => dropped(state, node, up));
@@ -1041,7 +1066,7 @@ function dragged(drag, event) {
   drag.moved = true;
   const targetY = (drag.projectY?.(drag.at.y) ?? drag.at.y) + dy / drag.zoom;
   drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(Math.round(drag.unprojectY?.(targetY) ?? targetY)) };
-  drag.holder.setAttribute('x', drag.to.x - PAD);
+  drag.holder.setAttribute('x', drag.to.x + drag.offsetX - PAD);
   drag.holder.setAttribute('y', (drag.projectY?.(drag.to.y) ?? drag.to.y) - PAD);
   // A flow box's shape is drawn apart from its button: it follows by an SVG transform, never a style.
   drag.shape?.setAttribute('transform', `translate(${drag.to.x - drag.at.x} ${drag.to.y - drag.at.y})`);
@@ -1055,7 +1080,7 @@ function cancelled(state, node) {
   if (state.dragNode === node) state.dragNode = null;
   updateHistoryControls(state);
   if (drag === undefined || !drag.moved) return;
-  drag.holder.setAttribute('x', drag.at.x - PAD);
+  drag.holder.setAttribute('x', drag.at.x + drag.offsetX - PAD);
   drag.holder.setAttribute('y', (drag.projectY?.(drag.at.y) ?? drag.at.y) - PAD);
   drag.shape?.removeAttribute('transform');
 }
@@ -1077,6 +1102,17 @@ function dropped(state, node, event) {
 // Puts a box at a place: chosen, drawn there with its lines, and sent once the moves stop.
 function moveTo(state, key, to) {
   const current = state.view.place.boxes.get(key);
+  if (current && state.view.moveOffsetFor
+    && (state.view.moveOffsetOf(key) === null || state.view.moveOffsetFor(key, { ...current, ...to }) !== state.view.moveOffsetOf(key))) {
+    // Across different horizontal coordinate offsets a box and its absolute pins
+    // could not keep the same drawing coordinates. Leave the position unchanged.
+    state.focus = key;
+    drawPicture(state);
+    fill(state.dragNotice, h('div', { class: 'nt info', role: 'status' },
+      '다른 영역으로 옮기면 저장 위치를 지킬 수 없어요. 같은 영역 안에서 옮겨 주세요.'));
+    updateHistoryControls(state);
+    return;
+  }
   if (current && current.x === to.x && current.y === to.y) {
     if (state.selected !== key) { state.selected = key; reportSelection(key); drawSelected(state); }
     state.focus = key;
