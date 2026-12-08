@@ -7,7 +7,7 @@ import { domainTabs, initialDomainView, scrollToContext, setDomainFragment } fro
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { pictureOf, refreshBoardFonts, updateContextHeads } from './picture.js';
+import { pictureOf, refreshBoardFonts, scrollFlowStart, updateContextHeads } from './picture.js';
 import { placement } from './relayout.js';
 import { cleanReviewTree, contextNamesOf, DDD_REFERENCE_KINDS, documentReferences, documentText, reviewContextText, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
@@ -210,6 +210,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let zoom = 1;
   let minimum = MIN_ZOOM;
   let fit = true;
+  let startAtLane = false;
   let view = null;
   const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (isDomain && activeDomainView === 'contexts') drawMarkers(); else refit(); }) : null;
   let frame = null;
@@ -327,6 +328,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const height = room >= 180 ? Math.min(box.offsetHeight, room) : box.offsetHeight;
     const measured = canvasFit(box, size, height);
     if (measured === null) return;
+    if (startAtLane) {
+      startAtLane = false;
+      scrollFlowStart(view);
+    }
     const previous = minimum;
     const before = zoom;
     minimum = measured.zoom;
@@ -387,6 +392,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     placing = false;
     point = null;
     fit = true;
+    startAtLane = false;
     zoom = 1;
     drawPicture();
     drawSide();
@@ -473,7 +479,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (cards) sizeObserver?.observe(next.box, { box: 'border-box' });
     if (cards && initial && domainAddress.item) queueMicrotask(() => scrollToContext(canvas, domainAddress.item));
     if (next.svg) {
-      if (next.flowStart && (initial || !viewReadBefore)) fit = false;
+      if (next.flowStart && (initial || !viewReadBefore)) {
+        fit = false;
+        startAtLane = true;
+      }
       updateContextHeads(next.svg, zoom);
       sizeObserver?.observe(next.box, { box: 'border-box' });
       refit();

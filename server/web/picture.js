@@ -94,16 +94,17 @@ export function pictureOf(view) {
       return [statePanels(view), leftOutList(diagram)];
     case 'item_table':
       return [itemTable(view), leftOutList(diagram)];
-    case 'ddd_board':
+    case 'ddd_board': {
       if (view.domainView !== 'flow') return [contextView(view), leftOutList(view.reviewDisplay ?? diagram)];
       view.diagram = flowDiagram(diagram);
       view.place = placement(view.diagram, view.moves);
-      {
-        const picture = svgPicture(view);
-        return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
-          view.flowStart ? h('p', { class: 'small domain-flow-help' }, '왼쪽 위부터 읽으세요. 큰 그림은 가로·세로로 스크롤하고, 전체를 보려면 위의 크기 조절 버튼을 누르세요.') : null,
-          picture, flowRelations(view), leftOutList(diagram))];
-      }
+      const picture = svgPicture(view);
+      return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
+        view.flowStart ? h('p', { class: 'small domain-flow-help' },
+            view.alignment ? '왼쪽 위부터 읽으세요. ' : '기존 위치와 핀을 지키기 위해 원래 배치로 표시했어요. 첫 레인부터 읽으세요. ',
+            '큰 그림은 가로·세로로 스크롤하고, 전체를 보려면 위의 크기 조절 버튼을 누르세요.') : null,
+        picture, flowRelations(view), leftOutList(diagram))];
+    }
     case 'erd':
     case 'sitemap':
     case 'user_flow':
@@ -145,58 +146,59 @@ export function flowDiagram(diagram) {
   }) };
 }
 
-// Both drawers stack regions by their centres. Give them the same left edge for display,
-// without changing the coordinate system of saved moves or explicit flow pins. A box
-// (including a moved one) and its lines always use its source region's rigid translation.
-// Absolute flow pins are points on the drawing, not anchors on elements: they use the
-// region at their Y coordinate, including the nearest one for a point in a gap.
+// Both drawers stack regions by their centres. Translate their separated Y bands
+// horizontally, keeping the exact drawing coordinates of every point. A whole box
+// must fit within one constant offset; otherwise its corners and absolute pins could
+// not all be projected exactly. Loose historical boxes are placed by their actual Y.
 export function flowAlignment(diagram) {
   const regions = [[], [], []];
   const elements = diagram.elements ?? [];
   const lanes = new Set(elements.filter(e => e.kind === 'lane').map(e => e.key));
   const hotspots = new Set(elements.filter(e => e.kind === 'hotspot_lane').map(e => e.key));
-  if (!lanes.size) return null;
-  const membership = new Map();
   for (const element of elements) {
     const box = element.detail?.box;
     if (!box) continue;
-    let region;
-    if (element.kind === 'lane' || lanes.has(element.parent)) region = 0;
-    else if (['context', 'external'].includes(element.kind)) region = 1;
-    else if (element.kind === 'hotspot_lane' || hotspots.has(element.parent)) region = 2;
-    else return null; // An older drawing without distinct regions retains its original geometry.
-    regions[region].push(box);
-    membership.set(element.key, region);
+    if (element.kind === 'lane' || lanes.has(element.parent)) regions[0].push(box);
+    else if (['context', 'external'].includes(element.kind)) regions[1].push(box);
+    else if (element.kind === 'hotspot_lane' || hotspots.has(element.parent)) regions[2].push(box);
   }
   if (!regions[0].length || !regions[1].length) return null;
-  const bands = regions.map((region, index) => region.length ? {
-    index,
+  const bands = regions.filter(region => region.length).map(region => ({
     left: Math.min(...region.map(box => box.x)),
     top: Math.min(...region.map(box => box.y)),
     bottom: Math.max(...region.map(box => box.y + box.height)),
-  } : null).filter(Boolean);
+  }));
   if (bands.some((band, index) => index && band.top <= bands[index - 1].bottom)) return null;
-  // The DDD drawer's lines belong to the context map. If a historical picture has a
-  // cross-region line, translating its ends by different amounts would break its path.
-  for (const element of elements) {
-    if (!Array.isArray(element.detail?.points)) continue;
-    const ends = endsOf(element);
-    const from = membership.get(ends?.from);
-    if (from === undefined || from !== membership.get(ends?.to)) return null;
-    membership.set(element.key, from);
+  const offsets = bands.map(band => bands[0].left - band.left);
+  const cuts = bands.slice(1).map((band, index) => (bands[index].bottom + band.top) / 2);
+  function offsetAt(y) {
+    const index = cuts.findIndex(cut => y < cut);
+    return offsets[index < 0 ? offsets.length - 1 : index];
   }
-  const offsets = new Map(bands.map(band => [band.index, bands[0].left - band.left]));
-  function pointOffset(y) {
-    for (let i = 0; i < bands.length - 1; i++) {
-      if (y < (bands[i].bottom + bands[i + 1].top) / 2) return offsets.get(bands[i].index);
+  function offsetForBox(box) {
+    const offset = offsetAt(box.y);
+    for (let i = 0; i < cuts.length; i++) {
+      if (box.y < cuts[i] && box.y + box.height >= cuts[i] && offsets[i + 1] !== offset) return null;
     }
-    return offsets.get(bands.at(-1).index);
+    return offset;
   }
   return {
-    offsetOf: (key) => offsets.get(membership.get(key)) ?? 0,
-    project: (x, y) => x + pointOffset(y),
-    unproject: (x, y) => x - pointOffset(y),
+    offsetForBox,
+    project: (x, y) => x + offsetAt(y),
+    unproject: (x, y) => x - offsetAt(y),
   };
+}
+
+// Reading always starts at the first timeline lane, even for a historical picture
+// whose existing saved coordinates cannot safely be realigned.
+export function scrollFlowStart(view) {
+  const lanes = (view.diagram.elements ?? []).filter(e => e.kind === 'lane')
+    .map(e => view.displayPlace.boxes.get(e.key)).filter(Boolean);
+  if (!lanes.length) return;
+  const first = lanes.reduce((a, b) => a.y < b.y || a.y === b.y && a.x <= b.x ? a : b);
+  const zoom = view.zoom ?? 1;
+  view.box.scrollLeft = Math.max(0, (first.x - view.origin.x - MARGIN) * zoom);
+  view.box.scrollTop = Math.max(0, (first.y - view.origin.y - MARGIN) * zoom);
 }
 
 // These boxes are rebuilt from the old drawing in a different coordinate system. A new
@@ -484,20 +486,55 @@ function expandBoard(view) {
   const { heights, project, unproject } = cached.sizing;
   view.projectY = project;
   view.unprojectY = unproject;
-  const alignment = flowAlignment(diagram);
-  view.flowStart = alignment !== null;
+  const elements = diagram.elements ?? [];
+  view.flowStart = elements.some(e => e.kind === 'lane' && place.boxes.has(e.key))
+    && elements.some(e => ['context', 'external'].includes(e.kind) && place.boxes.has(e.key));
+  const candidate = flowAlignment(diagram);
+  const displayHeight = (key, value) => Math.max(project(value.y + value.height) - project(value.y), heights.get(key) ?? 0);
+  // A measured sticky can grow after moving; include its entire rendered height
+  // when testing the horizontal band, not just the saved unexpanded box.
+  const offsetForPlace = (key, value) => candidate?.offsetForBox({
+    ...value, height: unproject(project(value.y) + displayHeight(key, value)) - value.y,
+  }) ?? null;
+  const byKey = new Map(elements.map(e => [e.key, e]));
+  // Keep existing positions and pins exact, even if a historical or API move left
+  // a box straddling two offsets or a line without visible ends. Open such a drawing
+  // at reading size too, just without the horizontal reflow.
+  const alignment = candidate && [...place.boxes].every(([key, box]) => offsetForPlace(key, box) !== null)
+    && [...place.lines.keys()].every(key => {
+      const ends = endsOf(byKey.get(key));
+      return ends && place.boxes.has(ends.from) && place.boxes.has(ends.to);
+    }) ? candidate : null;
+  view.alignment = alignment;
+  view.moveOffsetFor = alignment ? offsetForPlace : null;
   view.projectX = alignment?.project;
   view.unprojectX = alignment?.unproject;
-  view.offsetXOf = alignment?.offsetOf;
-  const point = (value, key) => ({ ...value, x: value.x + (alignment?.offsetOf(key) ?? 0), y: project(value.y) });
-  const box = (value, key) => ({ ...point(value, key), height: project(value.y + value.height) - project(value.y) });
+  const offsets = new Map([...place.boxes].map(([key, box]) => [key, alignment ? offsetForPlace(key, box) : 0]));
+  view.offsetXOf = key => offsets.get(key) ?? 0;
+  const point = (value, dx) => ({ ...value, x: value.x + dx, y: project(value.y) });
+  const box = (value, dx) => ({ ...point(value, dx), height: project(value.y + value.height) - project(value.y) });
   const boxes = new Map([...place.boxes].map(([key, value]) => {
-    const display = box(value, key);
-    display.height = Math.max(display.height, heights.get(key) ?? 0);
+    const display = box(value, view.offsetXOf(key));
+    display.height = displayHeight(key, value);
     return [key, display];
   }));
-  const lines = new Map([...place.lines].map(([key, points]) => [key, points.map(value => point(value, key))]));
-  const labels = new Map([...place.labels].map(([key, value]) => [key, value ? box(value, key) : value]));
+  const lines = new Map();
+  const labels = new Map();
+  for (const [key, points] of place.lines) {
+    const ends = endsOf(byKey.get(key));
+    const dx = view.offsetXOf(ends?.from);
+    const label = place.labels.get(key);
+    // A line joining regions with different offsets is routed between the displayed
+    // endpoints, not sheared. This also covers a saved box moved into another region.
+    if (alignment && dx !== view.offsetXOf(ends?.to)) {
+      const routed = straight(boxes.get(ends.from), boxes.get(ends.to));
+      lines.set(key, routed);
+      labels.set(key, label ? { ...label, x: (routed[0].x + routed[1].x) / 2 + 4, y: (routed[0].y + routed[1].y) / 2 - label.height / 2 } : null);
+    } else {
+      lines.set(key, points.map(value => point(value, dx)));
+      labels.set(key, label ? box(label, dx) : null);
+    }
+  }
   return {
     ...place,
     bounds: boundsOf(boxes, lines, labels),

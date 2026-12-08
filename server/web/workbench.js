@@ -30,7 +30,7 @@ import { CONFIRM_WORDS } from './confirm.js';
 import { fill, h, s } from './dom.js';
 import { mockupFrame } from './mockup-frame.js';
 import { overlayModel } from './overlays.js';
-import { chooser, LEGACY_FLOW_MOVE_NOTICE, legacyFlowFixed, PAD, pictureOf, refreshBoardFonts, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
+import { chooser, LEGACY_FLOW_MOVE_NOTICE, legacyFlowFixed, PAD, pictureOf, refreshBoardFonts, scrollFlowStart, updateContextHeads, shownName, STICKIES, tagWord, WORDS } from './picture.js';
 import { CONTAINERS, placement } from './relayout.js';
 import { store, stored } from './storage.js';
 import { THREAD_WORDS, threadsFocus, threadsOpened, threadsPart, threadsWhole } from './threads.js';
@@ -370,7 +370,6 @@ function drawPicture(state) {
     if (view.svg) {
       if (view.flowStart && enteringFlow) {
         state.fit = undefined;
-        state.readingStart = true;
         state.zoom = view.zoom = 1;
         view.svg.setAttribute('width', view.size.width);
         view.svg.setAttribute('height', view.size.height);
@@ -489,7 +488,8 @@ function scrollTo(view, scroll) {
       return;
     }
     // An ERD has no first table: it opens at its top-left corner.
-    if (view.diagram.kind === 'erd' || view.flowStart) return;
+    if (view.flowStart) { scrollFlowStart(view); return; }
+    if (view.diagram.kind === 'erd') return;
     let first = null;
     for (const shown of place.boxes.values()) {
       if (first === null || shown.y < first.y || (shown.y === first.y && shown.x < first.x)) first = shown;
@@ -592,8 +592,7 @@ function refitWorkbench(state, requested = false) {
   const measured = canvasFit(box, size, remaining > 150 ? Math.min(remaining, maximum) : maximum);
   if (measured === null) return;
   const minimum = measured.zoom;
-  const wasFitted = !state.readingStart && (state.fit === undefined || state.zoom === state.fit);
-  state.readingStart = false;
+  const wasFitted = state.fit === undefined ? !state.view.flowStart : state.zoom === state.fit;
   state.fit = minimum;
   if (requested || wasFitted || state.zoom < minimum) changeZoom(state, minimum, undefined, undefined, true);
   if (state.zoom === minimum && !measured.complete) state.zoomUI.notice.textContent = '그림이 너무 커서 전체를 한 화면에 담지 못했어요.';
@@ -1088,6 +1087,17 @@ function dropped(state, node, event) {
 // Puts a box at a place: chosen, drawn there with its lines, and sent once the moves stop.
 function moveTo(state, key, to) {
   const current = state.view.place.boxes.get(key);
+  if (current && state.view.moveOffsetFor
+    && state.view.moveOffsetFor(key, { ...current, ...to }) !== state.view.offsetXOf(key)) {
+    // Across different horizontal coordinate offsets a box and its absolute pins
+    // could not keep the same drawing coordinates. Leave the position unchanged.
+    state.focus = key;
+    drawPicture(state);
+    fill(state.dragNotice, h('div', { class: 'nt info', role: 'status' },
+      '다른 영역으로 옮기면 저장 위치를 지킬 수 없어요. 같은 영역 안에서 옮겨 주세요.'));
+    updateHistoryControls(state);
+    return;
+  }
   if (current && current.x === to.x && current.y === to.y) {
     if (state.selected !== key) { state.selected = key; reportSelection(key); drawSelected(state); }
     state.focus = key;

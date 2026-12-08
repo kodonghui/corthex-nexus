@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture, wideLegacy } from './fixture.js';
+import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, fallbackFlow, flow, looseFlow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, savedCrossFlow, startFixture, wideLegacy } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -419,7 +419,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.deepEqual(server.positionsOf('context-move'),saved);
   });
 
-  await t.test('A moved current flow box and its line keep one translation across a region boundary', async () => {
+  await t.test('Moves across distinct coordinate offsets are refused without changing saved positions or pins', async () => {
     const selector = 'button.stk.k-external';
     await page.open(server.url + contextMove + '#view=flow', selector, 1440, 900);
     const logical = () => server.positionsOf('context-move').find(row => row.key === 'move-external')
@@ -436,22 +436,88 @@ test('NEXUS interactions in Chromium', async (t) => {
     const before = { ...logical() };
     const shown = await geometry();
     assert.ok(shown.connected);
-    // Cross from the context map through the gap occupied by a different display
-    // translation. The box follows the vertical drag without drifting horizontally.
+    // A vertical move into another offset cannot preserve both the drawing
+    // coordinate and the pin on the box; refuse it, for both input methods.
+    const notice = "document.body.textContent.includes('다른 영역으로 옮기면 저장 위치를 지킬 수 없어요.')";
+    await page.click(selector);
+    for (const type of ['keyDown','keyUp']) await page.send('Input.dispatchKeyEvent', {
+      type, key:'ArrowUp', code:'ArrowUp', windowsVirtualKeyCode:38, modifiers:8,
+    });
+    await page.until(notice);
+    await delay(600);
+    assert.deepEqual(logical(), before);
     const [x,y] = await page.point(selector);
     await page.drag(x,y,x,y-100);
-    for (let attempt=0; attempt<100 && logical().y===before.y; attempt++) await delay(50);
-    const after = { ...logical() };
-    assert.ok(after.y < 130 && after.y < before.y, JSON.stringify(after));
-    assert.equal(after.x, before.x, 'vertical drag writes the original drawing X coordinate');
-    const translated = await geometry();
-    assert.equal(translated.x, shown.x);
-    assert.ok(translated.connected, JSON.stringify(translated));
+    await page.until(notice);
+    await delay(600);
+    assert.deepEqual(logical(), before);
+    assert.deepEqual(await geometry(), shown);
     await read('window.beforeAlignmentReload=true');
     await page.send('Page.reload');
     await page.until("!window.beforeAlignmentReload && !!document.querySelector('button.stk.k-external')");
-    assert.deepEqual(await geometry(), translated);
-    assert.deepEqual(logical(), after);
+    assert.deepEqual(await geometry(), shown);
+    assert.deepEqual(logical(), before);
+
+    // A pin on a safely moved, translated external box remains on that box.
+    server.addFlowPin('context-move', { x: before.x + 60, y: before.y + 30, screen: 'flow' });
+    await page.open(server.url + contextMove + '?view=picture#view=flow', '.review-marker', 1440, 900);
+    assert.ok(await read(`(() => {
+      const pin=document.querySelector('.review-marker').getBoundingClientRect();
+      const sticky=document.querySelector('.stk.k-external').getBoundingClientRect();
+      return pin.left+pin.width/2>sticky.left && pin.right-pin.width/2<sticky.right
+        && pin.top+pin.height/2>sticky.top && pin.bottom-pin.height/2<sticky.bottom;
+    })()`));
+    assert.deepEqual(server.pinsOf('context-move'), [{x:before.x+60,y:before.y+30,screen:'flow'}]);
+  });
+
+  await t.test('Loose historical geometry aligns; an unsafe saved position keeps original coordinates but still opens readable', async () => {
+    const inspect = () => read(`(() => {
+      const board = document.querySelector('.boardbox:has(svg.pic)'), svg = board.querySelector('svg.pic');
+      const lane=svg.querySelector('.pic-lane[data-lane-kind=lane]'), context=svg.querySelector('.pic-frame');
+      const a=lane.getBoundingClientRect(), b=context.getBoundingClientRect(), c=board.getBoundingClientRect();
+      const line=svg.querySelector('.pic-ln'), end=line.getPointAtLength(line.getTotalLength());
+      const box={x:+context.getAttribute('x'),y:+context.getAttribute('y'),width:+context.getAttribute('width'),height:+context.getAttribute('height')};
+      return {zoom:svg.getBoundingClientRect().width/svg.viewBox.baseVal.width, offset:Math.abs(a.left-b.left),
+        laneVisible:a.left>=c.left-1 && a.left<c.right && a.top<c.bottom,
+        original:document.body.textContent.includes('기존 위치와 핀을 지키기 위해 원래 배치로 표시했어요.'),
+        connected:end.x>=box.x-1&&end.x<=box.x+box.width+1&&end.y>=box.y-1&&end.y<=box.y+box.height+1};
+    })()`);
+    for (const path of [looseFlow+'?view=picture#view=flow',looseFlow+'#view=flow']) {
+      await page.open(server.url+path,board,1440,900);
+      await delay(150);
+      const result=await inspect();
+      assert.deepEqual(result,{zoom:1,offset:0,laneVisible:true,original:false,connected:true});
+    }
+    const before=server.positionsOf('fallback-flow');
+    for (const path of [fallbackFlow+'?view=picture#view=flow',fallbackFlow+'#view=flow']) {
+      await page.open(server.url+path,board,1440,900);
+      await delay(150);
+      const result=await inspect();
+      assert.equal(result.zoom,1);
+      assert.ok(result.laneVisible && result.original && result.offset>=4800,JSON.stringify(result));
+      assert.deepEqual(server.positionsOf('fallback-flow'),before);
+    }
+    // An old saved position can straddle the boundary (no reflow) or be wholly in
+    // the other band's coordinates (safe reflow). Both pin points must stay on it.
+    for (const [path,name,x,y,original] of [
+      [fallbackFlow,'fallback-flow',4950,90,true],
+      [savedCrossFlow,'saved-cross-flow',400,180,false],
+    ]) {
+      server.addFlowPin(name,{x:x+60,y:y+30,screen:'flow'});
+      await page.open(server.url+path+'?view=picture#view=flow','.review-marker',1440,900);
+      const result=await inspect();
+      assert.equal(result.original,original);
+      assert.ok(result.connected);
+      assert.ok(await read(`(() => {
+        const pin=document.querySelector('.review-marker').getBoundingClientRect();
+        const sticky=document.querySelector('.stk.k-event').getBoundingClientRect();
+        return pin.left+pin.width/2>sticky.left && pin.right-pin.width/2<sticky.right
+          && pin.top+pin.height/2>sticky.top && pin.bottom-pin.height/2<sticky.bottom;
+      })()`));
+      assert.deepEqual(server.positionsOf(name),[{key:'event',x,y}]);
+      assert.deepEqual(server.pinsOf(name),[{x:x+60,y:y+30,screen:'flow'}]);
+    }
+
   });
 
   await t.test('DDD contexts have distinct surfaces, readable boundaries and labels', async () => {

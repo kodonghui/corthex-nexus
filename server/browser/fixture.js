@@ -21,6 +21,9 @@ export const contextDemo = '/p/context-demo/_/01-domain';
 export const contextReview = '/p/context-map-review/_/01-domain';
 export const contextLegacy = '/p/context-legacy/_/01-domain';
 export const wideLegacy = '/p/wide-legacy/_/01-domain';
+export const looseFlow = '/p/loose-flow/_/01-domain';
+export const fallbackFlow = '/p/fallback-flow/_/01-domain';
+export const savedCrossFlow = '/p/saved-cross-flow/_/01-domain';
 export const contextMove = '/p/context-move/_/01-domain';
 export const contextLegacyRemoved = '/p/context-legacy-removed/_/01-domain';
 export const document = project + '/_/02-prd';
@@ -154,6 +157,24 @@ function populate(db, contextReferences) {
       { key: 'command-' + i, kind: 'command', parent: key, name: '확인하기',
         detail: { box: { x: i * 1824 + 250, y: 1320, width: 148, height: 80 } } },
     ]);
+  }
+
+  // Older hand-laid geometry can have a loose sticky and a cross-region line.
+  // A saved box straddling distinct offsets cannot safely be translated.
+  for (const name of ['loose-flow', 'fallback-flow', 'saved-cross-flow']) {
+    const space = data.project(name, { title: '이전 배치 예시' });
+    const diagram = data.diagram(space, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+    data.elements(diagram.drawing, [
+      { key: 'lane', kind: 'lane', name: '예약', detail: { box: { x: 4828, y: 0, width: 600, height: 100 } } },
+      { key: 'event', kind: 'event', parent: 'lane', name: '예약됨', detail: { box: { x: 4950, y: 10, width: 148, height: 80 } } },
+      { key: 'loose', kind: 'policy', name: '예약 확인', detail: { box: { x: 5170, y: 10, width: 148, height: 80 } } },
+      { key: 'CTX-001', kind: 'context', trace_id: 'CTX-001', name: '예약 관리', detail: { box: { x: 0, y: 148, width: 820, height: 360 } } },
+      { key: 'command', kind: 'command', parent: 'CTX-001', name: '예약하기', detail: { box: { x: 50, y: 280, width: 148, height: 80 } } },
+      { key: 'cross', kind: 'dependency', name: '예약 알림', detail: { from: 'event', to: 'CTX-001', kind: 'event',
+        points: [{ x: 5024, y: 90 }, { x: 130, y: 148 }] } },
+    ]);
+    if (name === 'fallback-flow') data.position(diagram.id, 'event', { x: 4950, y: 90 });
+    if (name === 'saved-cross-flow') data.position(diagram.id, 'event', { x: 400, y: 180 });
   }
 
   // A compact historical frame with a long source purpose, a pending rename and an owner question.
