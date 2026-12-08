@@ -101,9 +101,11 @@ export function pictureOf(view) {
       const picture = svgPicture(view);
       return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
         view.flowStart ? h('p', { class: 'small domain-flow-help' },
-            view.alignment ? '왼쪽 위부터 읽으세요. ' : '기존 위치와 핀을 지키기 위해 원래 배치로 표시했어요. 첫 레인부터 읽으세요. ',
+            view.alignment ? '왼쪽 위부터 읽으세요. ' : view.unprojectableBoxes
+            ? '기존 위치와 핀을 지키기 위해 원래 배치로 표시했어요. 첫 레인부터 읽으세요. '
+            : '영역을 안전하게 구분할 수 없어 원래 배치로 표시했어요. 첫 레인부터 읽으세요. ',
             '큰 그림은 가로·세로로 스크롤하고, 전체를 보려면 위의 크기 조절 버튼을 누르세요.') : null,
-        picture, flowRelations(view), leftOutList(diagram))];
+        picture, flowRelations(view, diagram), leftOutList(diagram))];
     }
     case 'erd':
     case 'sitemap':
@@ -217,12 +219,13 @@ function contextType(element) {
 
 const contextMapName = (element, over) => over?.rename ? over.rename.name : shownName(element);
 
-function flowRelations(view) {
+function flowRelations(view, source) {
   const byKey = new Map((view.diagram.elements ?? []).map((element) => [element.key, element]));
+  const sourceByKey = new Map((source.elements ?? []).map(element => [element.key, element]));
   const edges = [...byKey.values()].filter((element) => element.kind === 'dependency' && element.status !== 'unreadable');
   const contexts = [...byKey.values()].filter((element) => element.kind === 'context');
   const endpointName = (key) => {
-    const element = byKey.get(key);
+    const element = sourceByKey.get(key);
     return element ? contextMapName(element, view.model.marks.get(key)) : '미작성';
   };
   return h('section', { class: 'domain-flow-relations' },
@@ -235,6 +238,7 @@ function flowRelations(view) {
         h('p', {}, '목적: ', contextText(context.detail?.purpose) || '미작성'));
     })) : h('p', {}, '컨텍스트 미작성'),
     h('h3', {}, '관계'),
+    view.missingLineEnds ? h('p', {}, '그림에 표시할 상자가 없는 관계는 아래 목록에서 확인하세요.') : null,
     h('p', {}, '실선: 호출 · 파선: 이벤트 · 점선: 정책 후보 (종류 미정)'),
     edges.length ? h('ul', {}, edges.map((edge) => {
       const { from, to, kind, pattern, data, why } = edge.detail;
@@ -498,13 +502,10 @@ function expandBoard(view) {
   }) ?? null;
   const byKey = new Map(elements.map(e => [e.key, e]));
   // Keep existing positions and pins exact, even if a historical or API move left
-  // a box straddling two offsets or a line without visible ends. Open such a drawing
-  // at reading size too, just without the horizontal reflow.
-  const alignment = candidate && [...place.boxes].every(([key, box]) => offsetForPlace(key, box) !== null)
-    && [...place.lines.keys()].every(key => {
-      const ends = endsOf(byKey.get(key));
-      return ends && place.boxes.has(ends.from) && place.boxes.has(ends.to);
-    }) ? candidate : null;
+  // a box straddling two offsets. Open such a drawing at reading size too, just
+  // without the horizontal reflow. A missing line end does not affect other boxes.
+  view.unprojectableBoxes = Boolean(candidate && [...place.boxes].some(([key, box]) => offsetForPlace(key, box) === null));
+  const alignment = view.unprojectableBoxes ? null : candidate;
   view.alignment = alignment;
   view.moveOffsetFor = alignment ? offsetForPlace : null;
   view.projectX = alignment?.project;
@@ -522,11 +523,17 @@ function expandBoard(view) {
   const labels = new Map();
   for (const [key, points] of place.lines) {
     const ends = endsOf(byKey.get(key));
-    const dx = view.offsetXOf(ends?.from);
+    if (!ends || !boxes.has(ends.from) || !boxes.has(ends.to)) {
+      // The relationship still has its source facts in flowRelations. Drawing a
+      // line to a hidden card or a missing box would imply a location it doesn't have.
+      view.missingLineEnds = true;
+      continue;
+    }
+    const dx = view.offsetXOf(ends.from);
     const label = place.labels.get(key);
     // A line joining regions with different offsets is routed between the displayed
     // endpoints, not sheared. This also covers a saved box moved into another region.
-    if (alignment && dx !== view.offsetXOf(ends?.to)) {
+    if (alignment && dx !== view.offsetXOf(ends.to)) {
       const routed = straight(boxes.get(ends.from), boxes.get(ends.to));
       lines.set(key, routed);
       labels.set(key, label ? { ...label, x: (routed[0].x + routed[1].x) / 2 + 4, y: (routed[0].y + routed[1].y) / 2 - label.height / 2 } : null);

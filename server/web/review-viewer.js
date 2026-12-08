@@ -285,6 +285,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     }
     const board = view?.box;
     if (!board) return;
+    startAtLane = false;
     const origin = view.origin ?? { x: 0, y: 0 };
     board.scrollTo({
       left: ((view.projectX?.(pin.x, pin.y) ?? pin.x) - origin.x) * zoom - board.clientWidth / 2,
@@ -342,6 +343,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   }
 
   function changeZoom(wanted, x, y, center = false) {
+    startAtLane = false;
     const next = Math.max(minimum, clampZoom(wanted));
     fit = next === minimum;
     if (!fit) { fitNotice.hidden = true; fitNotice.textContent = ''; }
@@ -416,6 +418,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       domainView: activeDomainView, reviewDisplay: display,
       showFlow: (key) => {
         chooseDomainView('flow');
+        startAtLane = false;
         [...root.querySelectorAll('[data-context-map-key]')].find((node) => node.getAttribute('data-context-map-key') === key)?.scrollIntoView({ block: 'center', inline: 'center' });
       }, place: placement(display, new Map()), model,
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
@@ -444,6 +447,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     }
     if (!next.box) next.box = canvas;
     if (next.svg) {
+      // User input takes precedence over an initial scroll deferred until layout.
+      for (const event of ['pointerdown', 'wheel', 'keydown', 'touchstart']) next.box.addEventListener(event, () => { startAtLane = false; }, { passive: true });
       wheelZoom(next.box, (factor, x, y) => changeZoom(zoom * factor, x, y));
       dragCanvas(next.box);
       next.box.setAttribute('tabindex', '0');

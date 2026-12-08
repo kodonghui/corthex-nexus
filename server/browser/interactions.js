@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, fallbackFlow, flow, looseFlow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, savedCrossFlow, startFixture, wideLegacy } from './fixture.js';
+import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, fallbackFlow, flow, looseFlow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, savedCrossFlow, sideBySideFlow, startFixture, wideLegacy } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -487,6 +487,9 @@ test('NEXUS interactions in Chromium', async (t) => {
       await delay(150);
       const result=await inspect();
       assert.deepEqual(result,{zoom:1,offset:0,laneVisible:true,original:false,connected:true});
+      assert.equal(await read("document.querySelectorAll('svg.pic .pic-ln').length"),1,'only the line with two visible ends is drawn');
+      assert.ok(await read("document.querySelector('.domain-flow-relations').textContent.includes('예약하기 → 예약 관리')"));
+      assert.ok(await read("document.querySelector('.domain-flow-relations').textContent.includes('그림에 표시할 상자가 없는 관계는 아래 목록에서 확인하세요.')"));
     }
     const before=server.positionsOf('fallback-flow');
     for (const path of [fallbackFlow+'?view=picture#view=flow',fallbackFlow+'#view=flow']) {
@@ -517,6 +520,12 @@ test('NEXUS interactions in Chromium', async (t) => {
       assert.deepEqual(server.positionsOf(name),[{key:'event',x,y}]);
       assert.deepEqual(server.pinsOf(name),[{x:x+60,y:y+30,screen:'flow'}]);
     }
+
+    await page.open(server.url+sideBySideFlow+'?view=picture#view=flow',board,1440,900);
+    await delay(150);
+    assert.ok(await read("document.body.textContent.includes('영역을 안전하게 구분할 수 없어 원래 배치로 표시했어요.')"));
+    assert.ok(await read("!document.body.textContent.includes('기존 위치와 핀을 지키기 위해 원래 배치로 표시했어요.')"));
+    assert.equal(await read("document.querySelector('svg.pic').getBoundingClientRect().width/document.querySelector('svg.pic').viewBox.baseVal.width"),1);
 
   });
 

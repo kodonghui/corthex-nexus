@@ -24,6 +24,7 @@ export const wideLegacy = '/p/wide-legacy/_/01-domain';
 export const looseFlow = '/p/loose-flow/_/01-domain';
 export const fallbackFlow = '/p/fallback-flow/_/01-domain';
 export const savedCrossFlow = '/p/saved-cross-flow/_/01-domain';
+export const sideBySideFlow = '/p/side-by-side-flow/_/01-domain';
 export const contextMove = '/p/context-move/_/01-domain';
 export const contextLegacyRemoved = '/p/context-legacy-removed/_/01-domain';
 export const document = project + '/_/02-prd';
@@ -173,9 +174,22 @@ function populate(db, contextReferences) {
       { key: 'cross', kind: 'dependency', name: '예약 알림', detail: { from: 'event', to: 'CTX-001', kind: 'event',
         points: [{ x: 5024, y: 90 }, { x: 130, y: 148 }] } },
     ]);
+    if (name === 'loose-flow') data.elements(diagram.drawing, [
+      { key: 'hidden-end', kind: 'dependency', name: '확인 요청', detail: { from: 'command', to: 'CTX-001', kind: 'call',
+        points: [{ x: 50, y: 280 }, { x: 130, y: 148 }] } },
+    ]);
     if (name === 'fallback-flow') data.position(diagram.id, 'event', { x: 4950, y: 90 });
     if (name === 'saved-cross-flow') data.position(diagram.id, 'event', { x: 400, y: 180 });
   }
+
+  // A hand-placed current drawing without vertically separate bands.
+  const side = data.project('side-by-side-flow', { title: '나란한 영역 예시' });
+  const sideBoard = data.diagram(side, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+  data.elements(sideBoard.drawing, [
+    { key: 'lane', kind: 'lane', name: '예약', detail: { box: { x: 4828, y: 0, width: 600, height: 100 } } },
+    { key: 'event', kind: 'event', parent: 'lane', name: '예약됨', detail: { box: { x: 4950, y: 10, width: 148, height: 80 } } },
+    { key: 'CTX-001', kind: 'context', name: '예약 관리', detail: { box: { x: 0, y: 0, width: 260, height: 132 } } },
+  ]);
 
   // A compact historical frame with a long source purpose, a pending rename and an owner question.
   const review = data.project('context-map-review', { title: '컨텍스트 맵 검증 예시' });
