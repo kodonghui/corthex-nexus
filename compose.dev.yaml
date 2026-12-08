@@ -19,3 +19,8 @@ services:
       com.corthex.worktree: ${SEOUL_DEV_WORKTREE}
 volumes:
   seoul-cache-npm: {external: true}
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SEOUL_DEV_SUBNET:?run through ./dev}
