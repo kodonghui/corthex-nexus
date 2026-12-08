@@ -20,7 +20,7 @@ import { emptyStageGuidance } from './guidance.js';
 import { aiBadge, ghostCap, KIND_WORDS, markChips, nameWith, overClasses } from './overlays.js';
 import { contextView } from './context-view.js';
 import { layout } from './layout.js';
-import { endsOf, placement, straight } from './relayout.js';
+import { boundsOf, endsOf, placement, straight } from './relayout.js';
 
 // Room round each box for its ring, so that the foreignObject does not cut it.
 export const PAD = 6;
@@ -98,8 +98,12 @@ export function pictureOf(view) {
       if (view.domainView !== 'flow') return [contextView(view), leftOutList(view.reviewDisplay ?? diagram)];
       view.diagram = flowDiagram(diagram);
       view.place = placement(view.diagram, view.moves);
-      return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
-        svgPicture(view), flowRelations(view), leftOutList(diagram))];
+      {
+        const picture = svgPicture(view);
+        return [h('section', { id: 'domain-panel-flow', class: 'domain-flow-panel', role: 'tabpanel', 'aria-labelledby': 'domain-tab-flow' },
+          view.flowStart ? h('p', { class: 'small domain-flow-help' }, '왼쪽 위부터 읽으세요. 큰 그림은 가로·세로로 스크롤하고, 전체를 보려면 위의 크기 조절 버튼을 누르세요.') : null,
+          picture, flowRelations(view), leftOutList(diagram))];
+      }
     case 'erd':
     case 'sitemap':
     case 'user_flow':
@@ -129,7 +133,7 @@ export function flowDiagram(diagram) {
   const bottom = Math.max(0, ...others.map((element) => element.detail?.box ? element.detail.box.y + element.detail.box.height : 0)) + 48;
   const boxes = new Map(laid.nodes.map(({ id, x, y, width, height }) => [id, { x, y: y + bottom, width, height }]));
   const lines = new Map(dependencies.map((element, index) => [element.key, laid.edges[index].points.map(({ x, y }) => ({ x, y: y + bottom }))]));
-  const oldBottom = Math.max(0, ...summaries.map((element) => element.detail.box.y + element.detail.box.height));
+  const oldBottom = Math.max(0, ...summaries.map((element) => element.detail?.box ? element.detail.box.y + element.detail.box.height : 0));
   const shift = bottom + laid.bounds.height - oldBottom;
   return { ...diagram, legacyFlowLayout: true, elements: elements.map((element) => {
     const box = boxes.get(element.key);
@@ -139,6 +143,50 @@ export function flowDiagram(diagram) {
     if (['hotspot_lane', 'hotspot'].includes(element.kind) && element.detail?.box) return { ...element, position: null, detail: { ...element.detail, box: { ...element.detail.box, y: element.detail.box.y + shift } } };
     return element;
   }) };
+}
+
+// The old drawer centred the timeline above enormous card frames. The new drawer also
+// stacks regions by their centres. Give both the same left edge for display, without changing
+// the coordinate system of saved moves or explicit flow pins. Only aligned, vertically
+// separate regions can be translated independently. The offset interpolates through their
+// gaps so that every point, including empty canvas, has an exact inverse.
+export function flowAlignment(diagram) {
+  const regions = [[], [], []];
+  const elements = diagram.elements ?? [];
+  const lanes = new Set(elements.filter(e => e.kind === 'lane').map(e => e.key));
+  const hotspots = new Set(elements.filter(e => e.kind === 'hotspot_lane').map(e => e.key));
+  if (!lanes.size) return null;
+  for (const element of elements) {
+    const box = element.detail?.box;
+    if (!box) continue;
+    if (element.kind === 'lane' || lanes.has(element.parent)) regions[0].push(box);
+    else if (['context', 'external'].includes(element.kind)) regions[1].push(box);
+    else if (element.kind === 'hotspot_lane' || hotspots.has(element.parent)) regions[2].push(box);
+    else return null; // An older drawing without distinct regions retains its original geometry.
+  }
+  if (!regions[0].length || !regions[1].length) return null;
+  const bands = regions.filter(region => region.length).map(region => ({
+    left: Math.min(...region.map(box => box.x)),
+    top: Math.min(...region.map(box => box.y)),
+    bottom: Math.max(...region.map(box => box.y + box.height)),
+  }));
+  if (bands.some((band, index) => index && band.top <= bands[index - 1].bottom)) return null;
+  // Anchor all three regions at the original timeline's left edge. No offset from the
+  // original wide context frames enters the visible bounds.
+  for (const band of bands) band.dx = bands[0].left - band.left;
+  function offset(y) {
+    for (let i = 0; i < bands.length; i++) {
+      const band = bands[i];
+      if (y <= band.bottom || i === bands.length - 1) return band.dx;
+      const next = bands[i + 1];
+      if (y < next.top) return band.dx + (next.dx - band.dx) * (y - band.bottom) / (next.top - band.bottom);
+    }
+    return 0;
+  }
+  return {
+    project: (x, y) => x + offset(y),
+    unproject: (x, y) => x - offset(y),
+  };
 }
 
 // These boxes are rebuilt from the old drawing in a different coordinate system. A new
@@ -397,13 +445,14 @@ export function refreshBoardFonts(getView, redraw, live, busy = () => false) {
     const x = view.origin.x + view.box.scrollLeft / scale;
     const y = view.origin.y + view.box.scrollTop / scale;
     const logicalY = view.unprojectY?.(y) ?? y;
+    const logicalX = view.unprojectX?.(x, logicalY) ?? x;
     const focus = document.activeElement;
     const inside = view.box.contains(focus);
     const key = inside ? [...view.nodes].find(([, node]) => node === focus)?.[0] : null;
     const pin = inside && focus.classList.contains('review-marker') ? focus.getAttribute('aria-label') : null;
     redraw();
     const next = getView();
-    next.box.scrollLeft = (x - next.origin.x) * scale;
+    next.box.scrollLeft = ((next.projectX?.(logicalX, logicalY) ?? logicalX) - next.origin.x) * scale;
     next.box.scrollTop = ((next.projectY?.(logicalY) ?? logicalY) - next.origin.y) * scale;
     if (inside) {
       const marker = pin ? [...next.box.querySelectorAll('.review-marker')].find((node) => node.getAttribute('aria-label') === pin) : null;
@@ -425,19 +474,25 @@ function expandBoard(view) {
   const { heights, project, unproject } = cached.sizing;
   view.projectY = project;
   view.unprojectY = unproject;
-  const point = (value) => ({ ...value, y: project(value.y) });
+  const alignment = flowAlignment(diagram);
+  view.flowStart = alignment !== null;
+  view.projectX = alignment?.project;
+  view.unprojectX = alignment?.unproject;
+  const point = (value) => ({ ...value, x: alignment?.project(value.x, value.y) ?? value.x, y: project(value.y) });
   const box = (value) => ({ ...point(value), height: project(value.y + value.height) - project(value.y) });
   const boxes = new Map([...place.boxes].map(([key, value]) => {
     const display = box(value);
     display.height = Math.max(display.height, heights.get(key) ?? 0);
     return [key, display];
   }));
+  const lines = new Map([...place.lines].map(([key, points]) => [key, points.map(point)]));
+  const labels = new Map([...place.labels].map(([key, value]) => [key, value ? box(value) : value]));
   return {
     ...place,
-    bounds: grow(box(place.bounds), [...boxes.values()]),
+    bounds: boundsOf(boxes, lines, labels),
     boxes,
-    lines: new Map([...place.lines].map(([key, points]) => [key, points.map(point)])),
-    labels: new Map([...place.labels].map(([key, value]) => [key, value ? box(value) : value])),
+    lines,
+    labels,
   };
 }
 
@@ -515,7 +570,7 @@ function sizeBoard(view, loading) {
 function laneOf(view, element, layers) {
   const box = view.place.boxes.get(element.key);
   if (box === undefined) return;
-  layers.back.push(s('rect', { class: 'pic-lane', x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
+  layers.back.push(s('rect', { class: 'pic-lane', 'data-lane-kind': element.kind, x: box.x, y: box.y, width: box.width, height: box.height, rx: 8 }));
   const name = element.kind === 'hotspot_lane' ? KIND_WORDS.hotspot : shownName(element);
   // The label sits in the lane's left gutter, centred on its height as the mockup's row labels are.
   const label = { x: box.x + 8, y: box.y + Math.max(8, (box.height - 32) / 2), width: Math.min(232, Math.max(88, box.width - 16)), height: 32 };

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { browser } from './chromium.js';
-import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture } from './fixture.js';
+import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, flow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, startFixture, wideLegacy } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
 const frame = 'iframe.mock';
@@ -95,6 +95,93 @@ test('NEXUS interactions in Chromium', async (t) => {
     } finally {
       await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     }
+  });
+
+  await t.test('Historical and current flow boards open at readable size with adjacent, aligned regions', async () => {
+    const geometry = () => read(`(() => {
+      const board = document.querySelector('.boardbox:has(svg.pic)'), svg = board.querySelector('svg.pic');
+      const zoom = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      const rect = el => el.getBoundingClientRect();
+      const lanes = [...svg.querySelectorAll('.pic-lane[data-lane-kind=lane]')].map(rect);
+      const frames = [...svg.querySelectorAll('.pic-frame')].map(rect);
+      const bounds = boxes => ({left: Math.min(...boxes.map(b => b.left)), right: Math.max(...boxes.map(b => b.right)),
+        top: Math.min(...boxes.map(b => b.top)), bottom: Math.max(...boxes.map(b => b.bottom))});
+      const timeline = bounds(lanes), map = bounds(frames);
+      const canvas = rect(board);
+      const visible = {left: canvas.left + board.clientLeft, right: canvas.left + board.clientLeft + board.clientWidth,
+        top: Math.max(0, canvas.top + board.clientTop), bottom: Math.min(innerHeight, canvas.top + board.clientTop + board.clientHeight)};
+      const area = (a,b) => Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+      const regions = [...lanes, ...frames, ...[...svg.querySelectorAll('.pic-lane[data-lane-kind=hotspot_lane]')].map(rect)];
+      const coverage = regions.reduce((sum, r) => sum + area(r,visible), 0) / area(visible,visible);
+      const stickers = [...svg.querySelectorAll('.stk:not(.ghost)')].map(rect);
+      const content = [...frames, ...stickers];
+      const stickerCoverage = stickers.reduce((sum, r) => sum + area(r,visible), 0) / area(visible,visible);
+      const eventNames = [...svg.querySelectorAll('.stk.k-event .nm')];
+      const visibleNames = eventNames.filter(el => area(rect(el),visible) > 0.9 * rect(el).width * rect(el).height);
+      return {zoom, lanes:lanes.length, frames:frames.length, gap:map.top-timeline.bottom, offset:Math.abs(map.left-timeline.left),
+        coverage, stickerCoverage, overlaps:regions.reduce((n,a,i)=>n+regions.slice(i+1).filter(b=>area(a,b)>0.5).length,0),
+        contentOverlaps:content.reduce((n,a,i)=>n+content.slice(i+1).filter(b=>area(a,b)>0.5).length,0),
+        visibleEvents:visibleNames.length, minEventFont:Math.min(...visibleNames.map(el=>parseFloat(getComputedStyle(el).fontSize)*zoom)),
+        scrollLeft:board.scrollLeft, scrollTop:board.scrollTop, pageOverflow:document.documentElement.scrollWidth>innerWidth};
+    })()`);
+    for (const [route, laneCount] of [[wideLegacy, 8], [contextDemo, 7]]) {
+      for (const path of [route + '?view=picture#view=flow', route + '#view=flow']) {
+        await page.open(server.url + path, board, 1440, 900);
+        await delay(300);
+        const measured = await geometry();
+        t.diagnostic(path + ': ' + JSON.stringify(measured));
+        assert.equal(measured.lanes, laneCount);
+        assert.equal(measured.frames, 7);
+        assert.ok(measured.zoom >= 1, 'opening retains the full 14px sticky text');
+        assert.ok(measured.gap >= 0 && measured.gap <= 50, 'regions have at most the designed 48-unit gap');
+        assert.ok(measured.offset <= 1, 'regions share a left edge');
+        assert.ok(measured.coverage >= 0.6, 'at least 60% of the visible canvas contains a lane or context frame');
+        assert.deepEqual([measured.overlaps, measured.contentOverlaps], [0,0]);
+        assert.ok(measured.stickerCoverage >= 0.1, 'at least 10% of the visible canvas is actual event or hotspot cards');
+        assert.ok(measured.visibleEvents > 0 && measured.minEventFont >= 14);
+        assert.deepEqual([measured.scrollLeft, measured.scrollTop, measured.pageOverflow], [0,0,false]);
+        // The full overview remains deliberately available, even when it has to be smaller.
+        await read("[...document.querySelectorAll('button')].find(b=>['전체 보기','화면에 맞추기'].includes(b.textContent)).click()");
+        await delay(150);
+        assert.ok((await geometry()).zoom < 1, 'explicit overview fits the large drawing');
+        assert.deepEqual([(await geometry()).overlaps, (await geometry()).contentOverlaps], [0,0]);
+      }
+    }
+  });
+
+  await t.test('Aligned flow pins retain their logical coordinates; old unanchored pins remain historical', async () => {
+    // In the former legacy flow projection the first map box was at x=0,y=1232.
+    // Keep an explicitly anchored pin in it and a pre-flow absolute pin only in the records.
+    server.addFlowPin('wide-legacy', { x: 50, y: 1260, screen: 'flow' });
+    server.addFlowPin('wide-legacy', { x: 50, y: 1260, screen: null });
+    const before = server.pinsOf('wide-legacy');
+    const onFrame = () => read(`(() => {
+      const pin = document.querySelector('.review-marker-layer .review-marker');
+      const frame = document.querySelector('.pic-frame');
+      if (!pin || !frame) return false;
+      const a = pin.getBoundingClientRect(), b = frame.getBoundingClientRect();
+      return a.left + a.width/2 > b.left && a.right - a.width/2 < b.right &&
+        a.top + a.height/2 > b.top && a.bottom - a.height/2 < b.bottom;
+    })()`);
+    await page.open(server.url + wideLegacy + '?view=picture#view=flow', '.review-marker', 1440, 900);
+    await page.until("document.querySelectorAll('.review-marker').length === 1");
+    assert.ok(await onFrame());
+    assert.ok(await read("document.body.textContent.includes('이전 배치의 좌표예요. 메모는 보존됩니다.')"));
+    // Add a second flow pin from the translated context-map coordinates, then inspect actual stored coordinates.
+    await page.click('.pin-toggle');
+    await page.click('.ctx-label .ctx-head');
+    await page.waitFor('.review-pin-draft textarea');
+    await read(`(() => {const field=document.querySelector('.review-pin-draft textarea');field.value='가상 확인';field.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await page.click('.review-pin-draft button[type=submit]');
+    await page.until("document.querySelectorAll('.review-marker').length === 2");
+    const after = server.pinsOf('wide-legacy');
+    assert.deepEqual(after.slice(0,2), before);
+    assert.equal(after[2].screen, 'flow');
+    assert.ok(after[2].x > 0 && after[2].x < 260 && after[2].y > 1232 && after[2].y < 1364, JSON.stringify(after[2]));
+    await page.open(server.url + wideLegacy + '?view=picture#view=flow', '.review-marker', 390, 900);
+    await page.until("document.querySelectorAll('.review-marker').length === 2");
+    assert.ok(await onFrame());
+    assert.deepEqual(server.pinsOf('wide-legacy'), after);
   });
 
   await t.test('Context cards are the default, are responsive, and read only the document', async () => {
@@ -323,6 +410,8 @@ test('NEXUS interactions in Chromium', async (t) => {
       await page.until(`document.querySelector(${JSON.stringify(selector)}).hasAttribute('data-diagram-movable')`);
     }
     const saved = server.positionsOf('context-move');
+    assert.ok(saved.find(row => row.key === 'move-external').x > 650, 'translated external saves the original drawing coordinate');
+    assert.ok(saved.find(row => row.key === 'move-hotspot').x > 310, 'translated hotspot saves the original drawing coordinate');
     await redraw();
     for (const [i,selector] of selectors.entries()) assert.deepEqual(await geometry(selector),moved[i]);
     await reload();

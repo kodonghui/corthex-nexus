@@ -20,6 +20,7 @@ export const domain = project + '/_/01-domain';
 export const contextDemo = '/p/context-demo/_/01-domain';
 export const contextReview = '/p/context-map-review/_/01-domain';
 export const contextLegacy = '/p/context-legacy/_/01-domain';
+export const wideLegacy = '/p/wide-legacy/_/01-domain';
 export const contextMove = '/p/context-move/_/01-domain';
 export const contextLegacyRemoved = '/p/context-legacy-removed/_/01-domain';
 export const document = project + '/_/02-prd';
@@ -130,6 +131,31 @@ function populate(db, contextReferences) {
   const drawing = dddBoard({ text: JSON.stringify(picture), warnings: [] });
   data.elements(board.drawing, drawing.elements);
 
+  // Synthetic historical geometry: the old drawer centred eight timeline lanes over seven
+  // wide, disconnected context frames. Stripping the row stickies must not leave the timeline
+  // thousands of units to the right of the newly compact context map.
+  const wide = data.project('wide-legacy', { title: '공원 관리 예시' });
+  const oldBoard = data.diagram(wide, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+  for (const [i, name] of ['산책로', '시설', '정원', '분리수거', '안내', '조명', '청소', '점검'].entries()) {
+    const y = i * 152;
+    data.elements(oldBoard.drawing, [
+      { key: 'lane-' + i, kind: 'lane', name, detail: { box: { x: 4828, y, width: 3092, height: 120 } } },
+      ...Array.from({ length: 16 }, (_, j) => ({
+        key: 'event-' + i + '-' + j, kind: 'event', parent: 'lane-' + i, name: name + ' 확인 ' + (j + 1),
+        detail: { box: { x: 4828 + 260 + j * 176, y: y + 20, width: 148, height: 80 } },
+      })),
+    ]);
+  }
+  for (const [i, name] of ['방문객', '시설 운영', '수목 관리', '폐기물', '안내 센터', '전기 관리', '안전'].entries()) {
+    const key = 'CTX-00' + (i + 1);
+    data.elements(oldBoard.drawing, [
+      { key, kind: 'context', trace_id: key, name, detail: { type: 'supporting', purpose: name + ' 업무의 진행 상황을 확인한다.',
+        box: { x: i * 1824, y: 1232, width: 1804, height: 460 } } },
+      { key: 'command-' + i, kind: 'command', parent: key, name: '확인하기',
+        detail: { box: { x: i * 1824 + 250, y: 1320, width: 148, height: 80 } } },
+    ]);
+  }
+
   // A compact historical frame with a long source purpose, a pending rename and an owner question.
   const review = data.project('context-map-review', { title: '컨텍스트 맵 검증 예시' });
   const map = data.diagram(review, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'Context map' });
@@ -151,15 +177,15 @@ function populate(db, contextReferences) {
       { key: 'move-lane', kind: 'lane', name: '예약', detail: { box: { x: 30, y: 30, width: 400, height: 100 } } },
       { key: 'move-event', kind: 'event', parent: 'move-lane', name: '예약됨', detail: { box: { x: 150, y: 40, width: 148, height: 80 } } },
       { key: 'CTX-001', kind: 'context', trace_id: 'CTX-001', name: '예약', detail: { rows: [['move-command']],
-        box: { x: 30, y: 180, width: legacy ? 820 : 260, height: legacy ? 360 : 132 } } },
+        box: { x: legacy ? 30 : 330, y: 180, width: legacy ? 820 : 260, height: legacy ? 360 : 132 } } },
       { key: 'move-command', kind: 'command', parent: 'CTX-001', name: '예약하기',
         detail: legacy ? { box: { x: 200, y: 250, width: 148, height: 80 } } : { card: true } },
       { key: 'move-external', kind: 'external', name: '예약 서비스', detail: {
-        box: { x: legacy ? 920 : 350, y: 180, width: 260, height: 132 } } },
+        box: { x: legacy ? 920 : 650, y: 180, width: 260, height: 132 } } },
       { key: 'move-questions', kind: 'hotspot_lane', name: '핫스팟', detail: {
-        box: { x: 30, y: legacy ? 590 : 370, width: 450, height: 100 } } },
+        box: { x: legacy ? 30 : 190, y: legacy ? 590 : 370, width: 450, height: 100 } } },
       { key: 'move-hotspot', kind: 'hotspot', parent: 'move-questions', name: '휴관일은?', detail: {
-        box: { x: 150, y: legacy ? 600 : 380, width: 148, height: 80 } } },
+        box: { x: legacy ? 150 : 310, y: legacy ? 600 : 380, width: 148, height: 80 } } },
     ]);
     if (legacy) {
       data.position(diagram.id, 'move-external', { x: 1200, y: 410 });
@@ -193,6 +219,16 @@ export async function startFixture({ folder, port = 0, contextReferences = false
     thread: idOf('nc', 1),
     diagram: idOf('dg', 1),
     views: () => currentViews(db, Date.now),
+    addFlowPin: (name, { x, y, screen }) => {
+      const row = db.prepare(`SELECT d.id AS diagram, g.id AS drawing FROM diagrams d
+        JOIN project_spaces p ON p.id = d.project_id JOIN drawings g ON g.diagram_id = d.id
+        WHERE p.name = ? AND g.status = 'drawn' ORDER BY g.id DESC LIMIT 1`).get(name);
+      db.prepare(`INSERT INTO picture_pins (diagram_id,drawing_id,x,y,screen,note,author,created_at)
+        VALUES (?,?,?,?,?,'가상 확인 메모','owner',?)`).run(row.diagram,row.drawing,x,y,screen,new Date().toISOString());
+    },
+    pinsOf: (name) => db.prepare(`SELECT pin.x, pin.y, pin.screen FROM picture_pins pin
+      JOIN diagrams d ON d.id = pin.diagram_id JOIN project_spaces p ON p.id = d.project_id
+      WHERE p.name = ? ORDER BY pin.id`).all(name).map(row => ({ ...row })),
     positionsOf: (name) => db.prepare(`SELECT p.element_key AS key, p.x, p.y FROM element_positions p
       JOIN diagrams d ON d.id = p.diagram_id JOIN project_spaces s ON s.id = d.project_id
       WHERE s.name = ? ORDER BY p.element_key`).all(name).map((row) => ({ ...row })),

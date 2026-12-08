@@ -800,3 +800,5 @@ button.domain-sticky{cursor:pointer;min-height:44px}
 .domain-flow-summaries li+li{margin-top:0}
 .domain-flow-summaries p{margin:6px 0 0}
 .domain-map-type{margin-inline-start:8px;color:var(--text-secondary)}
+
+.domain-flow-help{margin:0 0 8px;word-break:keep-all;overflow-wrap:anywhere}

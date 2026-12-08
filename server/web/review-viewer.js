@@ -251,7 +251,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     }
     const origin = view.origin ?? { x: 0, y: 0 };
     fill(layer, marks.map((pin) => {
-      const left = (pin.x - origin.x) * zoom;
+      const left = ((view.projectX?.(pin.x, pin.y) ?? pin.x) - origin.x) * zoom;
       const top = ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom;
       const marker = button(pin.label, () => focusPin(pin.id), {
         class: `review-marker ${pin.author} ${pin.state}`, 'aria-label': `핀 ${pin.label}`, tabindex: pin.id ? '0' : '-1',
@@ -286,7 +286,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (!board) return;
     const origin = view.origin ?? { x: 0, y: 0 };
     board.scrollTo({
-      left: (pin.x - origin.x) * zoom - board.clientWidth / 2,
+      left: ((view.projectX?.(pin.x, pin.y) ?? pin.x) - origin.x) * zoom - board.clientWidth / 2,
       top: ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom - board.clientHeight / 2,
     });
   }
@@ -395,6 +395,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
 
   function drawPicture() {
     const initial = view === null;
+    const viewReadBefore = Boolean(view?.svg);
     if (!visual) { fill(pictureSlot, documentView(display, row.stage === '12-qa')); return; }
     if (diagram.kind === 'mockup') {
       frame = mockupFrame({ diagram: display, shell, large, onEscape: onClose, review: reviewed ? {
@@ -456,10 +457,12 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         event.preventDefault();
         event.stopPropagation();
         const rect = next.svg.getBoundingClientRect();
-        const y = (event.clientY - rect.top) / zoom + (next.origin?.y ?? 0);
+        const displayY = (event.clientY - rect.top) / zoom + (next.origin?.y ?? 0);
+        const displayX = (event.clientX - rect.left) / zoom + (next.origin?.x ?? 0);
+        const y = next.unprojectY?.(displayY) ?? displayY;
         choosePoint({
-          x: (event.clientX - rect.left) / zoom + (next.origin?.x ?? 0),
-          y: next.unprojectY?.(y) ?? y, screen: isDomain ? 'flow' : null,
+          x: next.unprojectX?.(displayX, y) ?? displayX,
+          y, screen: isDomain ? 'flow' : null,
         });
       }, true);
     }
@@ -470,6 +473,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (cards) sizeObserver?.observe(next.box, { box: 'border-box' });
     if (cards && initial && domainAddress.item) queueMicrotask(() => scrollToContext(canvas, domainAddress.item));
     if (next.svg) {
+      if (next.flowStart && (initial || !viewReadBefore)) fit = false;
       updateContextHeads(next.svg, zoom);
       sizeObserver?.observe(next.box, { box: 'border-box' });
       refit();

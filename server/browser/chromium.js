@@ -88,8 +88,8 @@ export async function browser(t) {
   await send('Page.enable');
   return {
     evaluate, send, mouse,
-    async open(url, selector, width = 1440) {
-      await send('Emulation.setDeviceMetricsOverride', { width, height: 850, deviceScaleFactor: 1, mobile: false });
+    async open(url, selector, width = 1440, height = 850) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
       await send('Page.navigate', { url });
       await until('location.href === ' + JSON.stringify(url) + ' && ' + visible(selector));
     },

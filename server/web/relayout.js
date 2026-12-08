@@ -177,7 +177,7 @@ function edgePoint(box, centre, toward) {
 const round = (value) => Math.round(value * 100) / 100;
 
 // The box that holds every box, line and label.
-function boundsOf(boxes, lines, labels) {
+export function boundsOf(boxes, lines, labels) {
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;

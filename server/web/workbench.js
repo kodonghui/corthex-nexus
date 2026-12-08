@@ -348,6 +348,7 @@ function drawPicture(state) {
     pointerdown: (element, event) => pointerdown(state, element, event),
   };
   const before = state.view?.box;
+  const enteringFlow = !state.view?.svg;
   // A box the shell has taken out of the page with the rest of the body no longer knows where it was scrolled.
   const kept = before !== undefined && before.isConnected !== false && state.scrolled === diagram.id;
   const scroll = kept ? { left: before.scrollLeft, top: before.scrollTop } : null;
@@ -367,6 +368,14 @@ function drawPicture(state) {
     const controls = !state.phone && !diagram.removed && MOVED_KINDS.has(diagram.kind) ? historyControls(state) : null;
     const picture = pictureOf(view);
     if (view.svg) {
+      if (view.flowStart && enteringFlow) {
+        state.fit = undefined;
+        state.readingStart = true;
+        state.zoom = view.zoom = 1;
+        view.svg.setAttribute('width', view.size.width);
+        view.svg.setAttribute('height', view.size.height);
+        view.svg.removeAttribute('data-title-only');
+      }
       let legacyHint = null;
       for (const element of diagram.elements ?? []) {
         const node = view.nodes.get(element.key);
@@ -480,7 +489,7 @@ function scrollTo(view, scroll) {
       return;
     }
     // An ERD has no first table: it opens at its top-left corner.
-    if (view.diagram.kind === 'erd') return;
+    if (view.diagram.kind === 'erd' || view.flowStart) return;
     let first = null;
     for (const shown of place.boxes.values()) {
       if (first === null || shown.y < first.y || (shown.y === first.y && shown.x < first.x)) first = shown;
@@ -583,7 +592,8 @@ function refitWorkbench(state, requested = false) {
   const measured = canvasFit(box, size, remaining > 150 ? Math.min(remaining, maximum) : maximum);
   if (measured === null) return;
   const minimum = measured.zoom;
-  const wasFitted = state.fit === undefined || state.zoom === state.fit;
+  const wasFitted = !state.readingStart && (state.fit === undefined || state.zoom === state.fit);
+  state.readingStart = false;
   state.fit = minimum;
   if (requested || wasFitted || state.zoom < minimum) changeZoom(state, minimum, undefined, undefined, true);
   if (state.zoom === minimum && !measured.complete) state.zoomUI.notice.textContent = '그림이 너무 커서 전체를 한 화면에 담지 못했어요.';
@@ -994,7 +1004,9 @@ function keydown(state, element, event) {
   const shownY = state.view.projectY?.(at.y) ?? at.y;
   const targetY = shownY + way[1] * step;
   const logicalY = Math.round(state.view.unprojectY?.(targetY) ?? targetY);
-  const wanted = { x: at.x + way[0] * step, y: logicalY === at.y ? at.y + way[1] : logicalY };
+  const y = logicalY === at.y ? at.y + way[1] : logicalY;
+  const displayX = (state.view.projectX?.(at.x, at.y) ?? at.x) + way[0] * step;
+  const wanted = { x: state.view.unprojectX?.(displayX, y) ?? displayX, y };
   const to = { x: positionBound(wanted.x), y: positionBound(wanted.y) };
   moveTo(state, element.key, to);
   if (Math.abs(wanted.x) > 1_000_000 || Math.abs(wanted.y) > 1_000_000) {
@@ -1019,7 +1031,8 @@ function pointerdown(state, element, event) {
   const at = state.view.place.boxes.get(element.key);
   const shape = state.view.shapes.get(element.key) ?? null;
   const drag = { key: element.key, start: { x: event.clientX, y: event.clientY }, at, holder, shape, moved: false, to: at, zoom: state.zoom,
-    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM, projectY: state.view.projectY, unprojectY: state.view.unprojectY };
+    threshold: state.zoom < 0.25 ? 8 : DRAG_FROM, projectY: state.view.projectY, unprojectY: state.view.unprojectY,
+    projectX: state.view.projectX, unprojectX: state.view.unprojectX };
   if (!state.dragListeners.has(node)) {
     node.addEventListener('pointermove', (move) => dragged(state.drags.get(node), move));
     node.addEventListener('pointerup', (up) => dropped(state, node, up));
@@ -1040,8 +1053,10 @@ function dragged(drag, event) {
   if (!drag.moved && Math.hypot(dx, dy) < drag.threshold) return;
   drag.moved = true;
   const targetY = (drag.projectY?.(drag.at.y) ?? drag.at.y) + dy / drag.zoom;
-  drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(Math.round(drag.unprojectY?.(targetY) ?? targetY)) };
-  drag.holder.setAttribute('x', drag.to.x - PAD);
+  const y = positionBound(Math.round(drag.unprojectY?.(targetY) ?? targetY));
+  const displayX = (drag.projectX?.(drag.at.x, drag.at.y) ?? drag.at.x) + Math.round(dx / drag.zoom);
+  drag.to = { x: positionBound(drag.unprojectX?.(displayX, y) ?? displayX), y };
+  drag.holder.setAttribute('x', (drag.projectX?.(drag.to.x, y) ?? drag.to.x) - PAD);
   drag.holder.setAttribute('y', (drag.projectY?.(drag.to.y) ?? drag.to.y) - PAD);
   // A flow box's shape is drawn apart from its button: it follows by an SVG transform, never a style.
   drag.shape?.setAttribute('transform', `translate(${drag.to.x - drag.at.x} ${drag.to.y - drag.at.y})`);
@@ -1055,7 +1070,7 @@ function cancelled(state, node) {
   if (state.dragNode === node) state.dragNode = null;
   updateHistoryControls(state);
   if (drag === undefined || !drag.moved) return;
-  drag.holder.setAttribute('x', drag.at.x - PAD);
+  drag.holder.setAttribute('x', (drag.projectX?.(drag.at.x, drag.at.y) ?? drag.at.x) - PAD);
   drag.holder.setAttribute('y', (drag.projectY?.(drag.at.y) ?? drag.at.y) - PAD);
   drag.shape?.removeAttribute('transform');
 }
