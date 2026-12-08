@@ -29,7 +29,11 @@ test('flow alignment uses the same reversible display transform for historical a
     const alignment = flowAlignment(diagram);
     for (const shape of diagram.elements.filter(e => ['lane', 'context', 'hotspot_lane'].includes(e.kind))) {
       assert.equal(alignment.project(shape.detail.box.x, shape.detail.box.y), 4828);
+      assert.equal(shape.detail.box.x + alignment.offsetOf(shape.key), 4828);
     }
+    assert.equal(alignment.offsetOf('event'), 0);
+    const moved = { ...diagram, elements: diagram.elements.map(e => e.key === 'event' ? { ...e, position: { x: 5100, y: 1200 } } : e) };
+    assert.equal(flowAlignment(moved).offsetOf('event'), alignment.offsetOf('event'), 'a moved event in the gap retains its source-region translation');
     // Include empty canvas, the gaps, the boxes, and deliberately off-board positions.
     for (const y of [-30, 0, 20, 1184, 1200, 1232, 1300, 1370, 1430, 2000]) {
       const at = alignment.project(25, y);
@@ -46,4 +50,6 @@ test('a board without separate known regions is not interpreted as a stacked flo
   assert.equal(flowAlignment({ elements: [context] }), null);
   assert.equal(flowAlignment({ elements: [lane, element('map', 'context', box(0, 180)),
     element('loose', 'event', box(20, 250))] }), null);
+  assert.equal(flowAlignment({ elements: [lane, element('map', 'context', box(0, 180)),
+    { key: 'cross', kind: 'dependency', detail: { from: 'lane', to: 'map', points: [{ x: 40, y: 130 }, { x: 40, y: 180 }] } }] }), null);
 });

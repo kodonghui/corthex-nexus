@@ -419,6 +419,41 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.deepEqual(server.positionsOf('context-move'),saved);
   });
 
+  await t.test('A moved current flow box and its line keep one translation across a region boundary', async () => {
+    const selector = 'button.stk.k-external';
+    await page.open(server.url + contextMove + '#view=flow', selector, 1440, 900);
+    const logical = () => server.positionsOf('context-move').find(row => row.key === 'move-external')
+      ?? { key: 'move-external', x: 650, y: 180 };
+    const geometry = () => read(`(() => {
+      const holder = document.querySelector('${selector}').closest('foreignObject');
+      const x = +holder.getAttribute('x')+6, y = +holder.getAttribute('y')+6;
+      const width = +holder.getAttribute('width')-12, height = +holder.getAttribute('height')-12;
+      const line = document.querySelector('svg.pic .pic-ln'), end = line.getPointAtLength(line.getTotalLength());
+      const connected = end.x>=x-1 && end.x<=x+width+1 && end.y>=y-1 && end.y<=y+height+1
+        && Math.min(Math.abs(end.x-x),Math.abs(end.x-x-width),Math.abs(end.y-y),Math.abs(end.y-y-height))<=1;
+      return { x, y, connected };
+    })()`);
+    const before = { ...logical() };
+    const shown = await geometry();
+    assert.ok(shown.connected);
+    // Cross from the context map through the gap occupied by a different display
+    // translation. The box follows the vertical drag without drifting horizontally.
+    const [x,y] = await page.point(selector);
+    await page.drag(x,y,x,y-100);
+    for (let attempt=0; attempt<100 && logical().y===before.y; attempt++) await delay(50);
+    const after = { ...logical() };
+    assert.ok(after.y < 130 && after.y < before.y, JSON.stringify(after));
+    assert.equal(after.x, before.x, 'vertical drag writes the original drawing X coordinate');
+    const translated = await geometry();
+    assert.equal(translated.x, shown.x);
+    assert.ok(translated.connected, JSON.stringify(translated));
+    await read('window.beforeAlignmentReload=true');
+    await page.send('Page.reload');
+    await page.until("!window.beforeAlignmentReload && !!document.querySelector('button.stk.k-external')");
+    assert.deepEqual(await geometry(), translated);
+    assert.deepEqual(logical(), after);
+  });
+
   await t.test('DDD contexts have distinct surfaces, readable boundaries and labels', async () => {
     await open(viewer(domain), '.pic-frame');
     for (const theme of ['light', 'dark']) {

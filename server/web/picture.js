@@ -145,47 +145,57 @@ export function flowDiagram(diagram) {
   }) };
 }
 
-// The old drawer centred the timeline above enormous card frames. The new drawer also
-// stacks regions by their centres. Give both the same left edge for display, without changing
-// the coordinate system of saved moves or explicit flow pins. Only aligned, vertically
-// separate regions can be translated independently. The offset interpolates through their
-// gaps so that every point, including empty canvas, has an exact inverse.
+// Both drawers stack regions by their centres. Give them the same left edge for display,
+// without changing the coordinate system of saved moves or explicit flow pins. A box
+// (including a moved one) and its lines always use its source region's rigid translation.
+// Absolute flow pins are points on the drawing, not anchors on elements: they use the
+// region at their Y coordinate, including the nearest one for a point in a gap.
 export function flowAlignment(diagram) {
   const regions = [[], [], []];
   const elements = diagram.elements ?? [];
   const lanes = new Set(elements.filter(e => e.kind === 'lane').map(e => e.key));
   const hotspots = new Set(elements.filter(e => e.kind === 'hotspot_lane').map(e => e.key));
   if (!lanes.size) return null;
+  const membership = new Map();
   for (const element of elements) {
     const box = element.detail?.box;
     if (!box) continue;
-    if (element.kind === 'lane' || lanes.has(element.parent)) regions[0].push(box);
-    else if (['context', 'external'].includes(element.kind)) regions[1].push(box);
-    else if (element.kind === 'hotspot_lane' || hotspots.has(element.parent)) regions[2].push(box);
+    let region;
+    if (element.kind === 'lane' || lanes.has(element.parent)) region = 0;
+    else if (['context', 'external'].includes(element.kind)) region = 1;
+    else if (element.kind === 'hotspot_lane' || hotspots.has(element.parent)) region = 2;
     else return null; // An older drawing without distinct regions retains its original geometry.
+    regions[region].push(box);
+    membership.set(element.key, region);
   }
   if (!regions[0].length || !regions[1].length) return null;
-  const bands = regions.filter(region => region.length).map(region => ({
+  const bands = regions.map((region, index) => region.length ? {
+    index,
     left: Math.min(...region.map(box => box.x)),
     top: Math.min(...region.map(box => box.y)),
     bottom: Math.max(...region.map(box => box.y + box.height)),
-  }));
+  } : null).filter(Boolean);
   if (bands.some((band, index) => index && band.top <= bands[index - 1].bottom)) return null;
-  // Anchor all three regions at the original timeline's left edge. No offset from the
-  // original wide context frames enters the visible bounds.
-  for (const band of bands) band.dx = bands[0].left - band.left;
-  function offset(y) {
-    for (let i = 0; i < bands.length; i++) {
-      const band = bands[i];
-      if (y <= band.bottom || i === bands.length - 1) return band.dx;
-      const next = bands[i + 1];
-      if (y < next.top) return band.dx + (next.dx - band.dx) * (y - band.bottom) / (next.top - band.bottom);
+  // The DDD drawer's lines belong to the context map. If a historical picture has a
+  // cross-region line, translating its ends by different amounts would break its path.
+  for (const element of elements) {
+    if (!Array.isArray(element.detail?.points)) continue;
+    const ends = endsOf(element);
+    const from = membership.get(ends?.from);
+    if (from === undefined || from !== membership.get(ends?.to)) return null;
+    membership.set(element.key, from);
+  }
+  const offsets = new Map(bands.map(band => [band.index, bands[0].left - band.left]));
+  function pointOffset(y) {
+    for (let i = 0; i < bands.length - 1; i++) {
+      if (y < (bands[i].bottom + bands[i + 1].top) / 2) return offsets.get(bands[i].index);
     }
-    return 0;
+    return offsets.get(bands.at(-1).index);
   }
   return {
-    project: (x, y) => x + offset(y),
-    unproject: (x, y) => x - offset(y),
+    offsetOf: (key) => offsets.get(membership.get(key)) ?? 0,
+    project: (x, y) => x + pointOffset(y),
+    unproject: (x, y) => x - pointOffset(y),
   };
 }
 
@@ -478,15 +488,16 @@ function expandBoard(view) {
   view.flowStart = alignment !== null;
   view.projectX = alignment?.project;
   view.unprojectX = alignment?.unproject;
-  const point = (value) => ({ ...value, x: alignment?.project(value.x, value.y) ?? value.x, y: project(value.y) });
-  const box = (value) => ({ ...point(value), height: project(value.y + value.height) - project(value.y) });
+  view.offsetXOf = alignment?.offsetOf;
+  const point = (value, key) => ({ ...value, x: value.x + (alignment?.offsetOf(key) ?? 0), y: project(value.y) });
+  const box = (value, key) => ({ ...point(value, key), height: project(value.y + value.height) - project(value.y) });
   const boxes = new Map([...place.boxes].map(([key, value]) => {
-    const display = box(value);
+    const display = box(value, key);
     display.height = Math.max(display.height, heights.get(key) ?? 0);
     return [key, display];
   }));
-  const lines = new Map([...place.lines].map(([key, points]) => [key, points.map(point)]));
-  const labels = new Map([...place.labels].map(([key, value]) => [key, value ? box(value) : value]));
+  const lines = new Map([...place.lines].map(([key, points]) => [key, points.map(value => point(value, key))]));
+  const labels = new Map([...place.labels].map(([key, value]) => [key, value ? box(value, key) : value]));
   return {
     ...place,
     bounds: boundsOf(boxes, lines, labels),

@@ -1004,9 +1004,7 @@ function keydown(state, element, event) {
   const shownY = state.view.projectY?.(at.y) ?? at.y;
   const targetY = shownY + way[1] * step;
   const logicalY = Math.round(state.view.unprojectY?.(targetY) ?? targetY);
-  const y = logicalY === at.y ? at.y + way[1] : logicalY;
-  const displayX = (state.view.projectX?.(at.x, at.y) ?? at.x) + way[0] * step;
-  const wanted = { x: state.view.unprojectX?.(displayX, y) ?? displayX, y };
+  const wanted = { x: at.x + way[0] * step, y: logicalY === at.y ? at.y + way[1] : logicalY };
   const to = { x: positionBound(wanted.x), y: positionBound(wanted.y) };
   moveTo(state, element.key, to);
   if (Math.abs(wanted.x) > 1_000_000 || Math.abs(wanted.y) > 1_000_000) {
@@ -1032,7 +1030,7 @@ function pointerdown(state, element, event) {
   const shape = state.view.shapes.get(element.key) ?? null;
   const drag = { key: element.key, start: { x: event.clientX, y: event.clientY }, at, holder, shape, moved: false, to: at, zoom: state.zoom,
     threshold: state.zoom < 0.25 ? 8 : DRAG_FROM, projectY: state.view.projectY, unprojectY: state.view.unprojectY,
-    projectX: state.view.projectX, unprojectX: state.view.unprojectX };
+    offsetX: state.view.offsetXOf?.(element.key) ?? 0 };
   if (!state.dragListeners.has(node)) {
     node.addEventListener('pointermove', (move) => dragged(state.drags.get(node), move));
     node.addEventListener('pointerup', (up) => dropped(state, node, up));
@@ -1053,10 +1051,8 @@ function dragged(drag, event) {
   if (!drag.moved && Math.hypot(dx, dy) < drag.threshold) return;
   drag.moved = true;
   const targetY = (drag.projectY?.(drag.at.y) ?? drag.at.y) + dy / drag.zoom;
-  const y = positionBound(Math.round(drag.unprojectY?.(targetY) ?? targetY));
-  const displayX = (drag.projectX?.(drag.at.x, drag.at.y) ?? drag.at.x) + Math.round(dx / drag.zoom);
-  drag.to = { x: positionBound(drag.unprojectX?.(displayX, y) ?? displayX), y };
-  drag.holder.setAttribute('x', (drag.projectX?.(drag.to.x, y) ?? drag.to.x) - PAD);
+  drag.to = { x: positionBound(drag.at.x + Math.round(dx / drag.zoom)), y: positionBound(Math.round(drag.unprojectY?.(targetY) ?? targetY)) };
+  drag.holder.setAttribute('x', drag.to.x + drag.offsetX - PAD);
   drag.holder.setAttribute('y', (drag.projectY?.(drag.to.y) ?? drag.to.y) - PAD);
   // A flow box's shape is drawn apart from its button: it follows by an SVG transform, never a style.
   drag.shape?.setAttribute('transform', `translate(${drag.to.x - drag.at.x} ${drag.to.y - drag.at.y})`);
@@ -1070,7 +1066,7 @@ function cancelled(state, node) {
   if (state.dragNode === node) state.dragNode = null;
   updateHistoryControls(state);
   if (drag === undefined || !drag.moved) return;
-  drag.holder.setAttribute('x', (drag.projectX?.(drag.at.x, drag.at.y) ?? drag.at.x) - PAD);
+  drag.holder.setAttribute('x', drag.at.x + drag.offsetX - PAD);
   drag.holder.setAttribute('y', (drag.projectY?.(drag.at.y) ?? drag.at.y) - PAD);
   drag.shape?.removeAttribute('transform');
 }

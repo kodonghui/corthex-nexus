@@ -187,6 +187,12 @@ function populate(db, contextReferences) {
       { key: 'move-hotspot', kind: 'hotspot', parent: 'move-questions', name: '휴관일은?', detail: {
         box: { x: legacy ? 150 : 310, y: legacy ? 600 : 380, width: 148, height: 80 } } },
     ]);
+    if (!legacy) data.elements(diagram.drawing, [
+      { key: 'move-dependency', kind: 'dependency', name: '예약 확인', parent: 'CTX-001', detail: {
+        from: 'CTX-001', to: 'move-external', kind: 'call',
+        points: [{ x: 590, y: 246 }, { x: 650, y: 246 }],
+      } },
+    ]);
     if (legacy) {
       data.position(diagram.id, 'move-external', { x: 1200, y: 410 });
       data.position(diagram.id, 'move-hotspot', { x: 430, y: 700 });
