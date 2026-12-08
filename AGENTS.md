@@ -38,3 +38,9 @@ docker build -t nexus-ci-test -f deploy/seoul/Dockerfile .
 ```
 
 The tests check the hub pin, the public-safety rules on the tree, and the pinned hub reading `.corthex/` and running the push job's lines on this tree without a server. `node --test` runs the v3 server's tests in `server/` with Node's own test runner. The browser suite uses the installed Chrome executable, or a Chromium executable selected with `CHROME_PATH`. The server has no dependency to install. `.github/workflows/check.yml` runs them all, the history check and Gitleaks over the whole history, and reports `all-checks`. When more v3 code arrives, add its tests and build to that workflow and to this list. No test uses real credentials or a paid API.
+
+## Development environment
+
+- Run project code, tests, package installation and databases inside this worktree's Docker environment: `./dev run <command>`. Use `./dev setup` to prepare it.
+- Use git, gh, orca and file inspection on the host. Do not run project runtimes or tests directly on the host.
+- Keep secrets out of the image, Compose configuration and repository. Use separate test data; never attach production volumes.
