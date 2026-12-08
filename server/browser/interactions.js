@@ -497,9 +497,23 @@ test('NEXUS interactions in Chromium', async (t) => {
       await delay(150);
       const result=await inspect();
       assert.equal(result.zoom,1);
-      assert.ok(result.laneVisible && result.original && result.offset>=4800,JSON.stringify(result));
+      assert.ok(result.laneVisible && result.original && result.offset>=4800 && result.connected,JSON.stringify(result));
       assert.deepEqual(server.positionsOf('fallback-flow'),before);
     }
+    // The last open page is the editable fallback. Its straddling event must
+    // not be able to trigger a different layout or jump its saved position.
+    const fixed = 'button.stk.k-event';
+    assert.ok(await read(`(() => {const b=document.querySelector('${fixed}'); const hint=document.getElementById(b.getAttribute('aria-describedby')); return b.hasAttribute('data-flow-position-fixed') && !b.hasAttribute('data-diagram-movable') && !!hint?.getBoundingClientRect().width;})()`));
+    const [x,y] = await page.point(fixed);
+    await page.drag(x,y,x,y+140);
+    await page.click(fixed);
+    for (const type of ['keyDown','keyUp']) await page.send('Input.dispatchKeyEvent', {
+      type, key:'ArrowDown', code:'ArrowDown', windowsVirtualKeyCode:40, modifiers:8,
+    });
+    await page.until("document.body.textContent.includes('저장 위치가 영역 경계에 걸쳐 있어 옮길 수 없어요.')");
+    await delay(600);
+    assert.deepEqual(server.positionsOf('fallback-flow'),before);
+    assert.ok((await inspect()).original);
     // An old saved position can straddle the boundary (no reflow) or be wholly in
     // the other band's coordinates (safe reflow). Both pin points must stay on it.
     for (const [path,name,x,y,original] of [
@@ -525,6 +539,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     await delay(150);
     assert.ok(await read("document.body.textContent.includes('영역을 안전하게 구분할 수 없어 원래 배치로 표시했어요.')"));
     assert.ok(await read("!document.body.textContent.includes('기존 위치와 핀을 지키기 위해 원래 배치로 표시했어요.')"));
+    assert.ok(await read("!document.querySelector('.domain-flow-relations').textContent.includes('그림에 표시할 상자가 없는 관계는 아래 목록에서 확인하세요.')"));
     assert.equal(await read("document.querySelector('svg.pic').getBoundingClientRect().width/document.querySelector('svg.pic').viewBox.baseVal.width"),1);
 
   });

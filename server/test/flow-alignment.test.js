@@ -55,3 +55,17 @@ test('a board without separate known regions is not interpreted as a stacked flo
   assert.equal(alignment.offsetForBox(box(20, 120, 100, 30)), 0);
   assert.equal(alignment.offsetForBox(box(20, 120, 100, 50)), null);
 });
+
+test('invalid box placeholders do not supply alignment extents', () => {
+  const lane = element('lane', 'lane', box(4828, 0, 3092, 1184));
+  const context = element('context', 'context', box(120, 1232, 260, 132));
+  const invalid = [
+    element('missing-x', 'context', { y: 1232, width: 260, height: 132 }),
+    element('zero-width', 'context', box(-10000, 1232, 0, 132)),
+    element('bad-width', 'context', { x: -10000, y: 1232, width: '260', height: 132 }),
+  ];
+  const alignment = flowAlignment({ elements: [lane, context, ...invalid] });
+  assert.equal(alignment.project(context.detail.box.x, context.detail.box.y), 4828);
+  assert.equal(alignment.offsetForBox(context.detail.box), 4708);
+  assert.equal(flowAlignment({ elements: [lane, ...invalid] }), null);
+});

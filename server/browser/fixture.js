@@ -171,8 +171,8 @@ function populate(db, contextReferences) {
       { key: 'loose', kind: 'policy', name: '예약 확인', detail: { box: { x: 5170, y: 10, width: 148, height: 80 } } },
       { key: 'CTX-001', kind: 'context', trace_id: 'CTX-001', name: '예약 관리', detail: { box: { x: 0, y: 148, width: 820, height: 360 } } },
       { key: 'command', kind: 'command', parent: 'CTX-001', name: '예약하기', detail: { box: { x: 50, y: 280, width: 148, height: 80 } } },
-      { key: 'cross', kind: 'dependency', name: '예약 알림', detail: { from: 'event', to: 'CTX-001', kind: 'event',
-        points: [{ x: 5024, y: 90 }, { x: 130, y: 148 }] } },
+      { key: 'cross', kind: 'dependency', name: '예약 알림', detail: { from: 'loose', to: 'CTX-001', kind: 'event',
+        points: [{ x: 5244, y: 90 }, { x: 820, y: 300 }] } },
     ]);
     if (name === 'loose-flow') data.elements(diagram.drawing, [
       { key: 'hidden-end', kind: 'dependency', name: '확인 요청', detail: { from: 'command', to: 'CTX-001', kind: 'call',

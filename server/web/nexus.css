@@ -331,7 +331,7 @@ svg.pic foreignObject{overflow:visible}
 .stk.k-hotspot,.sw.k-hotspot,.tag.k-hotspot{background:var(--corthex-sticky-hotspot)}
 .stk.k-hotspot.answered{background:var(--corthex-sticky-hotspot-answered)}
 .stk.k-external,.sw.k-external,.tag.k-external{background:var(--corthex-sticky-external-system)}
-button.stk[data-legacy-position-fixed]{cursor:pointer}
+button.stk:is([data-legacy-position-fixed],[data-flow-position-fixed]){cursor:pointer}
 .tag.k-event,.tag.k-command,.tag.k-aggregate,.tag.k-policy,.tag.k-read_model,.tag.k-hotspot,.tag.k-external{color:var(--corthex-sticky-text)}
 .stk .cw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stk .nm,.pbox .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:18px;font-weight:600}
