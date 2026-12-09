@@ -25,16 +25,24 @@ NEXUS v3 is rebuilt from stage 01 in this repository, starting on 2026-11-22. v2
 
 ## Checks
 
-Use Python 3.12 or later, Node 24, Git, Bash, Docker and Docker Compose. Prepare a clean checkout of the exact hub pin outside this checkout and set `CORTHEX_HUB_CHECKOUT` to it; the tests fetch nothing; the image build may fetch its pinned base image. Run before every commit:
+Use Python 3.12 or later, Node 24, Git, Bash, Docker and Docker Compose. Run the following before every commit. The hub checkout is outside the worktree but inside the dev container; repeat its preparation if the container is recreated. The tests fetch nothing; the image build may fetch its pinned base image:
 
 ```sh
-python tools/fetch_hub_ref.py --destination <path-outside-this-checkout>
-python -m unittest discover -s tests -v
-python tools/public_history_check.py HEAD
-(cd server && node --test)
-(cd server && node --test browser/interactions.js)
+./dev run python tools/fetch_hub_ref.py --destination /tmp/nexus-hub
+./dev run env CORTHEX_HUB_CHECKOUT=/tmp/nexus-hub python -m unittest discover -s tests -v
+./dev run python tools/public_history_check.py HEAD
+(cd server && ../dev run node --test)
+(cd server && ../dev run node --test browser/interactions.js)
+# The following Docker infrastructure checks run on the host.
 NEXUS_ENV_FILE=/dev/null NEXUS_DATA_PATH=/tmp/nexus-data-example NEXUS_BACKUP_PATH=/tmp/nexus-backup-example NEXUS_PUBLIC_HOST=example.invalid NEXUS_MCP_HOST=example.invalid NEXUS_RELEASE=test NEXUS_BIND_PORT=18787 NEXUS_TUNNEL_CONFIG=/tmp/tunnel-example.yml NEXUS_TUNNEL_CREDENTIALS=/tmp/credentials-example.json docker compose -p nexus-ci -f deploy/seoul/compose.yaml --profile tunnel config --quiet
 docker build -t nexus-ci-test -f deploy/seoul/Dockerfile .
 ```
 
 The tests check the hub pin, the public-safety rules on the tree, and the pinned hub reading `.corthex/` and running the push job's lines on this tree without a server. `node --test` runs the v3 server's tests in `server/` with Node's own test runner. The browser suite uses the installed Chrome executable, or a Chromium executable selected with `CHROME_PATH`. The server has no dependency to install. `.github/workflows/check.yml` runs them all, the history check and Gitleaks over the whole history, and reports `all-checks`. When more v3 code arrives, add its tests and build to that workflow and to this list. No test uses real credentials or a paid API.
+
+## Development environment
+
+- Run project code, tests, package installation and databases inside this worktree's Docker environment: `./dev run <command>`. Use `./dev setup` to prepare it.
+- Use git, gh, orca and file inspection on the host. Do not run project runtimes or tests directly on the host.
+- Keep secrets out of the image, Compose configuration and repository. Use separate test data; never attach production volumes.
+- Check both pinned base-image digests monthly and update them through a pull request when needed.
