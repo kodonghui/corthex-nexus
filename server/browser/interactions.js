@@ -199,6 +199,26 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
   await page.click('.review-stage[data-stage="service-flow"]');
   await page.waitFor('.boardbox svg.k-user_flow');
   assert.equal(await read("document.querySelector('.service-phone-board')"), null);
+  const resize = (width) => page.send('Emulation.setDeviceMetricsOverride', {width,height:900,deviceScaleFactor:1,mobile:false});
+  // Open the standalone picture so only its viewport, not the panel route, changes.
+  for (const name of ['library-fallback','library-width-dependent']) {
+    await page.open(server.url + '/p/' + name, '.review-stage-grid', 390, 900);
+    await page.click('.review-stage[data-stage="service-flow"]');
+    await page.waitFor('.service-phone-board');
+    const large = await read("document.querySelector('.review-head-links a[aria-label^=크게]').href");
+    await page.open(large,'.service-phone-board',390,900);
+    await resize(1440);
+    if (name === 'library-fallback') {
+      await page.waitFor('.boardbox svg.k-user_flow');
+      await page.until("parseInt(document.querySelector('.review-tools output').textContent,10)<100");
+    } else {
+      await page.waitFor('.service-lane-board');
+      await waitLaneWidth();
+      assert.ok((await measure()).fits);
+    }
+    await resize(390);
+    await page.waitFor('.service-phone-board');
+  }
   // A pin is attached to its stable element slot, not to the viewport
   // or the original horizontal layout. It remains attached in both views.
   await page.open(server.url + '/p/library-simple', '.review-stage-grid', 1440, 900);

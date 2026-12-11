@@ -41,3 +41,16 @@ export const serviceExtraExamples = [
   ], [["A","B","대출 신청"],["B","C","도서 번호"],["C","D","대차 요청"],["D","E","도서 정보"]])],
   ["library-ungrouped", "도서 찾기", "# 도서 찾기\n\n```mermaid\nflowchart LR\n  A[검색] --> B[도서 선택]\n```"],
 ];
+
+// Valid grouped service flows whose handoff names need more routing room.
+serviceExtraExamples.push(['library-width-dependent', '대출 안내', source('대출 안내', [
+  ['customer','Customer',[['A','Request','사람']]],
+  ['staff','Staff',[['B','Review','사람']]],
+], [['A','B','long '.repeat(12).trim()]])]);
+serviceExtraExamples.push(['library-fallback', '대출 기록', source('대출 기록', [
+  ['customer','Customer',Array.from({length:6},(_,i)=>['A'+i,'Request '+i,'사람'])],
+  ['staff','Staff',Array.from({length:6},(_,i)=>['B'+i,'Review '+i,'사람'])],
+], Array.from({length:11},(_,i)=>[
+  (i%2?'B':'A')+Math.floor(i/2),(i%2?'A':'B')+Math.floor((i+1)/2),
+  i===0?'long '.repeat(50).trim():'handoff',
+]))]);

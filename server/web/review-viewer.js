@@ -220,8 +220,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const service = serviceModel({ ...diagram, stage: row.stage });
   let lanesLayout = service && serviceLayout(service);
   let laneColumn = service && serviceColumn(service);
-  let observedServiceWidth = 0;
-  const servicePhone = globalThis.matchMedia('(max-width: 671px)');
+  const servicePhone = globalThis.matchMedia?.('(max-width: 671px)') ?? { matches: false };
   const model = visual ? overlayModel(display) : null;
   let ended = false;
   let zoom = 1;
@@ -230,10 +229,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let startAtLane = false;
   let view = null;
   const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-    if (service && !servicePhone.matches && view?.svg && pictureSlot.clientWidth &&
-        pictureSlot.clientWidth!==observedServiceWidth) {
-      observedServiceWidth=pictureSlot.clientWidth;
-      const available = view.service ? view.box.clientWidth : pictureSlot.clientWidth-17;
+    if (service && !servicePhone.matches && view?.svg) {
+      // Both boards reserve a stable gutter. Measure the actual board,
+      // including on the first observer callback after changing views.
+      const available = view.box.clientWidth;
       const column = serviceColumn(service, available);
       if (available>0 && column!==laneColumn) {
         laneColumn=column;
@@ -752,12 +751,11 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
 
   const onServiceViewport = () => {
     zoom = 1;
-    fit = false;
-    observedServiceWidth = 0;
+    fit = !lanesLayout;
     drawPicture();
     drawSide();
   };
-  if (service) servicePhone.addEventListener('change', onServiceViewport);
+  if (service) servicePhone.addEventListener?.('change', onServiceViewport);
   drawActions();
   drawPicture();
   drawControls();
@@ -777,7 +775,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       drawActions();
       if (tab === 'history') drawSide();
     },
-    end() { ended = true; frame?.end(); sizeObserver?.disconnect(); if (service) servicePhone.removeEventListener('change', onServiceViewport); },
+    end() { ended = true; frame?.end(); sizeObserver?.disconnect(); if (service) servicePhone.removeEventListener?.('change', onServiceViewport); },
   };
 }
 

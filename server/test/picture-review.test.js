@@ -118,14 +118,18 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   // or changing ordinary user-flow review policy.
   const service = s.diagram(project, { stage: 'service-flow', kind: 'user_flow', sourceKey: 'service.md' });
   const userFlow = s.diagram(project, { stage: 'user-flow', kind: 'user_flow', sourceKey: 'user.md' });
-  s.elements(service.drawing, [{ key: 'lane', kind: 'lane' }, { key: 'A', kind: 'step', parent: 'lane' }]);
+  s.elements(service.drawing, [
+    { key: 'lane', kind: 'lane' }, { key: 'A', kind: 'step', parent: 'lane' },
+    ...['removed', 'unreadable', 'left_out'].map(status => ({ key: status, kind: 'step', parent: 'lane', status })),
+  ]);
   const servicePins = diagram(ownerProject, service) + '/pins';
   const serviceBody = { ...addBody, drawing: idOf('dw', service.drawing), screen: 'service:1', x: 0.5, y: 0.25 };
   const ownerService = await post(servicePins, serviceBody);
   assert.equal(ownerService.status, 201);
   assert.equal(ownerService.json.pin.screen, 'service:1');
+  assert.ok((await agentTodo()).pins.some(pin => pin.id === ownerService.json.pin.id));
   assert.equal((await post(diagram(agentProject, service) + '/pins', serviceBody, agent)).status, 201);
-  for (const body of [{ ...serviceBody, screen: 'service:0' }, { ...serviceBody, screen: 'service:999' }, { ...serviceBody, x: 2 }, { ...serviceBody, screen: 'contexts:1' }]) {
+  for (const body of [...[0,2,3,4].map(slot => ({ ...serviceBody, screen: 'service:' + slot })), { ...serviceBody, screen: 'service:999' }, { ...serviceBody, x: 2 }, { ...serviceBody, screen: 'contexts:1' }]) {
     assert.equal((await post(servicePins, body)).status, 400);
   }
   assert.equal((await post(diagram(ownerProject, userFlow) + '/pins', { ...serviceBody, drawing: idOf('dw', userFlow.drawing) })).status, 404);

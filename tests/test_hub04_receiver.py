@@ -26,6 +26,11 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                                  (locate_hub() / "tests/fixtures/hub04" / name).read_bytes())
 
     def test_new_project_needs_first_and_the_authenticated_formats(self):
+        for sitemap_source in ("docs/navigation/sitemap.yaml", "docs/screens/sitemap.yaml"):
+            with self.subTest(sitemap_source=sitemap_source):
+                self.check_current_layout(sitemap_source)
+
+    def check_current_layout(self, sitemap_source):
         node = node_program(self, "0.4 receiver")
         with tempfile.TemporaryDirectory(prefix="nexus-current-layout-") as folder:
             base = Path(folder)
@@ -48,7 +53,7 @@ class CurrentSnapshotReceiver(unittest.TestCase):
             write(".corthex/project.json", json.dumps({
                 "name": NAME, "title": "Library service", "stages": {
                     "brief": {"source": "docs/brief/brief.md"},
-                    "wireframe": {"source": "docs/screens/sitemap.yaml", "screens": "docs/screens/"},
+                    "wireframe": {"source": sitemap_source, "screens": "docs/screens/"},
                     "integration": {"source": "docs/integration/integration.md"},
                 },
             }))
@@ -63,7 +68,9 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                   "\n## Final cases\n\n| SPEC | Case | API | Status code | Test |\n| --- | --- | --- | --- | --- |\n"
                   "| SPEC-001 | issued | API-001#201 | 201 | TC-001 |\n"
                   "| SPEC-001 | denied | API-001#409 | 409 | TC-002 |\n")
-            write("docs/screens/sitemap.yaml", "- id: SCR-001\n  name: Books\n  path: /books\n")
+            write(sitemap_source, "- id: SCR-001\n  name: Books\n  path: /books\n")
+            write("docs/screens/SCR-001.md", "# SCR-001 Books\n\n| State | Description | From responses |\n"
+                  "| --- | --- | --- |\n| SCR-001#normal | Show books | API-001#200 |\n")
             write("docs/screens/wireframes.html", "<!doctype html><title>Books</title><p>Borrow a book</p>\n")
             write("docs/integration/integration.md", "# Integration\n\nSPEC-001 links API-001 and SCR-001.\n")
             git("init", "-q", "-b", "main")
@@ -132,6 +139,21 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 self.assertEqual([(item["trace_id"], item["name"]) for item in details["elements"]],
                                  [("SPEC-001", "Borrow a book")])
                 self.assertIn("TC-002", [link["id"] for link in details["elements"][0]["detail"]["links"]])
+                # The same SCR is held by the sitemap and Markdown definition.
+                # The final hub supplies distinct source paths without a diagram ID.
+                wire = {d["kind"]: d["id"] for d in stages["wireframe"]["diagrams"]}
+                for source, kind in ((sitemap_source, "sitemap"),
+                                     ("docs/screens/SCR-001.md", "screen_states")):
+                    result = subprocess.run([sys.executable, str(locate_hub() / SKILL / "scripts/hub.py"),
+                                             "--home", str(home), "propose", NAME, "--stage", "wireframe",
+                                             "--item", "SCR-001", "--source-file", str(repo / source),
+                                             "--reason", "Review source", "--change", "Keep source",
+                                             "--session", "fixture-review", "--json"],
+                                            cwd=repo, env=env, capture_output=True, text=True, timeout=90)
+                    self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+                    output = json.loads(result.stdout.strip().splitlines()[-1])
+                    self.assertEqual(output["answer"]["diagram"], wire[kind])
+                    self.assertEqual(output["answer"]["changes"], [])
             finally:
                 server.close()
 

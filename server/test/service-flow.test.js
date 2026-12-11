@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { serviceExamples } from '../browser/service-examples.js';
 import { userFlow } from '../src/user-flow.js';
-import { serviceModel, serviceLayout, fallbackServicePoint } from '../web/service-flow.js';
+import { serviceModel, serviceLayout, fallbackServicePoint, servicePinAnchor } from '../web/service-flow.js';
 
 const modelOf = (text, stage = 'service-flow') => serviceModel({
   ...userFlow({ text, stage, key: 'flow.md' }), stage, kind: 'user_flow',
@@ -73,4 +73,40 @@ test('a service slot can still locate its original drawing anchor in the fallbac
   assert.deepEqual(at(1), { x:275, y:250 });
   assert.deepEqual(at(2), { x:10, y:10 });
   assert.equal(at(3), null);
+});
+
+
+test('service lane text follows review cleanup while retaining explicit trace IDs', () => {
+  const diagram = userFlow({ text: serviceExamples[0][2], stage: 'service-flow', key: 'flow.md' });
+  const lane = diagram.elements.find(e => e.kind === 'lane');
+  lane.name += ' https://example.invalid/path';
+  const step = diagram.elements.find(e => e.kind === 'step');
+  step.detail.action_lines = ['대출 신청 REQ-999 https://example.invalid/path 38a1234 dg_000000000001'];
+  const arrow = diagram.elements.find(e => e.kind === 'arrow');
+  arrow.name = '전달 38a1234';
+  const model = serviceModel({ ...diagram, stage: 'service-flow', kind: 'user_flow' });
+  assert.equal(model.lanes[0].name, '고객');
+  assert.deepEqual(model.steps.find(s => s.element === step).lines, ['대출 신청']);
+  assert.deepEqual(model.steps.find(s => s.element === step).ids, ['REQ-001']);
+  assert.equal(model.edges.find(e => e.element === arrow).name, '전달');
+});
+
+test('absolute service pins use actual fallback boxes and rerouted labels and lines', () => {
+  const action = { key: 'action', detail: { box: {x:0,y:0,width:100,height:80} } };
+  const handoff = { key: 'handoff', detail: { label_box: {x:0,y:100,width:50,height:20} } };
+  const edge = { key: 'edge', detail: { points: [{x:0,y:200},{x:10,y:200}] } };
+  const place = {
+    boxes: new Map([['action', {x:100,y:200,width:100,height:80}]]),
+    labels: new Map([['handoff', {x:250,y:240,width:50,height:20}]]),
+    lines: new Map([['edge', [{x:350,y:260},{x:390,y:260}]]]),
+  };
+  const view = { place, service: {
+    model: { steps: [{slot:1,element:action}], edges:[{slot:2,element:handoff},{slot:3,element:edge}] },
+    anchors: new Map([[1,'action'],[2,'handoff'],[3,'line']]),
+  } };
+  const at = (x,y) => servicePinAnchor(view, {screen:null,x,y});
+  assert.deepEqual(at(150,240), {anchor:'action',x:0.5,y:0.5});
+  assert.deepEqual(at(275,250), {anchor:'handoff',x:0.5,y:0.5});
+  assert.deepEqual(at(370,260), {anchor:'line',x:0.5,y:0.5});
+  assert.equal(at(50,40), null);
 });

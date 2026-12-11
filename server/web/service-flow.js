@@ -1,6 +1,7 @@
 // A read-only projection of service-flow subgraphs. It does not write positions
 // or change the original drawing. User-flow diagrams use their existing layout.
 import { h, s } from './dom.js';
+import { reviewText } from './review-text.js';
 
 const KINDS = new Set(['terminal', 'step', 'decision', 'document', 'store', 'llm', 'grading']);
 const ROLES = new Map([
@@ -60,7 +61,7 @@ export function serviceModel(diagram) {
   for (const [slot, e] of elements.entries()) {
     if (e.kind === 'lane') continue;
     if (['removed', 'unreadable', 'left_out'].includes(e.status)) return null;
-    if (e.kind === 'arrow') { edges.push({ slot, element: e, from: e.detail?.from, to: e.detail?.to, name: e.name, label: null }); continue; }
+    if (e.kind === 'arrow') { edges.push({ slot, element: e, from: e.detail?.from, to: e.detail?.to, name: reviewText(e.name), label: null }); continue; }
     const lane = laneByKey.get(e.parent);
     if (!KINDS.has(e.kind) || lane === undefined || !e.detail?.box || !Array.isArray(e.detail.lines)
         || (e.detail.action_lines !== undefined && !Array.isArray(e.detail.action_lines))) return null;
@@ -70,7 +71,8 @@ export function serviceModel(diagram) {
     if (!e.detail.action_lines && role && lines.at(-1) === role) lines.pop();
     // Do not guess at other markup/directives. The earlier drawing is still available.
     if (!lines.length || lines.some(line => typeof line !== 'string' || /<\/?[a-z][^>]*>/iu.test(line)) || (role && !roleClass(role))) return null;
-    steps.push({ slot, element: e, lane, lines, role, ids: Array.isArray(e.detail.ids) ? e.detail.ids : [] });
+    const readable = lines.map(line => reviewText(line)).filter(Boolean);
+    steps.push({ slot, element: e, lane, lines: readable.length ? readable : ['이름 없는 항목'], role, ids: Array.isArray(e.detail.ids) ? e.detail.ids : [] });
   }
   if (!steps.length || steps.length > 100 || edges.length > 200) return null;
   const byKey = new Map(steps.map(step => [step.element.key, step]));
@@ -97,7 +99,7 @@ export function serviceModel(diagram) {
       incoming.set(target, incoming.get(target) - 1);
     }
   }
-  return { lanes, steps: ordered, edges, byKey };
+  return { lanes: lanes.map(lane => ({ ...lane, name: reviewText(lane.name, '이름 없는 항목') })), steps: ordered, edges, byKey };
 }
 
 // At reading size lanes fill the available width up to 280px each. Keep
@@ -369,18 +371,20 @@ export function servicePinAnchor(view, pin) {
   const match = SERVICE_PIN.exec(pin.screen);
   if (match) return { anchor: anchors.get(Number(match[1])), x: pin.x, y: pin.y };
   if (pin.screen !== null) return null;
-  // Agents can place a pin using the API's original drawing coordinates.
-  // Map only an actual old action or label to the corresponding anchor.
+  // Absolute pins use the same placement as the original drawing view,
+  // including saved moves and rerouted lines. Only locate actual anchors.
+  const place = view.displayPlace ?? view.place;
+  if (!place) return null;
   for (const step of model.steps) {
-    const b = step.element.detail.box;
-    if (inside(pin, b)) return { anchor: anchors.get(step.slot), x: clamp((pin.x-b.x)/b.width), y: clamp((pin.y-b.y)/b.height) };
+    const b = place.boxes.get(step.element.key);
+    if (b && inside(pin, b)) return { anchor: anchors.get(step.slot), x: clamp((pin.x-b.x)/b.width), y: clamp((pin.y-b.y)/b.height) };
   }
   for (const edge of model.edges) {
-    const b = edge.element.detail?.label_box;
+    const b = place.labels.get(edge.element.key);
     if (b && inside(pin, b)) return { anchor: anchors.get(edge.slot), x: clamp((pin.x-b.x)/b.width), y: clamp((pin.y-b.y)/b.height) };
   }
   const nearest = model.edges.map(edge => ({
-    edge, ...nearestPathPoint(pin, edge.element.detail?.points ?? []),
+    edge, ...nearestPathPoint(pin, place.lines.get(edge.element.key) ?? []),
   })).sort((a,b) => a.distance-b.distance)[0];
   if (nearest?.distance <= 8) return { anchor: anchors.get(nearest.edge.slot), x: nearest.fraction, y: 0.5 };
   return null;

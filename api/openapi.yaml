@@ -12686,7 +12686,7 @@ components:
           maxLength: 1000000
         source_path:
           type: string
-          description: "The repository path of the file that source_text is the whole proposed text of, as the hub's picture names its files, such as db/nexus.sql. NEXUS reads source_text as that file and keeps what the drawing read from its other files. A drawing read from several files needs it; where the drawing reads one file it may be left out, and when sent it names that file. A path that names no file the drawing reads is refused as invalid_request. It comes only with source_text and is not kept."
+          description: "The repository path of the file that source_text is the whole proposed text of, as the hub's picture names its files, such as db/nexus.sql. NEXUS reads source_text as that file and keeps what the drawing read from its other files. For a current wireframe proposal without diagram or comment, the path first selects the matching sitemap or Markdown screen definition within the requested part, then the items select its drawing. HTML wireframe previews take comments, not trace-item proposals. A drawing read from several files needs it; where the drawing reads one file it may be left out, and when sent it names that file. A path that names no file the drawing reads is refused as invalid_request. It comes only with source_text and is not kept."
           minLength: 1
           maxLength: 300
         comment:

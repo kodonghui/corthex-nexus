@@ -389,6 +389,70 @@ test('format completion keeps history and independently adds the keyed wireframe
   assert.equal(row(stillThere, 'user-flow').diagrams[0].removed, false);
 });
 
+test('current wireframe proposals use the exact source within the requested scope', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db, migrations);
+  const data = seed(db);
+  const server = await startServer({ store: db, gate: localGate().gate, routes: ROUTES });
+  t.after(async () => { await server.close(); db.close(); });
+  const headers = { ...data.agent.headers, 'Content-Type': 'application/json' };
+  const value = fixture('current-0.4');
+  value.project.name = 'library-wireframe-path';
+  value.project.parts = ['web'];
+  assert.equal((await server.send({ method: 'POST', path: '/api/snapshots',
+    headers, body: JSON.stringify(value) })).status, 201);
+  const wire = row(readProject(db, value.project.name), 'wireframe').diagrams;
+  const sitemap = wire.find((item) => item.kind === 'sitemap').id;
+  const screen = wire.find((item) => item.kind === 'screen_states').id;
+  const propose = (fields) => server.send({
+    method: 'POST', path: '/api/spaces/' + value.project.name + '/proposals',
+    headers: { ...headers, 'Nexus-Session': 'fixture-proposal', 'Idempotency-Key': `"${newId('nw')}"` },
+    body: JSON.stringify({ part: '', stage: 'wireframe', items: ['SCR-001'], reason: 'Review source',
+      change: 'Keep it', ...fields }),
+  });
+  // No new path hint: retain the existing element-holder precedence.
+  const defaultProposal = await propose({});
+  assert.equal(defaultProposal.status, 201);
+  assert.equal(defaultProposal.json.diagram, sitemap);
+  const yaml = '- id: SCR-001\n  name: Books\n  path: /books\n  flows: [FL-001]\n  terms: none\n';
+  const markdown = value.pictures.find((picture) => picture.key === 'docs/screens/SCR-001.md').source.text;
+  for (const [source_path, source_text, diagram] of [
+    ['docs/screens/sitemap.yaml', yaml, sitemap],
+    ['docs/screens/SCR-001.md', markdown, screen],
+  ]) {
+    const answer = await propose({ source_path, source_text });
+    assert.equal(answer.status, 201);
+    assert.equal(answer.json.diagram, diagram);
+    assert.deepEqual(answer.json.changes, []);
+  }
+  for (const fields of [
+    { source_path: 'docs/screens/not-read.md', source_text: markdown },
+    { source_path: 'docs/screens/wireframes.html', source_text: markdown },
+    { diagram: sitemap, source_path: 'docs/screens/SCR-001.md', source_text: markdown },
+    { stage: '07-sitemap', source_path: 'docs/screens/SCR-001.md', source_text: markdown },
+    { stage: '08-screen-states', source_path: 'docs/screens/sitemap.yaml', source_text: yaml },
+    { comment: defaultProposal.json.thread, source_path: 'docs/screens/SCR-001.md', source_text: markdown },
+  ]) {
+    const refusal = await propose(fields);
+    assert.equal(refusal.status, 400);
+    assert.equal(refusal.json.field, 'source_path');
+  }
+  assert.equal((await propose({ part: 'web', source_path: 'docs/screens/SCR-001.md', source_text: markdown })).json.code, 'not_drawn');
+  const wrongItem = await propose({ items: ['SCR-999'], source_path: 'docs/screens/SCR-001.md', source_text: markdown });
+  assert.equal(wrongItem.json.code, 'item_not_found');
+  // The normal database enforces json_valid(detail). Simulate damaged
+  // historical evidence in this disposable in-memory store only.
+  db.exec('PRAGMA ignore_check_constraints=ON');
+  db.exec("UPDATE elements SET detail='not-json' WHERE drawing_id IN (SELECT w.id FROM drawings w JOIN diagrams d ON d.id=w.diagram_id WHERE d.kind='sitemap')");
+  db.exec('PRAGMA ignore_check_constraints=OFF');
+  const exact = await propose({ source_path: 'docs/screens/SCR-001.md', source_text: markdown });
+  assert.equal(exact.status, 201);
+  assert.equal(exact.json.diagram, screen);
+  const damaged = await propose({ source_path: 'docs/screens/sitemap.yaml', source_text: yaml });
+  assert.equal(damaged.status, 400);
+  assert.equal(damaged.json.field, 'source_path');
+});
+
 test('a newly carried map can replace the old item-table fallback on the same revision', async (t) => {
   const db = new DatabaseSync(':memory:');
   migrate(db, migrations);
