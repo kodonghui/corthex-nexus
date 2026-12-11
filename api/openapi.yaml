@@ -9302,7 +9302,7 @@ paths:
       x-corthex:
         id: API-296
         spec: [SPEC-056]
-        tables: [TBL-147, TBL-151, TBL-152, TBL-173]
+        tables: [TBL-147, TBL-151, TBL-152, TBL-153, TBL-173]
         release: Must
         family: owner
       security:
@@ -9526,7 +9526,7 @@ paths:
       x-corthex:
         id: API-297
         spec: [SPEC-056]
-        tables: [TBL-147, TBL-151, TBL-152, TBL-173]
+        tables: [TBL-147, TBL-151, TBL-152, TBL-153, TBL-173]
         release: Must
         family: agent
       security:
@@ -11903,7 +11903,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
-          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> with relative x/y in [0,1], or flow with drawing coordinates). Null is accepted as original flow coordinates for compatibility."
+          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> with relative x/y in [0,1], or flow with drawing coordinates). For a service-flow drawing, service:<element slot> uses relative x/y in [0,1]. Null is accepted as original flow coordinates."
         note:
           type: string
           maxLength: 2000
@@ -11940,7 +11940,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
-          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> or flow); null is also accepted for original flow coordinates."
+          description: "Mockup screen name, or DDD board view and anchor (contexts:<slot> or flow); service:<element slot> names a service-flow element; null is also accepted for original drawing coordinates."
         note:
           type: string
           maxLength: 2000
@@ -12020,7 +12020,7 @@ components:
         screen:
           type: [string, "null"]
           maxLength: 200
-          description: "For a DDD board, contexts:<slot> selects a card-view anchor with x/y fractions from 0 to 1; flow selects drawing coordinates. Null remains accepted for compatibility with original flow coordinates; those pins retain their notes. For a mockup, the screen name or null."
+          description: "For a DDD board, contexts:<slot> selects a card-view anchor with x/y fractions from 0 to 1; flow selects drawing coordinates. Null remains accepted for compatibility with original flow coordinates; those pins retain their notes. For a mockup, the screen name or null. For a service flow, service:<element slot> uses x/y fractions from 0 to 1, or null for original drawing coordinates."
         note:
           type: string
           minLength: 1

@@ -13,6 +13,7 @@ import { cleanReviewTree, contextNamesOf, DDD_REFERENCE_KINDS, documentReference
 import { stageOf, STAGES } from './stages.js';
 import { hasLegacyApproval, stageEvidence } from './stage-evidence.js';
 import { matchesScreenScope } from './stage-keys.js';
+import { serviceModel, serviceLayout, serviceColumn, servicePicture, servicePinPoint, servicePinAnchor, servicePoint, serviceLegend, fallbackServicePoint } from './service-flow.js';
 import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 // Stable DOM slots within one drawing; a viewport change does not change their order.
@@ -159,10 +160,11 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const discussion = diagram?.threads?.find((thread) => thread.state === 'open');
   const hasChanges = diagram?.since_confirmation || diagram?.overlays?.some((change) => change.state === 'accepted');
   const reviewed = !comparison && diagram && reviewKind(diagram.kind) && !diagram.removed;
+  const pinReview = reviewed || (!comparison && diagram?.kind === 'user_flow' && row.stage === 'service-flow' && !diagram.removed);
   const visual = diagram && (SVG_KINDS.has(diagram.kind) || ['screen_states', 'mockup', 'wireframe_page'].includes(diagram.kind));
   const drawable = diagram?.drawing?.status === 'drawn' && !diagram.removed;
   const shownDrawing = drawable ? diagram.drawing.id : diagram?.last_drawn?.id;
-  const mayPin = reviewed && Boolean(shownDrawing);
+  const mayPin = pinReview && Boolean(shownDrawing);
   const actions = h('div', { class: 'review-actions' });
   const notice = h('div', { class: 'review-notice', role: 'status' });
   const drawingNotice = diagram?.drawing?.status === 'failed' ? h('p', { class: 'review-notice', role: 'status' }, diagram.last_drawn
@@ -200,8 +202,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         } },
       }, labels.get(other.id)))) : null,
     actions, drawingNotice, notice,
-    h('div', { class: reviewed || comparison ? 'review-content with-pins' : 'review-content' },
-      h('div', { class: 'review-media' }, pictureSlot), reviewed ? side : comparisonDetail));
+    h('div', { class: pinReview || comparison ? 'review-content with-pins' : 'review-content' },
+      h('div', { class: 'review-media' }, pictureSlot), pinReview ? side : comparisonDetail));
   if (!diagram) {
     if (!(row.stage === 'service-flow' && row.legacy_unsupplied)) {
       fill(pictureSlot, h('p', { class: 'empty' }, '아직 보낸 것이 없어요.'));
@@ -215,20 +217,50 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let current = diagram;
   let lastRead = diagram;
   const display = visual ? safePicture(diagram) : diagram;
+  const service = serviceModel({ ...diagram, stage: row.stage });
+  let lanesLayout = service && serviceLayout(service);
+  let laneColumn = service && serviceColumn(service);
+  const servicePhone = globalThis.matchMedia?.('(max-width: 671px)') ?? { matches: false };
   const model = visual ? overlayModel(display) : null;
   let ended = false;
   let zoom = 1;
   let minimum = MIN_ZOOM;
-  let fit = true;
+  let fit = !lanesLayout;
   let startAtLane = false;
   let view = null;
-  const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (isDomain && activeDomainView === 'contexts') drawMarkers(); else refit(); }) : null;
+  const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (service && !servicePhone.matches && view?.svg) {
+      // Both boards reserve a stable gutter. Measure the actual board,
+      // including on the first observer callback after changing views.
+      const available = view.box.clientWidth;
+      const column = serviceColumn(service, available);
+      if (available>0 && column!==laneColumn) {
+        laneColumn=column;
+        const old=view.box, left=old.scrollLeft, top=old.scrollTop;
+        const oldHeight=view.size.height, wasLanes=Boolean(view.service);
+        lanesLayout=serviceLayout(service,available);
+        if (!lanesLayout) fit=true;
+        else if (!view.service) { fit=false; zoom=1; }
+        drawPicture();
+        // A lane projection and the original drawing have unrelated coordinates.
+        // Preserve the scroll only within the same non-fitted view.
+        if (!fit && wasLanes===Boolean(view.service)) {
+          view.box.scrollLeft=left;
+          view.box.scrollTop=top*view.size.height/oldHeight;
+        }
+        drawSide();
+        return;
+      }
+    }
+    if (view?.service || isDomain && activeDomainView === 'contexts') drawMarkers();
+    if (view?.svg) refit();
+  }) : null;
   let frame = null;
   let frameReady = false;
   let placing = false;
   let point = null;
   let pins = [];
-  let pinLoad = reviewed ? 'loading' : 'ready';
+  let pinLoad = pinReview ? 'loading' : 'ready';
   let pinsExpanded = false;
   let tab = 'pins';
   let busy = false;
@@ -246,12 +278,22 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const inView = (pin) => !isDomain || (viewOfPin(pin) === activeDomainView && !(pin.screen === null && view?.diagram.legacyFlowLayout));
   const currentPins = () => pins.flatMap((pin, index) => pin.drawing === shownDrawing && pin.state !== 'closed' && inView(pin)
     ? [{ ...pin, label: String(index + 1) }] : []);
+  const absolutePin = pin => row.stage === 'service-flow' ? fallbackServicePoint(view, pin) : pin;
+  const servicePinLocated = pin => row.stage !== 'service-flow' || (view?.service ? Boolean(servicePinAnchor(view, pin)?.anchor) : Boolean(view && absolutePin(pin)));
 
   function drawMarkers() {
     const marks = point ? [...currentPins(), { ...point, label: '+', author: 'owner', state: 'open' }] : currentPins();
     if (frame) { frame.review(placing, marks); return; }
     const layer = view?.markerLayer;
     if (!layer) return;
+    if (view.service) {
+      fill(layer, marks.flatMap(pin => {
+        const at = servicePinPoint(view, pin);
+        return at ? [s('foreignObject', { x: at.x - 16, y: at.y - 16, width: 32, height: 32 },
+          button(pin.label, () => focusPin(pin.id), { class: `review-marker ${pin.author} ${pin.state}`, 'aria-label': `핀 ${pin.label}`, tabindex: pin.id ? 0 : -1 }))] : [];
+      }));
+      return;
+    }
     if (isDomain && activeDomainView === 'contexts') {
       fill(layer, marks.flatMap((pin) => {
         const at = cardPoint(view.box, pin);
@@ -261,13 +303,15 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       return;
     }
     const origin = view.origin ?? { x: 0, y: 0 };
-    fill(layer, marks.map((pin) => {
-      const left = ((view.projectX?.(pin.x, pin.y) ?? pin.x) - origin.x) * zoom;
-      const top = ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom;
+    fill(layer, marks.flatMap((pin) => {
+      const at = absolutePin(pin);
+      if (!at) return [];
+      const left = ((view.projectX?.(at.x, at.y) ?? at.x) - origin.x) * zoom;
+      const top = ((view.projectY?.(at.y) ?? at.y) - origin.y) * zoom;
       const marker = button(pin.label, () => focusPin(pin.id), {
         class: `review-marker ${pin.author} ${pin.state}`, 'aria-label': `핀 ${pin.label}`, tabindex: pin.id ? '0' : '-1',
       });
-      return s('foreignObject', { x: left - 16, y: top - 16, width: 32, height: 32 }, marker);
+      return [s('foreignObject', { x: left - 16, y: top - 16, width: 32, height: 32 }, marker)];
     }));
   }
 
@@ -283,6 +327,12 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (frame) { frame.locate(pin); return; }
     if (isDomain && activeDomainView !== viewOfPin(pin)) chooseDomainView(viewOfPin(pin));
     if (!inView(pin)) return;
+    if (view?.service) {
+      const found = servicePinAnchor(view, pin);
+      if (!found?.anchor) return;
+      found.anchor.scrollIntoView({ block: 'center', inline: 'center' });
+      return;
+    }
     if (isDomain && activeDomainView === 'contexts' && view?.box) {
       const at = cardPoint(view.box, pin);
       if (!at) return;
@@ -295,11 +345,13 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     }
     const board = view?.box;
     if (!board) return;
+    const at = absolutePin(pin);
+    if (!at) return;
     startAtLane = false;
     const origin = view.origin ?? { x: 0, y: 0 };
     board.scrollTo({
-      left: ((view.projectX?.(pin.x, pin.y) ?? pin.x) - origin.x) * zoom - board.clientWidth / 2,
-      top: ((view.projectY?.(pin.y) ?? pin.y) - origin.y) * zoom - board.clientHeight / 2,
+      left: ((view.projectX?.(at.x, at.y) ?? at.x) - origin.x) * zoom - board.clientWidth / 2,
+      top: ((view.projectY?.(at.y) ?? at.y) - origin.y) * zoom - board.clientHeight / 2,
     });
   }
 
@@ -307,16 +359,27 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const hidePins = isDomain && activeDomainView === 'contexts' && pinLoad === 'ready' && !pinsExpanded && pins.length === 0 && !placing && !point;
     root.setAttribute('class', hidePins ? 'picture-viewer domain-no-pins' : 'picture-viewer');
     if (isDomain) root.setAttribute('data-domain-view', activeDomainView);
-    const tools = view?.svg ? viewerZoomControls({
-      decrease: () => changeZoom(zoomStep(zoom, -1)),
-      increase: () => changeZoom(zoomStep(zoom, 1)),
+    const phone = view?.service?.phone;
+    const tools = view?.svg || phone ? viewerZoomControls({
+      decrease: () => changeZoom(phone ? zoom - 0.25 : zoomStep(zoom, -1)),
+      increase: () => changeZoom(phone ? zoom + 0.25 : zoomStep(zoom, 1)),
       fit: () => { controls.scrollIntoView?.({ block: 'nearest' }); refit(true); },
       original: () => changeZoom(1, undefined, undefined, true),
     }) : null;
     if (tools) {
-      tools.decrease.disabled = zoom <= minimum;
+      tools.decrease.disabled = zoom <= (phone ? 1 : minimum);
       tools.increase.disabled = zoom >= MAX_ZOOM;
       tools.value.textContent = `${Math.round(zoom * 1000) / 10}%`;
+      tools.fit.hidden = Boolean(phone);
+    }
+    if (view?.service) for (const anchor of view.service.anchors.values()) {
+      if (placing) {
+        anchor.setAttribute('tabindex', '0');
+        anchor.setAttribute('role', 'button');
+      } else {
+        anchor.removeAttribute('tabindex');
+        anchor.removeAttribute('role');
+      }
     }
     const zoomButtons = tools ? [...Object.values(tools), fitNotice] : [];
     fill(controls, zoomButtons, isDomain && reviewed && activeDomainView === 'contexts' ? button(hidePins ? '핀과 기록 보기' : '핀과 기록 접기', () => { pinsExpanded = hidePins; drawControls(); }, { disabled: pins.length > 0 || placing || !!point, 'aria-expanded': String(!hidePins) }) : null, mayPin ? button(placing ? '핀 남기는 중 · 그만두기' : '핀 남기기', () => {
@@ -327,7 +390,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       drawMarkers();
       drawSide();
     }, { 'aria-pressed': String(placing), class: 'btn primary review-control pin-toggle', disabled: busy || pinLoad !== 'ready' || (diagram.kind === 'mockup' && !frameReady) }) : null,
-    placing ? h('span', { class: 'review-point-help', role: 'status' }, '그림에서 고칠 곳을 누르세요.') : null);
+    placing ? h('span', { class: 'review-point-help', role: 'status' }, view?.service ? '고칠 동작이나 전달 항목을 선택하세요.' : '그림에서 고칠 곳을 누르세요.') : null);
   }
 
   function refit(requested = false) {
@@ -337,7 +400,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     const bottom = box.closest('dialog')?.getBoundingClientRect().bottom ?? globalThis.innerHeight;
     const room = bottom - Math.max(0, box.getBoundingClientRect().top);
     const height = room >= 180 ? Math.min(box.offsetHeight, room) : box.offsetHeight;
-    const measured = canvasFit(box, size, height);
+    const measured = canvasFit(box, view.serviceHeaderHeight ? { width: size.width, height: size.height + view.serviceHeaderHeight } : size, height);
     if (measured === null) return;
     if (startAtLane) {
       startAtLane = false;
@@ -353,6 +416,18 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   }
 
   function changeZoom(wanted, x, y, center = false) {
+    if (view?.service?.phone) {
+      const label = controls.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
+      zoom = Math.min(MAX_ZOOM, Math.max(1, Math.round(wanted * 4) / 4));
+      view.box.setAttribute('data-service-zoom', String(zoom));
+      drawMarkers();
+      drawControls();
+      if (label) {
+        const replacement = controls.querySelector(`[aria-label="${label}"]`);
+        (replacement?.disabled ? controls.querySelector('[aria-label="원래 크기"]') : replacement)?.focus();
+      }
+      return;
+    }
     startAtLane = false;
     const next = Math.max(minimum, clampZoom(wanted));
     fit = next === minimum;
@@ -372,6 +447,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     view.zoom = next;
     svg.setAttribute('width', size.width * zoom);
     svg.setAttribute('height', size.height * zoom);
+    view.serviceZoom?.(zoom);
     if (zoom < 0.64) svg.setAttribute('data-title-only', '');
     else svg.removeAttribute('data-title-only');
     updateContextHeads(svg, zoom);
@@ -438,14 +514,14 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       }, place: placement(display, new Map()), model,
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
     };
-    const nodes = pictureOf(next);
+    const nodes = service && (lanesLayout || servicePhone.matches) ? [servicePicture(next, service, lanesLayout, servicePhone.matches), serviceLegend(service)] : pictureOf(next);
     for (const node of nodes) {
       // Cards retain their explicit context IDs and use the context-aware text function. The
       // separate left-out list still uses the review's existing tracking cleanup.
-      if (node && !(isDomain && activeDomainView === 'contexts' && node === next.box)) cleanReviewTree(node, display.kind === 'ddd_board');
+      if (node && !next.service && !(isDomain && activeDomainView === 'contexts' && node === next.box)) cleanReviewTree(node, display.kind === 'ddd_board');
     }
     const cards = isDomain && activeDomainView === 'contexts';
-    const canvas = cards ? next.box : next.svg?.parentElement ?? h('div', { class: 'boardbox review-state-board' }, nodes);
+    const canvas = cards || next.service ? next.box : next.svg?.parentElement ?? h('div', { class: 'boardbox review-state-board' }, nodes);
     if (cards && mayPin) {
       next.markerLayer = s('svg', { class: 'domain-pin-layer', width: '100%', height: '100%' });
       canvas.append(next.markerLayer);
@@ -475,7 +551,20 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
         }
       });
     }
-    if (mayPin && next.svg) {
+    if (mayPin && next.service) {
+      next.markerLayer = s('svg', { class: 'review-marker-layer service-marker-layer', width: '100%', height: '100%' });
+      next.service.wrap.append(next.markerLayer);
+      const selectServicePoint = event => {
+        if (!placing || (event.type === 'keydown' && !['Enter', ' '].includes(event.key))) return;
+        const anchor = event.target.closest('[data-service-slot]');
+        if (!anchor) return;
+        event.preventDefault();
+        event.stopPropagation();
+        choosePoint(servicePoint(event, anchor));
+      };
+      canvas.addEventListener('click', selectServicePoint, true);
+      canvas.addEventListener('keydown', selectServicePoint, true);
+    } else if (mayPin && next.svg) {
       next.markerLayer = s('svg', { class: 'review-marker-layer', width: '100%', height: '100%' });
       canvas.append(next.markerLayer);
       canvas.addEventListener('click', (event) => {
@@ -495,7 +584,8 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     for (const node of next.nodes.values()) node.setAttribute('tabindex', '-1');
     sizeObserver?.disconnect();
     view = next;
-    fill(pictureSlot, next.svg || cards ? nodes : canvas);
+    fill(pictureSlot, next.svg || cards || next.service ? nodes : canvas);
+    if (next.service?.phone) sizeObserver?.observe(next.service.wrap, { box: 'border-box' });
     if (cards) sizeObserver?.observe(next.box, { box: 'border-box' });
     if (cards && initial && domainAddress.item) queueMicrotask(() => scrollToContext(canvas, domainAddress.item));
     if (next.svg) {
@@ -581,7 +671,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   }
 
   function drawSide() {
-    if (!reviewed) return;
+    if (!pinReview) return;
     const tabs = h('div', { class: 'review-side-tabs', 'aria-label': '핀과 기록 선택' },
       ...[['pins', `핀 ${pins.length}`], ['history', '기록']].map(([key, text]) =>
         button(text, () => { tab = key; drawSide(); side.querySelector(`[data-tab="${key}"]`)?.focus(); },
@@ -612,10 +702,10 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     button('메모 지우기', () => { point = null; keepNote(''); drawMarkers(); drawSide(); }, { disabled: busy })) : null;
     const cards = (state) => pins.flatMap((pin, index) => pin.state !== state ? [] : [
       h('li', { class: 'review-pin-card', 'data-pin': pin.id },
-        h('div', {}, button(`핀 ${index + 1}`, () => locatePin(pin), { disabled: pin.drawing !== shownDrawing }),
+        h('div', {}, button(`핀 ${index + 1}`, () => locatePin(pin), { disabled: pin.drawing !== shownDrawing || !servicePinLocated(pin) }),
           h('strong', {}, pin.author === 'claude' ? 'Claude' : '사용자님')),
         h('p', {}, reviewText(pin.note, '핀 메모')),
-        h('p', { class: 'review-pin-state' }, PIN_WORDS[pin.state], pin.drawing !== shownDrawing ? ' · 이전 그림에 남긴 핀이에요.' : isDomain ? ` · ${viewOfPin(pin) === 'contexts' ? '컨텍스트별' : '흐름 보드'}${(pin.screen === null && view?.diagram.legacyFlowLayout) ? ' · 이전 배치의 좌표예요. 메모는 보존됩니다.' : ''}` : null),
+        h('p', { class: 'review-pin-state' }, PIN_WORDS[pin.state], pin.drawing !== shownDrawing ? ' · 이전 그림에 남긴 핀이에요.' : isDomain ? ` · ${viewOfPin(pin) === 'contexts' ? '컨텍스트별' : '흐름 보드'}${(pin.screen === null && view?.diagram.legacyFlowLayout) ? ' · 이전 배치의 좌표예요. 메모는 보존됩니다.' : ''}` : !servicePinLocated(pin) ? ' · 원래 배치의 좌표예요. 메모는 보존됩니다.' : null),
         pin.fix_note ? h('p', {}, reviewText(pin.fix_note, '수정 기록')) : null,
         pin.pull_request?.startsWith('https://') ? h('a', { href: pin.pull_request, target: '_blank', rel: 'noopener noreferrer' }, '수정 근거 보기') : null,
         state === 'fixed' ? button('확인하고 닫기', () => perform(`${path}/pins`, { action: 'close', pin: pin.id },
@@ -663,10 +753,22 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     drawControls();
   }
 
+  const onServiceViewport = () => {
+    zoom = 1;
+    fit = !lanesLayout;
+    fitNotice.hidden = true;
+    fitNotice.textContent = '';
+    drawPicture();
+    drawSide();
+  };
+  if (service) {
+    if (servicePhone.addEventListener) servicePhone.addEventListener('change', onServiceViewport);
+    else servicePhone.addListener?.(onServiceViewport);
+  }
   drawActions();
   drawPicture();
   drawControls();
-  if (reviewed) loadPins();
+  if (pinReview) loadPins();
   return {
     element: root,
     comparison: comparison ? (meta, panel) => {
@@ -682,7 +784,13 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       drawActions();
       if (tab === 'history') drawSide();
     },
-    end() { ended = true; frame?.end(); sizeObserver?.disconnect(); },
+    end() {
+      ended = true; frame?.end(); sizeObserver?.disconnect();
+      if (service) {
+        if (servicePhone.removeEventListener) servicePhone.removeEventListener('change', onServiceViewport);
+        else servicePhone.removeListener?.(onServiceViewport);
+      }
+    },
   };
 }
 

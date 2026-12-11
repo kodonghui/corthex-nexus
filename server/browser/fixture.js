@@ -12,6 +12,7 @@ import { ROUTES } from '../src/routes.js';
 import { openStore } from '../src/store.js';
 import { dddBoard } from '../src/ddd-board.js';
 import { readDomainPicture } from '../src/domain-picture.js';
+import { serviceExamples, serviceExtraExamples } from './service-examples.js';
 import { seed } from '../test/seed.js';
 import { localGate, newId } from '../test/support.js';
 
@@ -236,7 +237,7 @@ function populate(db, contextReferences) {
   }
 }
 
-export async function startFixture({ folder, port = 0, contextReferences = false, stageKeys = false } = {}) {
+export async function startFixture({ folder, port = 0, contextReferences = false, stageKeys = false, serviceLanes = false } = {}) {
   const temporary = folder === undefined;
   if (stageKeys && !temporary) throw new Error('stage key examples require a temporary store');
   folder ??= mkdtempSync(join(tmpdir(), 'nexus-interaction-'));
@@ -266,6 +267,18 @@ export async function startFixture({ folder, port = 0, contextReferences = false
     if (temporary) rmSync(folder, { force: true, recursive: true });
   };
   try {
+    if (serviceLanes) {
+      const data = seed(db);
+      for (const [name, title, text] of [...serviceExamples, ...serviceExtraExamples]) {
+        const snapshot = JSON.parse(readFileSync(new URL('../test/fixtures/hub04/current-0.4.json', import.meta.url)));
+        Object.assign(snapshot.project, { name, title });
+        snapshot.pictures.find(picture => picture.stage === 'service-flow').source.text = text;
+        const pushed = await fetch(url + '/api/snapshots', {
+          method: 'POST', headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot),
+        });
+        if (pushed.status !== 201) throw new Error('service lane fixture was refused');
+      }
+    }
     if (stageKeys) {
       const data = seed(db);
       for (const [file, name, title] of [

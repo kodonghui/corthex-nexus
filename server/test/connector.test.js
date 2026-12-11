@@ -161,6 +161,20 @@ test('connector credentials stay isolated, expire when revoked, and views stay i
   assert.equal(unsupportedPicture.pin_drawing, null);
   const unsupportedPin = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 11, method: 'tools/call', params: { name: 'add_pin', arguments: { project: 'demo', diagram: idOf('dg', unsupported.id), drawing: idOf('dw', unsupported.drawing), x: 1, y: 1, note: 'pin', idempotency_key: newId('nw') } } });
   assert.equal(JSON.parse(unsupportedPin.json.result.content[0].text).code, 'diagram_not_found');
+  const service = data.diagram(space, { stage: 'service-flow', kind: 'user_flow', sourceKey: 'service.md' });
+  data.elements(service.drawing, [{key:'lane',kind:'lane'}, {key:'step',kind:'step',parent:'lane'}]);
+  const serviceArgs = {project:'demo',diagram:idOf('dg',service.id)};
+  const call = async (name, args) => {
+    const response = await request('POST', '/mcp', headers, {jsonrpc:'2.0',id:15,method:'tools/call',params:{name,arguments:args}});
+    assert.equal(response.status,200);
+    assert.notEqual(response.json.result.isError,true);
+    return JSON.parse(response.json.result.content[0].text);
+  };
+  const servicePicture = await call('get_picture',serviceArgs);
+  assert.equal(servicePicture.pin_drawing,idOf('dw',service.drawing));
+  await call('add_pin',{...serviceArgs,drawing:servicePicture.pin_drawing,screen:'service:1',x:.5,y:.5,note:'Service action',idempotency_key:newId('nw')});
+  const servicePins = await call('list_pins',serviceArgs);
+  assert.equal(servicePins.pins[0].screen,'service:1');
   const projectPage = async (offset, diagram_offset) => {
     const response = await request('POST', '/mcp', headers, { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'get_project', arguments: { project: 'demo', offset, diagram_offset } } });
     assert.equal(response.status, 200);

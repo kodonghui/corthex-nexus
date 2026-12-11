@@ -1,7 +1,7 @@
 import { checkConnector, connectorIsActive } from './connector-credentials.js';
 import { currentViews } from './current-view.js';
 import { readDiagram } from './diagram.js';
-import { needsPictureReview } from './picture-review.js';
+import { takesPicturePins } from './picture-review.js';
 import { requestKeyOf } from './keys.js';
 import { keyOf } from './ids.js';
 import { diagramPart } from './todo.js';
@@ -28,7 +28,7 @@ const tools = [
   ['get_picture', 'Read a picture', 'Read a picture and its elements and relationships. Use pin_drawing for add_pin; null means pins are unavailable. Follow next_offset; for a large element concatenate element_fragment using next_element_offset, then parse the joined JSON.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 }, element_offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
   ['get_document', 'Read a document', 'Give a stage to list its document paths, then give a path to read that document in chunks. Use the returned offset to continue.', { project: string, stage: string, path: string, offset: { type: 'integer', minimum: 0 } }, ['project']],
   ['list_pins', 'List pins', 'Read pins on a picture; use offset to continue.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
-  ['add_pin', 'Add a pin', 'Leave a pin on a DDD board or mockup as Claude. For a DDD board use flow for drawing coordinates; a card pin uses screen contexts:<anchor slot> and x/y from 0 to 1 within that slot. Null is still accepted for original flow coordinates; those pins retain their notes. Create an idempotency_key starting nw_ followed by 12 random characters from 0123456789abcdefghjkmnpqrstvwxyz; reuse it for retries.', { project: string, diagram: string, drawing: string, x: { type: 'number' }, y: { type: 'number' }, screen: { type: ['string', 'null'] }, note: string, idempotency_key: { type: 'string', pattern: '^nw_[0-9a-hjkmnp-tv-z]{12}$' } }, ['project', 'diagram', 'drawing', 'x', 'y', 'note', 'idempotency_key']],
+  ['add_pin', 'Add a pin', 'Leave a pin on a DDD board, service flow or mockup as Claude. For a service flow, prefer screen service:<zero-based element slot> and relative x/y from 0 to 1. Null uses original drawing coordinates: pins away from an action or handoff remain in the notes list, without a marker in the lane view. For a DDD board use flow for drawing coordinates; a card pin uses screen contexts:<anchor slot> and x/y from 0 to 1 within that slot. Null is still accepted for original flow coordinates; those pins retain their notes. Create an idempotency_key starting nw_ followed by 12 random characters from 0123456789abcdefghjkmnpqrstvwxyz; reuse it for retries.', { project: string, diagram: string, drawing: string, x: { type: 'number' }, y: { type: 'number' }, screen: { type: ['string', 'null'] }, note: string, idempotency_key: { type: 'string', pattern: '^nw_[0-9a-hjkmnp-tv-z]{12}$' } }, ['project', 'diagram', 'drawing', 'x', 'y', 'note', 'idempotency_key']],
 ].map(([name, title, description, properties, required]) => ({
   name, title, description: dataWarning + guidance + description,
   inputSchema: { type: 'object', properties, required, additionalProperties: false },
@@ -159,7 +159,7 @@ export function createMcp({ store, settings, now, write, log }) {
       const elements = value.elements ?? [];
       return pageRows(elements, offset, 100, (items, next_offset) => ({ url: link(stageHref(project, value.part, value.stage, { diagram })), id: value.id, project: value.project, part: value.part,
         stage: value.stage, kind: value.kind, name: value.name, drawing: value.drawing, last_drawn: value.last_drawn,
-        pin_drawing: !value.removed && needsPictureReview(value.kind) ? (value.drawing?.status === 'drawn' ? value.drawing : value.last_drawn)?.id ?? null : null,
+        pin_drawing: !value.removed && takesPicturePins(value.kind, value.stage) ? (value.drawing?.status === 'drawn' ? value.drawing : value.last_drawn)?.id ?? null : null,
         elements: items, next_offset }), args.element_offset ?? 0);
     }
     if (name === 'get_document') {
