@@ -564,6 +564,8 @@ html{scrollbar-gutter:stable}
 .review-stage-title{display:flex;gap:8px;font-weight:700}
 .review-stage-number{color:var(--text-secondary);font-variant-numeric:tabular-nums}
 .review-stage-state{color:var(--text-secondary)}
+.review-stage[aria-current="true"]{background:var(--tag-background-blue);border-color:var(--tag-color-blue);border-style:solid;color:var(--tag-color-blue);box-shadow:inset 3px 0 0 currentColor}
+.review-stage[aria-current="true"] :is(.review-stage-number,.review-stage-state){color:inherit}
 .nx[data-stage-open]:not([data-stage-modal]) > .view{margin-inline-end:var(--stage-panel-width)}
 .nx[data-stage-open]:not([data-stage-modal]) .review-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .stage-panel{position:fixed;z-index:9;inset:var(--shell-height) 0 0 auto;width:var(--stage-panel-width);height:calc(100dvh - var(--shell-height));max-width:none;max-height:none;padding:0;margin:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block-start:144px;background:var(--background);color:var(--text-primary);border:0;border-inline-start:1px solid var(--border-subtle-01);animation:review-in 240ms cubic-bezier(.2,0,0,1)}

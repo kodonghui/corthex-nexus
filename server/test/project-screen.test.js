@@ -328,6 +328,17 @@ describe('SCR-144', () => {
       assert.deepEqual(groups.map((group) => group.all('a', 'review-stage')[0].getAttribute('href')),
         [`/p/${NAME}/web/brief?view=picture`, `/p/${NAME}/api/brief?view=picture`]);
       assert.deepEqual(stageRows(page).map((row) => row.state).slice(0, 3), ['통과', '통과', '아직 없어요']);
+      const web = groups[0].all('a', 'review-stage')[0];
+      const api = groups[1].all('a', 'review-stage')[0];
+      web.click();
+      await page.settle();
+      assert.deepEqual([web.getAttribute('aria-current'), api.getAttribute('aria-current')], ['true', null]);
+      api.click();
+      await page.settle();
+      assert.deepEqual([web.getAttribute('aria-current'), api.getAttribute('aria-current')], [null, 'true']);
+      page.app.all('button', 'review-close')[0].click();
+      await page.settle();
+      assert.deepEqual([web.getAttribute('aria-current'), api.getAttribute('aria-current')], [null, null]);
     } finally {
       page.close();
     }

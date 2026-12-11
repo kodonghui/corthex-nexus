@@ -33,6 +33,17 @@ test('all fourteen server, browser and API keys have the same order', () => {
     'erd', 'api', 'wireframe', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation']);
 });
 
+test('stage labels keep the standard names separate from their explanations', () => {
+  assert.deepEqual(WEB_STAGES.map((stage) => stage.name), [
+    '기획서', '도메인 탐색', '요구사항·정책', '사용자 흐름', '와이어프레임', '기능 명세', 'ERD',
+    'API', '통합 명세', 'WBS', '목업', '개발', 'QA', '발표',
+  ]);
+  assert.deepEqual(WEB_STAGES.map((stage) => stage.title), [
+    '제품 기획서', '업무 흐름과 용어', '요구사항과 정책', '사용 순서', '화면 구조와 화면 설계서', '기능별 동작',
+    '데이터 관계도', 'API 계약', '기능·데이터·화면 연결', '작업 계획', '화면 시안', '개발 결과', '품질 검증', '발표 자료',
+  ]);
+});
+
 test('migration and rollback are atomic, repeatable and preserve related rows and both screen scopes', () => {
   const db = new DatabaseSync(':memory:');
   try {

@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { browser } from './chromium.js';
 import { LEGACY_STAGES, STAGE_KEYS } from '../web/stage-keys.js';
+import { STAGES } from '../web/stages.js';
 import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, fallbackFlow, flow, looseFlow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, savedCrossFlow, sideBySideFlow, startFixture, wideLegacy } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
@@ -21,9 +22,13 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
   const current = '/p/library-current';
   const read = page.evaluate;
   const figures = process.env.NEXUS_QA_SCREENSHOTS;
+  const selected = () => read("[...document.querySelectorAll('.review-stage[aria-current]')].map(a => a.dataset.stage)");
   const capture = async (name) => {
     if (!figures) return;
     mkdirSync(figures, { recursive: true });
+    // The panel narrows the grid; the pointer's former click coordinates can
+    // now be over another card. Capture the selection, not an unrelated hover.
+    await page.mouse('mouseMoved', 1, 1);
     await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
     await delay(350); // Capture the settled panel, not its opening transition.
     const shot = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
@@ -33,7 +38,10 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
     await page.open(server.url + path, '.review-stage-grid', width, 900);
     assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.dataset.stage)"), STAGE_KEYS);
     assert.deepEqual(await read("[...document.querySelectorAll('.review-stage-number')].map(a => Number(a.textContent))"), STAGE_KEYS.map((_, i) => i + 1));
-    assert.ok(await read("[...document.querySelectorAll('.review-stage-title')].every(a => /[가-힣]/.test(a.textContent))"));
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage-title')].map(a => a.textContent)"),
+      STAGES.map(({ number, name }) => number + name));
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.title)"), STAGES.map(({ title }) => title));
+    assert.deepEqual(await selected(), []);
     assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
   };
   for (const [path, name] of [[base, 'legacy'], [current, 'current']]) {
@@ -43,14 +51,45 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
       await capture(name + '-' + width);
       await page.click('.review-stage[data-stage="wireframe"]');
       await page.waitFor('.stage-panel[open] .stage-evidence');
+      assert.deepEqual(await selected(), ['wireframe']);
+      if (width === 1440) {
+        // Hover a different card after the four-column grid narrows to two.
+        // The opened stage must retain its distinct visual selection.
+        const other = '.review-stage[data-stage="requirements"]';
+        await page.mouse('mouseMoved', ...await page.point(other));
+        await page.until(`document.querySelector(${JSON.stringify(other)}).matches(':hover')`);
+        assert.deepEqual(await selected(), ['wireframe']);
+        assert.notEqual(await read("getComputedStyle(document.querySelector('.review-stage[aria-current]')).backgroundColor"),
+          await read(`getComputedStyle(document.querySelector(${JSON.stringify(other)})).backgroundColor`));
+      }
       const evidence = await read("document.querySelector('.stage-panel .stage-evidence').textContent");
       assert.match(evidence, /옛 단계 승인/);
       assert.match(evidence, /사이트맵/);
       assert.match(evidence, /화면 상태/);
       assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
       await capture(name + '-wireframe-' + width);
+      await page.click('.stage-panel .review-close');
+      await page.until("!document.querySelector('.stage-panel[open]')");
+      assert.deepEqual(await selected(), []);
     }
   }
+  // Switching cards and going back or forward follow the panel address, not
+  // focus or hover. Only the active stage is selected.
+  await checkGrid(base, 1440);
+  await page.click('.review-stage[data-stage="wireframe"]');
+  await page.waitFor('.stage-panel[open] .stage-evidence');
+  await page.click('.review-stage[data-stage="requirements"]');
+  assert.deepEqual(await selected(), ['requirements']);
+  await page.evaluate('history.back()');
+  await page.until("document.querySelector('.review-stage[aria-current]')?.dataset.stage === 'wireframe'");
+  assert.deepEqual(await selected(), ['wireframe']);
+  await page.evaluate('history.forward()');
+  await page.until("document.querySelector('.review-stage[aria-current]')?.dataset.stage === 'requirements'");
+  assert.deepEqual(await selected(), ['requirements']);
+  await page.waitFor('.stage-panel .review-close');
+  await page.click('.stage-panel .review-close');
+  await page.until("!document.querySelector('.stage-panel[open]')");
+  assert.deepEqual(await selected(), []);
   const navigate = async (from, to, selector = '.nx .view') => {
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await page.send('Page.navigate', { url: server.url + from });
@@ -63,6 +102,7 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
     const scope = legacy === '07-sitemap' ? 'sitemap' : legacy === '08-screen-states' ? 'screens' : null;
     await navigate(base + '/_/' + legacy, base + '/_/' + key + (scope ? '?source=' + scope : ''));
     await navigate(base + '?panel=' + legacy, base + '?panel=' + key + (scope ? '&source=' + scope : ''), '.stage-panel[open]');
+    assert.deepEqual(await selected(), [key]);
   }
   await navigate(base + '/_/01-domain#item=CTX-001', base + '/_/domain#item=CTX-001');
   await navigate(base + '/_/07-sitemap', base + '/_/wireframe?source=sitemap', '.boardbox');
@@ -108,6 +148,7 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
   await page.open(server.url + single, domainCard);
   await page.click(domainCard);
   await page.waitFor('.stage-panel .stage-evidence');
+  assert.deepEqual(await selected(), ['domain']);
   assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
   await page.click('.stage-panel .review-actions button.primary');
   await page.waitFor('.review-confirm-dialog[open]');
@@ -117,9 +158,12 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
   assert.match(await read(`document.querySelector(${JSON.stringify(domainCard)}).textContent`), /통과 · 옛 단계 승인/);
   await page.click('.stage-panel .review-close');
   await page.until("!document.querySelector('.stage-panel[open]')");
+  assert.deepEqual(await selected(), []);
   await page.click(domainCard);
   await page.waitFor('.stage-panel .stage-evidence');
   assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
+  await page.open(server.url + single + '?panel=domain&part=web', '.stage-panel[open]');
+  assert.deepEqual(await selected(), ['domain']);
 });
 
 test('NEXUS interactions in Chromium', async (t) => {

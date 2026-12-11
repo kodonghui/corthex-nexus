@@ -164,7 +164,7 @@ describe('SCR-142', () => {
       assert.equal(nav.textContent.includes('시작 전'), false);
       const card = mainOf(page).all('section', 'morning-card')[0];
       assert.equal(card.all('h3')[0].textContent, '독서 모임 앱 · 저장할 자료');
-      assert.equal(card.all('span', 'technical-name')[0].textContent, '데이터 관계도');
+      assert.equal(card.all('span', 'technical-name')[0].textContent, 'ERD');
       assert.equal(card.all('a', 'picture-link')[0].textContent, '그림에서 보기');
     } finally { page.close(); }
   });

@@ -150,6 +150,7 @@ describe('the projects and the credentials (SCR-143)', () => {
     });
     try {
       assert.ok(page.app.textContent.includes('확정하거나 확정을 취소할 수는 없어요'));
+      assert.match(page.app.textContent, /핀은 2단계 ‘도메인 탐색’ 그림과 11단계 ‘목업’ 화면 시안/);
       const field = byId(page, 'connector-name');
       field.value = 'my Claude'; field.dispatch('input');
       button(page, '연결 자격 발급').click();

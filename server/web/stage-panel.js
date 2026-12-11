@@ -69,12 +69,29 @@ export function stageGrid(project, shell) {
     shell.goStagePanel(null);
   }
 
+  // A one-part project can display a common drawing instead of the named
+  // part's row. A bookmark to either scope still selects that one grid card.
+  function triggerFor(row) {
+    if (!row || triggers.has(row)) return triggers.get(row);
+    for (const [shown, link] of triggers) {
+      if (shown.stage === row.stage && combinedWith.get(shown) === row.part) return link;
+    }
+  }
+
+  function markCurrent(row) {
+    const current = triggerFor(row);
+    for (const link of triggers.values()) {
+      if (link === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
   function showRoute(selection, trigger) {
     const row = selection ? groups.get(selection.part)?.find((item) => item.stage === selection.stage) : null;
     if (row) {
       const { diagram } = selection;
       const id = diagram && row.diagrams.some((item) => item.id === diagram) ? diagram : firstPicture(row, selection.source)?.id ?? null;
-      if (row !== active || id !== activeId) show(row, id, trigger ?? triggers.get(row));
+      if (row !== active || id !== activeId) show(row, id, trigger ?? triggerFor(row));
       else if (trigger) panel.querySelector('h1')?.focus({ preventScroll: true });
       return;
     }
@@ -90,6 +107,7 @@ export function stageGrid(project, shell) {
     arrival += 1;
     active = null;
     activeId = null;
+    markCurrent(null);
     downOnBackdrop = false;
     viewer?.end();
     viewer = null;
@@ -106,6 +124,7 @@ export function stageGrid(project, shell) {
     const previouslyOpen = active !== null;
     active = row;
     activeId = id;
+    markCurrent(row);
     if (trigger) opener = trigger;
     const ticket = ++arrival;
     viewer?.end();
@@ -202,7 +221,7 @@ export function stageGrid(project, shell) {
     const chosen = firstPicture(row);
     const workshopOnly = !chosen && row.stage === 'domain' && project.workshop?.state === 'open';
     const href = workshopOnly ? stageHref(project.name, row.part, row.stage) : pictureHref(project.name, row.part, row.stage, chosen?.id);
-    const link = h('a', { class: className, href, 'data-stage': row.stage, on: { click: (event) => {
+    const link = h('a', { class: className, href, 'data-stage': row.stage, title: stageOf(row.stage).title, on: { click: (event) => {
       if (!plainClick(event)) return;
       if (workshopOnly) return;
       event.preventDefault();
@@ -230,7 +249,7 @@ export function stageGrid(project, shell) {
     ...boards.map((row) => {
       const label = h('span', {}, stageReviewLabel(row));
       decisions.set(row, label);
-      return stageLink(row, 'review-summary-link', row.stage === 'domain' ? 'DDD 보드 ' : '목업 ', label);
+      return stageLink(row, 'review-summary-link', row.stage === 'domain' ? 'DDD 보드 ' : `${stageOf(row.stage).name} `, label);
     })) : null;
   return { project, nodes: [summary, ...sections], open: () => active !== null, showRoute, end };
 }

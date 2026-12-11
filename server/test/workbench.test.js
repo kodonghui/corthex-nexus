@@ -1569,7 +1569,7 @@ describe('SCR-145 pictures', () => {
     for (const [which, check] of Object.entries(cases)) {
       const page = await openStage(which);
       try {
-        const localized = { board: 'DDD 보드', table: '요구사항과 정책', erd: 'ERD · 데이터 관계도', sitemap: '사이트맵', mockup: '목업' };
+        const localized = { board: 'DDD 보드', table: '요구사항과 정책', erd: '데이터 관계도', sitemap: '사이트맵', mockup: '목업' };
         assert.deepEqual(texts(page, 'h1'), [localized[which] ?? DIAGRAMS[which][2]], which);
         check(pictureBox(page));
         assert.doesNotMatch(page.app.all('main')[0].textContent, /\bdg_[0-9a-z]{12}\b/, which);
@@ -2386,7 +2386,7 @@ describe('SCR-145 against the server', () => {
   const failureShows = (page) => assert.deepEqual([texts(page, 'b'), texts(page, 'button').includes('다시 시도')], [[message('internal')], true]);
 
   test('every stage draws from the server by names, and a move is sent and kept (API-274 200)', async () => {
-    const titles = { 'domain': 'DDD 보드', 'requirements': '요구사항과 정책', 'erd': 'ERD · 데이터 관계도', 'wireframe': '사이트맵', 'mockup': '목업' };
+    const titles = { 'domain': 'DDD 보드', 'requirements': '요구사항과 정책', 'erd': '데이터 관계도', 'wireframe': '사이트맵', 'mockup': '목업' };
     for (const stage of ['domain', 'requirements', 'user-flow', 'erd', 'wireframe', 'mockup']) {
       const answer = responses.note('getDiagram', await good.send({ path: diagramRead(stage), headers: owner() }));
       assert.equal(answer.status, 200, stage);

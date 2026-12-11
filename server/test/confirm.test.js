@@ -538,14 +538,14 @@ describe('SCR-145 "이 그림"', () => {
     try {
       assert.deepEqual(texts({ app: panelOf(page) }, 'h2'), ['이 그림', 'AI 제안']);
       assert.deepEqual(texts({ app: panelOf(page) }, 'p'), ['확정할 그림이 아직 없어요.', '모두 처리함']);
-      assert.match(page.app.textContent, /AI 대화창에 .*요구사항과 정책 내용을 정리해 NEXUS에 보내줘/);
+      assert.match(page.app.textContent, /AI 대화창에 .*요구사항·정책\(요구사항과 정책\) 내용을 정리해 NEXUS에 보내줘/);
     } finally {
       page.close();
     }
     const phone = await empty(true);
     try {
       assert.equal(panelOf(phone).children.length, 0);
-      assert.match(phone.app.textContent, /AI 대화창에 .*요구사항과 정책 내용을 정리해 NEXUS에 보내줘/);
+      assert.match(phone.app.textContent, /AI 대화창에 .*요구사항·정책\(요구사항과 정책\) 내용을 정리해 NEXUS에 보내줘/);
     } finally {
       phone.close();
     }
@@ -577,7 +577,7 @@ describe('SCR-146', () => {
     const page = await openAt('erd', { screen: 'changes', diagram: confirmedWith('erd', 'invalidated') });
     try {
       assert.deepEqual(texts(page, 'h1'), ['확정 뒤 바뀐 곳']);
-      assert.deepEqual(texts(page, 'nav', 'crumb'), ['독서 모임 앱/07 데이터 관계도/확정 뒤 바뀐 곳']);
+      assert.deepEqual(texts(page, 'nav', 'crumb'), ['독서 모임 앱/07 ERD/확정 뒤 바뀐 곳']);
       const title = page.app.all('div', 'title')[0];
       assert.deepEqual(title.all('span', 'tag').filter((tag) => tag.shown).map((tag) => [tag.textContent, tag.className]), [[countTag(6), 'tag purple']]);
       assert.deepEqual(shownTexts(title, 'p'), [CONFIRM_WORDS.description]);
