@@ -11026,18 +11026,18 @@ components:
       pattern: "^(?:[A-Z][A-Z0-9]*-[0-9]{1,6})?$"
     Stage:
       type: string
-      enum: ["brief", "domain", "requirements", "user-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
-      description: One of the fourteen CORTHEX stages, in display order.
+      enum: ["brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
+      description: One of the fifteen CORTHEX stages, in display order.
     LegacyStage:
       type: string
       enum: ["01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
     StageInput:
       type: string
-      enum: ["brief", "domain", "requirements", "user-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation", "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
+      enum: ["brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation", "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
       description: A stage or a legacy alias; responses use the current key.
     PictureStage:
       type: string
-      enum: ["domain", "user-flow", "erd", "wireframe", "integration", "mockup", "01-domain", "03-user-flow", "05-erd", "07-sitemap", "08-screen-states", "09-mockup"]
+      enum: ["domain", "user-flow", "service-flow", "erd", "wireframe", "integration", "mockup", "01-domain", "03-user-flow", "05-erd", "07-sitemap", "08-screen-states", "09-mockup"]
       description: A format-specific stage carrying an interpreted picture or a keyed file.
     ProposalStage:
       type: string
@@ -11277,7 +11277,7 @@ components:
           $ref: "#/components/schemas/WorkshopId"
     Snapshot:
       type: object
-      description: The snapshot of the pinned corthex-hub. Legacy stage references are indexed under the current keys; original evidence and source bytes are preserved. 0.4 has all fourteen stages and their orders.
+      description: The snapshot of the pinned corthex-hub. Legacy stage references are indexed under the current keys; original evidence and source bytes are preserved. 0.4 has all fifteen stages and their orders.
       required: [schema, generator, generated_at, project, repos, stages, items, checks, pictures]
       additionalProperties: true
       if:
@@ -11288,7 +11288,7 @@ components:
       then:
         properties:
           stages:
-            required: ["brief", "domain", "requirements", "user-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
+            required: ["brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
             additionalProperties: false
             properties:
               brief:
@@ -11315,12 +11315,18 @@ components:
                 properties:
                   order:
                     const: 4
-              wireframe:
+              service-flow:
                 type: object
                 required: [order]
                 properties:
                   order:
                     const: 5
+              wireframe:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 6
                   screens:
                     type: string
                     minLength: 1
@@ -11332,55 +11338,55 @@ components:
                 required: [order]
                 properties:
                   order:
-                    const: 6
+                    const: 7
               erd:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 7
+                    const: 8
               api:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 8
+                    const: 9
               integration:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 9
+                    const: 10
               wbs:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 10
+                    const: 11
               mockup:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 11
+                    const: 12
               development:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 12
+                    const: 13
               qa:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 13
+                    const: 14
               presentation:
                 type: object
                 required: [order]
                 properties:
                   order:
-                    const: 14
+                    const: 15
           items:
             items:
               properties:
@@ -11395,7 +11401,7 @@ components:
             items:
               properties:
                 stage:
-                  enum: ["domain", "user-flow", "erd", "wireframe", "integration", "mockup"]
+                  enum: ["domain", "user-flow", "service-flow", "erd", "wireframe", "integration", "mockup"]
           left_out:
             items:
               required: [stage]
@@ -11424,7 +11430,7 @@ components:
         schema:
           type: string
           enum: [corthex-hub/0.2, corthex-hub/0.3, corthex-hub/0.4]
-          description: "The snapshot format. 0.2 and 0.3 use the legacy keys; 0.4 uses fourteen current keys and the stage order. A current-layout hub sends 0.4 only when the authenticated held answer (including project_not_found) advertises it. A first send still requires the owner-authorized hub command."
+          description: "The snapshot format. 0.2 and 0.3 use the legacy keys; 0.4 uses fifteen current keys and the stage order. A current-layout hub sends 0.4 only when the authenticated held answer (including project_not_found) advertises it. A first send still requires the owner-authorized hub command."
         generator:
           type: string
           maxLength: 40
@@ -11519,7 +11525,7 @@ components:
               required: [stage]
               properties:
                 stage:
-                  enum: ["03-user-flow", "08-screen-states", "09-mockup", "user-flow", "integration", "mockup"]
+                  enum: ["03-user-flow", "08-screen-states", "09-mockup", "user-flow", "service-flow", "integration", "mockup"]
             then:
               required: [key]
               properties:
@@ -12885,7 +12891,7 @@ components:
         stages_passed:
           type: integer
           minimum: 0
-          maximum: 14
+          maximum: 15
     ProjectList:
       type: object
       required: [projects, backup]
@@ -13119,7 +13125,7 @@ components:
           $ref: "#/components/schemas/ToolLinkId"
         scope:
           type: string
-          enum: [project, "brief", "domain", "requirements", "user-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
+          enum: [project, "brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
         tool:
           type: string
           enum: [notion, jira]
@@ -13173,7 +13179,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StageState"
-          maxItems: 714
+          maxItems: 765
         tool_links:
           type: array
           items:
@@ -13729,7 +13735,7 @@ components:
       properties:
         scope:
           type: string
-          enum: [project, "brief", "domain", "requirements", "user-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation", "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
+          enum: [project, "brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation", "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
         url:
           $ref: "#/components/schemas/Link"
     Removed:

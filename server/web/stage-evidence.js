@@ -23,7 +23,7 @@ export function stageEvidence(row) {
   ].filter(Boolean);
   if (!paths.length && !approvals.length && !passes.length && !row?.legacy_unsupplied) return null;
   return h('section', { class: 'stage-evidence', 'aria-label': '원본과 승인 기록' },
-    row.legacy_unsupplied ? h('p', { class: 'sec' }, '이전 형식에는 통합 명세가 없어요.') : null,
+    row.legacy_unsupplied ? h('p', { class: 'sec' }, row.stage === 'service-flow' ? '이전 형식에는 없음' : '이전 형식에는 통합 명세가 없어요.') : null,
     paths.length ? h('details', {}, h('summary', {}, '원본 경로'),
       h('dl', {}, paths.map(([name, path]) => [h('dt', {}, name), h('dd', {}, path)]))) : null,
     approvals.length || passes.length ? h('details', { open: hasLegacyApproval(row) && approvals.length + passes.length <= 4 },

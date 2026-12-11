@@ -84,10 +84,10 @@ function statementsOf(store) {
       held: store.prepare('SELECT revision FROM snapshots WHERE project_id = ? AND commit_sha = ?'),
       // The stage's diagrams that are not removed, in DIAGRAM_ORDER; their parts are found after (see todo.js).
       stage: store.prepare(
-        `SELECT d.id, d.stage, d.source_key, d.kind, d.name FROM diagrams d
+        `SELECT d.id, d.stage, d.source_key, d.legacy_source_key, d.kind, d.name FROM diagrams d
          WHERE d.project_id = ? AND d.stage = ? AND d.removed_at IS NULL ORDER BY ${DIAGRAM_ORDER}`,
       ),
-      diagram: store.prepare('SELECT id, stage, source_key, kind, name, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
+      diagram: store.prepare('SELECT id, stage, source_key, legacy_source_key, kind, name, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
       // The drawing a diagram shows: its last drawn one (SPEC-001). And the one it showed at a revision.
       current: store.prepare("SELECT id, document_version FROM drawings WHERE diagram_id = ? AND status = 'drawn' ORDER BY id DESC LIMIT 1"),
       shownAt: store.prepare(
@@ -197,7 +197,7 @@ function commentOf(body) {
   const part = formOf(body, 'part', { pattern: PART, length: PART_LENGTH, required: true });
   if (!Object.hasOwn(body, 'stage')) throw invalidRequest('stage', 'stage is required');
   const stage = canonicalStage(body.stage);
-  if (!STAGE_SET.has(stage)) throw invalidRequest('stage', 'stage is one of the fourteen CORTHEX stages or a legacy alias');
+  if (!STAGE_SET.has(stage)) throw invalidRequest('stage', 'stage is one of the fifteen CORTHEX stages or a legacy alias');
   const item = formOf(body, 'item', { pattern: ITEM, length: ITEM_LENGTH, required: true });
   const request = {
     part,

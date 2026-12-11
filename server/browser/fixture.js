@@ -269,12 +269,21 @@ export async function startFixture({ folder, port = 0, contextReferences = false
     if (stageKeys) {
       const data = seed(db);
       for (const [file, name, title] of [
+        ['legacy-0.2', 'library-legacy-02', '도서 열람 서비스'],
         ['legacy-0.3', 'library-legacy', '도서 대여 서비스'],
         ['current-0.4', 'library-current', '도서 예약 서비스'],
         ['current-0.4', 'library-one-part', '도서 반납 서비스'],
       ]) {
         const snapshot = JSON.parse(readFileSync(new URL(`../test/fixtures/hub04/${file}.json`, import.meta.url)));
         Object.assign(snapshot.project, { name, title });
+        if (file === 'current-0.4') {
+          // A second independent service-flow document exercises the chooser.
+          const copy = structuredClone(snapshot.pictures.find((picture) => picture.stage === 'service-flow'));
+          copy.key = 'docs/service-flow/return.md';
+          copy.source.text = copy.source.text.replace('# Borrow a book', '# Return a book')
+            .replace('Request loan', 'Request return').replace('Loan request', 'Return request');
+          snapshot.pictures.push(copy);
+        }
         if (name === 'library-one-part') {
           snapshot.project.parts = ['web'];
           // The diagram belongs to the common source, but approval was

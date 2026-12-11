@@ -5,7 +5,7 @@
 // The answer is the contract's Project:
 // - the head, from the project space (TBL-147) and its held snapshot (TBL-148): the revision and the time it was
 //   received, and the title and parts its /snapshot document holds (TBL-150, TBL-149; see snapshot.js);
-// - stages: groups of the fourteen stages, one group per part (stageGroups), each row with the diagrams of its stage and part
+// - stages: groups of the fifteen stages, one group per part (stageGroups), each row with the diagrams of its stage and part
 //   (TBL-151), a removed one only while something waits on it (KEEPS_REMOVED), and its state (stageState). A diagram
 //   tells whether it was drawn (TBL-152), its confirmation (TBL-160), its change sets waiting for reflection (TBL-158)
 //   and its open threads (TBL-155);
@@ -22,7 +22,7 @@ import { needsPictureReview } from './picture-review.js';
 import { stageRecord } from './stage-records.js';
 
 // The contract's limits: StageState.diagrams, Project.tool_links, Project.parts, the groups Project.stages holds
-// (663 rows, 13 per group), the length of Project.title and ToolLink.status, and the counts of a DiagramSummary.
+// (765 rows, 15 per group), the length of Project.title and ToolLink.status, and the counts of a DiagramSummary.
 const LISTED_DIAGRAMS = 500;
 const LISTED_LINKS = 200;
 const PARTS = 50;
@@ -36,10 +36,10 @@ const PART_LENGTH = 100;
 const STAGE_SET = new Set(STAGES);
 
 // The order of a project's diagrams, as an ORDER BY of diagrams under the alias d: those that are not removed first,
-// each by name and then by ID, so that a stage's first diagram, the one its address opens, is the first of the stage
+// each stage's overview map first, then by name and ID, so that a stage's first diagram, the one its address opens, is the first of the stage
 // that is not removed (SPEC-016); then the removed ones in the same order (SPEC-027). The project read lists the
 // diagrams by it, and an agent's comment without item or diagram goes on the first (comments.js).
-export const DIAGRAM_ORDER = 'd.removed_at IS NOT NULL, d.name, d.id';
+export const DIAGRAM_ORDER = "d.removed_at IS NOT NULL, CASE WHEN d.stage = 'user-flow' AND d.legacy_source_key IS NULL AND (lower(d.source_key) = 'map.md' OR lower(d.source_key) LIKE '%/map.md') THEN 0 ELSE 1 END, d.name, d.id";
 
 // What keeps a removed diagram listed by the project read and opened by the diagram read (diagram.js), as an SQL
 // expression over a diagram under the alias d: 1 for a removed diagram that something keeps, else 0. A diagram that is
@@ -159,10 +159,10 @@ export function confirmationOf(state, recordedAt) {
   return 'none';
 }
 
-// The groups of the stage list (SCR-144: the stages grouped by part, 13 per part), as the parts in their order: the
+// The groups of the stage list (SCR-144: the stages grouped by part, 15 per part), as the parts in their order: the
 // project as a whole ('') when the project declares no parts or a listed diagram has none, such as an item table; then
 // the parts the project declares, in its order; then any other part a listed diagram still names, such as a removed
-// diagram of a part no longer declared, by name. At most 51 groups, so at most 663 rows.
+// diagram of a part no longer declared, by name. At most 51 groups, so at most 765 rows.
 export function stageGroups(declared, diagramParts) {
   const groups = [];
   if (declared.length === 0 || diagramParts.includes('')) groups.push('');
@@ -209,7 +209,7 @@ export function latestPasses(store, projectId) {
   return passes;
 }
 
-// How many of the fourteen stages are passed (ProjectSummary.stages_passed for TASK-439, SCR-143's "N of 14 stages
+// How many of the fifteen stages are passed (ProjectSummary.stages_passed for TASK-439, SCR-143's "N of 15 stages
 // passed"): those whose rows stageState shows passed, so not changed since the pass, and the project list and the
 // project read cannot disagree. passes is latestPasses' answer.
 export function stagesPassed(passes, head = { parts: [], snapshot: null }) {

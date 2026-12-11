@@ -120,11 +120,11 @@ node src/main.js
 
 ## 스냅숏 받기
 
-**현재 수신 서버.** [14단계 스냅샷 호환](../docs/11-development/stage-key-compatibility.ko.md)에 0.4 계약, 단계 별칭, 승인 보존, 이전과 되돌리기를 적었어요. 아래의 이전 태스크 기록에 있는 번호 단계 이름은 당시 범위를 가리켜요.
+**현재 수신 서버.** [15단계 스냅샷 호환](../docs/11-development/stage-key-compatibility.ko.md)에 0.4 계약, 단계 별칭, 승인 보존, 이전과 되돌리기를 적었어요. 아래의 이전 태스크 기록에 있는 번호 단계 이름은 당시 범위를 가리켜요.
 
 hub는 프로젝트마다 스냅숏을 push로 보내고, push하기 전마다 NEXUS가 보유한 커밋을 읽어요(`src/snapshots.js`, `src/snapshot.js`; SPEC-001, SPEC-002, SPEC-014). 둘 다 에이전트 오퍼레이션이에요. 프로젝트는 TBL-147 `project_spaces`의 행이고, 저장한 스냅숏은 저마다 TBL-148 `snapshots`의 행이에요. 스냅숏이 담은 내용은 TBL-149 `document_blobs`와 TBL-150 `snapshot_files`에 저장해요.
 
-- **형식.** NEXUS는 `schema`가 가리키는 `corthex-hub/0.2`·`0.3`·`0.4`를 받아요. 그 밖의 형식은 `versions`와 함께 `unsupported_format`(400)이에요. 0.2는 처음의 해석한 그림을 싣고 0.3은 키가 있는 파일을 더해요. 0.4는 14개의 새 키를 쓰고 키가 없는 사이트맵과 키가 있는 와이어프레임 파일을 구분하며 통합 명세 문서를 더해요. 옛 전송 형식 두 가지도 유지해요.
+- **형식.** NEXUS는 `schema`가 가리키는 `corthex-hub/0.2`·`0.3`·`0.4`를 받아요. 그 밖의 형식은 `versions`와 함께 `unsupported_format`(400)이에요. 0.2는 처음의 해석한 그림을 싣고 0.3은 키가 있는 파일을 더해요. 0.4는 15개의 새 키를 쓰고 키가 없는 사이트맵과 키가 있는 와이어프레임 파일을 구분하며 통합 명세 문서를 더해요. 옛 전송 형식 두 가지도 유지해요.
 - **push**(API-242, `POST /api/snapshots`, 본문 8 MiB까지). 스냅숏을 계약의 `Snapshot` 스키마로, 그 형식의 규칙까지 검사하고, 이어서 NEXUS가 저장하려고 더한 규칙으로 검사해요. 커밋은 고정한 hub가 보내는 자리인 `repos["."].default.commit`에 있어야 하고, `repos["."].url`이 있으면 https 주소여야 해요. 그림마다 그 커밋의 그림이어야 하고, `project.parts`가 적은 part이거나 part가 없어야 해요. 01, 05, 07단계는 단계와 part마다 그림 하나, 03, 08, 09단계는 파일마다 그림 하나예요. 키는 저장소 안의 경로여야 하고, JSON은 100단계보다 깊게 중첩되면 안 돼요. 규칙을 어기면 `invalid_snapshot`(400)이고, `field`가 어디인지 알려요. 값은 적지 않아요. `Idempotency-Key`를 보낸 push는 `invalid_request`예요. hub는 이 헤더를 보내지 않고, NEXUS는 같은 커밋이 다시 오는 것으로 반복을 알아보기 때문이에요.
 - **첫 전송**은 프로젝트의 공간을 만들고, 스냅숏의 커밋을 보유 커밋으로, 스냅숏을 리비전 1로 저장해요(SPEC-002). 응답은 201과 `created` true예요. 고정한 hub는 사용자가 동의한 뒤에만(`push --first`) 첫 전송을 보내요. 첫 전송 두 개가 한꺼번에 오면 하나씩 차례로 실행되므로, 두 번째는 같은 커밋이에요.
 - **다음 커밋**은 `replaces`에 보유 커밋을 적어야 해요(REQ-002). 적지 않으면 `held_commit`과 함께 `commit_not_replaced`(409)예요. 다음 커밋은 다음 리비전이자 보유 커밋이 되고, `replaced`가 그 앞의 커밋을 알려요.

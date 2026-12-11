@@ -746,7 +746,7 @@ function titleOf(title, tag, description, tags = null, actions = null) {
     actions === null || actions.length === 0 ? null : h('div', { class: 'btns' }, actions));
 }
 
-// The stage tabs of the address's project and part, the current stage marked. They are the fourteen stages whatever was
+// The stage tabs of the address's project and part, the current stage marked. They are the fifteen stages whatever was
 // sent: a stage with nothing sent opens to the workbench's empty state.
 function stageTabs(address) {
   return h('nav', { class: 'tabs', 'aria-label': '단계' }, STAGES.map((stage) => {

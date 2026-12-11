@@ -135,7 +135,7 @@ function timeline(data, shell) {
   const positions = shell.timelinePositions ??= new Map();
   let interacted = false;
   let active = null;
-  const nav = h('nav', { class: 'tabs timeline', 'aria-label': '14단계 진행 상황', on: {
+  const nav = h('nav', { class: 'tabs timeline', 'aria-label': '15단계 진행 상황', on: {
     pointerdown: () => { interacted = true; }, wheel: () => { interacted = true; }, keydown: () => { interacted = true; },
     scroll: () => { if (interacted) { if (!positions.has(positionKey) && positions.size >= 100) positions.delete(positions.keys().next().value); positions.set(positionKey, nav.scrollLeft); } },
   } }, STAGES.map((stage) => {

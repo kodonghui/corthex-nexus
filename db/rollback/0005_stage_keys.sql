@@ -4,10 +4,10 @@ CREATE TEMP TABLE stage_keys_rollback_guard (unsupported INTEGER CHECK (unsuppor
 INSERT INTO stage_keys_rollback_guard
 SELECT
   (SELECT count(*) FROM snapshots WHERE format_version = 'corthex-hub/0.4') +
-  (SELECT count(*) FROM diagrams WHERE kind IN ('wireframe_page', 'integration_document') OR (stage IN ('domain', 'requirements', 'user-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL)) +
-  (SELECT count(*) FROM snapshot_files WHERE stage IN ('domain', 'requirements', 'user-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL) +
-  (SELECT count(*) FROM stage_passes WHERE stage IN ('domain', 'requirements', 'user-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL) +
-  (SELECT count(*) FROM tool_links WHERE scope IN ('domain', 'requirements', 'user-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL);
+  (SELECT count(*) FROM diagrams WHERE kind IN ('wireframe_page', 'integration_document') OR (stage IN ('domain', 'requirements', 'user-flow', 'service-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL)) +
+  (SELECT count(*) FROM snapshot_files WHERE stage IN ('domain', 'requirements', 'user-flow', 'service-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL) +
+  (SELECT count(*) FROM stage_passes WHERE stage IN ('domain', 'requirements', 'user-flow', 'service-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL) +
+  (SELECT count(*) FROM tool_links WHERE scope IN ('domain', 'requirements', 'user-flow', 'service-flow', 'functional-spec', 'erd', 'api', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation', 'brief', 'integration') AND legacy_stage IS NULL);
 DROP TABLE stage_keys_rollback_guard;
 
 UPDATE snapshot_files SET stage = legacy_stage, path = coalesce(legacy_path, path) WHERE legacy_stage IS NOT NULL;

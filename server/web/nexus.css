@@ -372,6 +372,7 @@ button.stk:is([data-legacy-position-fixed],[data-flow-position-fixed]){cursor:po
 [data-title-only] .ctx-head :is(.ctx-kind,.ctx-summary){display:none}
 .ctx-head .nm{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .fbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;background:none;border:0;border-radius:var(--corthex-radius-box);color:var(--text-primary);text-align:center;font:var(--corthex-type-body-compact-01);letter-spacing:var(--corthex-type-body-compact-01-letter-spacing);cursor:grab}
+.picture-viewer[data-picture-stage="service-flow"] .fo>.fbox{box-sizing:border-box;width:100%;height:100%;margin:0}
 .fbox.k-terminal{border-radius:var(--corthex-radius-pill)}
 .fbox .ln1{display:block;font-weight:600}
 .fbox .id{font:var(--corthex-type-code-01);letter-spacing:var(--corthex-type-code-01-letter-spacing);color:var(--text-secondary)}

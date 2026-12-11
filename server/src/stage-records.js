@@ -69,6 +69,10 @@ const verifiedState = (record, evidence) => stateOf(record) === 'done' && !evide
 export function stageRecord(rest, stage, part, parts) {
   const stages = object(rest?.stages);
   const current = rest?.schema === 'corthex-hub/0.4';
+  // Even an old payload with empty stage metadata never supplied service flow.
+  if (!current && stage === 'service-flow' && ['corthex-hub/0.2', 'corthex-hub/0.3'].includes(rest?.schema)) {
+    return { record_state: 'unknown', legacy_unsupplied: true };
+  }
   if (!current && !Object.keys(stages).length) return {};
   if (!current && stage === 'brief') {
     const path = stages['02-prd']?.brief;

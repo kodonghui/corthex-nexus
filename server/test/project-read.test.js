@@ -19,7 +19,7 @@ import { localGate, startServer, testStore, TRACE_ID } from './support.js';
 import { checkLayer, checkTables, recordTables } from './tables.js';
 
 const at = (minutes) => new Date(Date.parse('2026-11-23T00:00:00.000Z') + minutes * 60 * 1000).toISOString();
-// The 13 rows of a group of the stage list, as a group with nothing in it shows them.
+// The 15 rows of a group of the stage list, as a group with nothing in it shows them.
 const group = (part) => STAGES.map((stage) => ({ stage, part, state: 'not_sent', passed_at: null, diagrams: [] }));
 
 describe('the project read', () => {
@@ -280,7 +280,7 @@ describe('the project read', () => {
     });
   });
 
-  test('a project with nothing drawn lists the 13 stages of the project as a whole, not sent, and a pass shows without a diagram', async () => {
+  test('a project with nothing drawn lists the 15 stages of the project as a whole, not sent, and a pass shows without a diagram', async () => {
     const space = s.project();
     let answer = await read(space.name);
     assert.deepEqual(answer.json, {
@@ -331,7 +331,7 @@ describe('the project read', () => {
     assert.equal(confirmationOf('confirmed', TIME), 'recorded');
   });
 
-  test('lists at most 500 diagrams of a row, 200 tool links and 51 groups (714 rows)', async () => {
+  test('lists at most 500 diagrams of a row, 200 tool links and 51 groups (765 rows)', async () => {
     const parts = Array.from({ length: 50 }, (_, index) => `p${index}`);
     const space = s.project(undefined, { parts });
     db.exec('BEGIN');
@@ -351,7 +351,7 @@ describe('the project read', () => {
     }
     const answer = await read(space.name);
     assert.equal(answer.status, 200);
-    assert.equal(answer.json.stages.length, 714);
+    assert.equal(answer.json.stages.length, 765);
     assert.deepEqual([...new Set(answer.json.stages.map((row) => row.part))], ['', ...parts]);
     const flows = rowOf(answer, 'user-flow');
     assert.equal(flows.diagrams.length, 500);

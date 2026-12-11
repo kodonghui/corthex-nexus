@@ -53,6 +53,16 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 },
             }))
             write("docs/brief/brief.md", "# Library service\n")
+            write("docs/user-flow/FL-001.md", "# FL-001 Borrow a book\n\n```mermaid\nflowchart LR\n A[Start] --> B[Borrow]\n```\n")
+            write("docs/user-flow/map.md", "# Flow map\n\n```mermaid\nflowchart LR\n A[Entry] --> B[FL-001 Borrow a book]\n```\n")
+            for name, title in (("borrow", "Borrow a book"), ("return", "Return a book")):
+                write(f"docs/service-flow/{name}.md", f"# {title}\n\nServes: FL-001, REQ-001\n\n"
+                      "```mermaid\nflowchart LR\n subgraph staff[Staff]\n A[Check eligibility]\n end\n"
+                      " subgraph system[System]\n B[Record result]\n end\n A -->|Result| B\n```\n")
+            write("docs/spec/spec.md", "| ID | Behaviour | From |\n| --- | --- | --- |\n| SPEC-001 | Borrow a book | REQ-001, FL-001 |\n"
+                  "\n## Final cases\n\n| SPEC | Case | API | Status code | Test |\n| --- | --- | --- | --- | --- |\n"
+                  "| SPEC-001 | issued | API-001#201 | 201 | TC-001 |\n"
+                  "| SPEC-001 | denied | API-001#409 | 409 | TC-002 |\n")
             write("docs/screens/sitemap.yaml", "- id: SCR-001\n  name: Books\n  path: /books\n")
             write("docs/screens/wireframes.html", "<!doctype html><title>Books</title><p>Borrow a book</p>\n")
             write("docs/integration/integration.md", "# Integration\n\nSPEC-001 links API-001 and SCR-001.\n")
@@ -108,11 +118,20 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 self.assertEqual(already["answer"], {"sent": False, "why": "already-held"})
                 status, project = server.owner("GET", "/api/projects/" + NAME)
                 self.assertEqual(status, 200)
-                self.assertEqual(len(project["stages"]), 14)
+                self.assertEqual(len(project["stages"]), 15)
                 stages = {row["stage"]: row for row in project["stages"]}
-                for key in ("brief", "integration", "wireframe"):
+                for key in ("brief", "service-flow", "integration", "wireframe"):
                     self.assertNotEqual(stages[key]["state"], "passed")
                 self.assertEqual(stages["wireframe"]["screen_source"]["source"], "docs/screens/")
+                self.assertEqual([d["name"] for d in stages["user-flow"]["diagrams"]], ["Flow map", "FL-001 Borrow a book"])
+                self.assertEqual([d["name"] for d in stages["service-flow"]["diagrams"]], ["Borrow a book", "Return a book"])
+                self.assertEqual(len(stages["functional-spec"]["diagrams"]), 1)
+                spec = stages["functional-spec"]["diagrams"][0]["id"]
+                status, details = server.owner("GET", f"/api/projects/{NAME}/diagrams/{spec}")
+                self.assertEqual(status, 200)
+                self.assertEqual([(item["trace_id"], item["name"]) for item in details["elements"]],
+                                 [("SPEC-001", "Borrow a book")])
+                self.assertIn("TC-002", [link["id"] for link in details["elements"][0]["detail"]["links"]])
             finally:
                 server.close()
 

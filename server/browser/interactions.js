@@ -14,7 +14,7 @@ const panel = '.stage-panel';
 const viewer = (path) => path + '?view=picture';
 const stage = (path) => '.review-stage[data-stage="' + path.split('/').at(-1) + '"]';
 
-test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium', async (t) => {
+test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium', async (t) => {
   const server = await startFixture({ stageKeys: true });
   t.after(() => server.close());
   const page = await browser(t);
@@ -32,7 +32,7 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
     await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
     await delay(350); // Capture the settled panel, not its opening transition.
     const shot = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
-    writeFileSync(join(figures, name + '.png'), Buffer.from(shot.data, 'base64'));
+    writeFileSync(join(figures, '15stage-' + name + '.png'), Buffer.from(shot.data, 'base64'));
   };
   const checkGrid = async (path, width) => {
     await page.open(server.url + path, '.review-stage-grid', width, 900);
@@ -42,13 +42,65 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
       STAGES.map(({ number, name }) => number + name));
     assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.title)"), STAGES.map(({ title }) => title));
     assert.deepEqual(await selected(), []);
+    assert.equal(await read("getComputedStyle(document.querySelector('.review-stage-grid')).gridTemplateColumns.split(' ').length"), width === 1440 ? 4 : 2);
     assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
   };
-  for (const [path, name] of [[base, 'legacy'], [current, 'current']]) {
+  for (const [path, name] of [['/p/library-legacy-02', 'legacy-02'], [base, 'legacy-03'], [current, 'current']]) {
     for (const width of [1440, 390]) {
       await checkGrid(path, width);
-      if (path === base) assert.match(await read('document.querySelector(\'[data-stage="integration"]\').textContent'), /이전 형식에는 없음/);
+      const service = '.review-stage[data-stage="service-flow"]';
+      if (path !== current) {
+        assert.match(await read('document.querySelector(\'[data-stage="integration"]\').textContent'), /이전 형식에는 없음/);
+        assert.match(await read(`document.querySelector(${JSON.stringify(service)}).textContent`), /이전 형식에는 없음/);
+      }
+      else assert.doesNotMatch(await read(`document.querySelector(${JSON.stringify(service)}).textContent`), /이전 형식에는 없음/);
       await capture(name + '-' + width);
+      await page.click(service);
+      if (path === current) {
+        await page.waitFor('.stage-panel .boardbox svg.pic');
+        assert.deepEqual(await read("[...document.querySelectorAll('.stage-panel .review-variants a')].map(a=>a.textContent)"), ['Borrow a book', 'Return a book']);
+        assert.match(await read("document.querySelector('.stage-panel .boardbox').textContent"), /Library staff/);
+        assert.doesNotMatch(await read("document.querySelector('.stage-panel .boardbox').textContent"), /<span style=/);
+        await capture(name + '-service-flow-' + width);
+        // The long LR source opens fitted; one click restores readable
+        // original-size labels and the picture itself scrolls.
+        await page.click('.stage-panel .review-tools button[aria-label="원래 크기"]');
+        await page.until("document.querySelector('.stage-panel .review-tools output')?.textContent === '100%'");
+        assert.ok(await read("document.querySelector('.stage-panel .boardbox').scrollWidth > document.querySelector('.stage-panel .boardbox').clientWidth"));
+        assert.ok(await read(`(() => {
+          const label = document.querySelector('.stage-panel .fbox.k-decision');
+          const box = label.getBoundingClientRect(), parent = label.parentElement.getBoundingClientRect();
+          return Math.abs(box.height - (parent.height - 12)) < 2;
+        })()`), 'read-only decision labels occupy the centred box at original size');
+        await capture(name + '-service-flow-original-' + width);
+        await page.click('.stage-panel .review-variants a:last-child');
+        await page.until("document.querySelector('.stage-panel h1')?.textContent === 'Return a book'");
+        await page.waitFor('.stage-panel .boardbox svg.pic');
+        assert.match(await read("document.querySelector('.stage-panel .boardbox').textContent"), /Request return/);
+      } else {
+        await page.waitFor('.stage-panel .stage-evidence');
+        assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /이전 형식에는 없음/);
+        await capture(name + '-service-flow-' + width);
+      }
+      assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+      await page.click('.stage-panel .review-close');
+      await page.until("!document.querySelector('.stage-panel[open]')");
+      if (path === current) {
+        await page.click('.review-stage[data-stage="user-flow"]');
+        await page.waitFor('.stage-panel .boardbox svg.pic');
+        assert.equal(await read("document.querySelector('.stage-panel .review-variants a:first-child').getAttribute('aria-current')"), 'page');
+        assert.match(await read("document.querySelector('.stage-panel .review-variants a:first-child').textContent"), /User flow map/);
+        await capture(name + '-user-flow-map-' + width);
+        await page.click('.stage-panel .review-close');
+        await page.until("!document.querySelector('.stage-panel[open]')");
+        await page.click('.review-stage[data-stage="functional-spec"]');
+        await page.waitFor('.stage-panel .review-document article');
+        assert.equal(await read("document.querySelectorAll('.stage-panel .review-document article').length"), 1);
+        assert.match(await read("document.querySelector('.stage-panel .review-document article').textContent"), /Borrow book/);
+        await capture(name + '-functional-spec-' + width);
+        await page.click('.stage-panel .review-close');
+        await page.until("!document.querySelector('.stage-panel[open]')");
+      }
       await page.click('.review-stage[data-stage="wireframe"]');
       await page.waitFor('.stage-panel[open] .stage-evidence');
       assert.deepEqual(await selected(), ['wireframe']);
@@ -104,6 +156,9 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
     await navigate(base + '?panel=' + legacy, base + '?panel=' + key + (scope ? '&source=' + scope : ''), '.stage-panel[open]');
     assert.deepEqual(await selected(), [key]);
   }
+  await navigate(base + '/_/service-flow', base + '/_/service-flow', '.stage-evidence');
+  assert.match(await read("document.querySelector('.stage-evidence').textContent"), /이전 형식에는 없음/);
+  assert.doesNotMatch(await read("document.querySelector('.view').textContent"), /지금 쓰는 AI 대화창/);
   await navigate(base + '/_/01-domain#item=CTX-001', base + '/_/domain#item=CTX-001');
   await navigate(base + '/_/07-sitemap', base + '/_/wireframe?source=sitemap', '.boardbox');
   await navigate(base + '/_/08-screen-states', base + '/_/wireframe?source=screens', '.spanel');

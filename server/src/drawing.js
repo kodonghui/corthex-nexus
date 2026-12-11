@@ -117,8 +117,8 @@ import { sitemap } from './sitemap.js';
 import { diagramPart } from './todo.js';
 import { userFlow } from './user-flow.js';
 import { integrationDocument } from './integration-document.js';
-import { SCREEN_SLOT, WIREFRAME_PAGE_SLOT } from './snapshot.js';
-import { canonicalSourceKey, canonicalStage } from '../web/stage-keys.js';
+import { SCREEN_SLOT, WIREFRAME_PAGE_SLOT, USER_FLOW_MAP_SLOT } from './snapshot.js';
+import { canonicalSourceKey, canonicalStage, isFlowMapPath } from '../web/stage-keys.js';
 
 // A drawer's failure and the keys it works out are drawer.js's, which the drawers import in place of this file.
 export { elementKey, SourceFailure };
@@ -128,6 +128,8 @@ export { elementKey, SourceFailure };
 const PICTURE_KINDS = Object.freeze({
   domain: 'ddd_board',
   'user-flow': 'user_flow',
+  'service-flow': 'user_flow',
+  [USER_FLOW_MAP_SLOT]: 'user_flow',
   erd: 'erd',
   wireframe: 'sitemap',
   [SCREEN_SLOT]: 'screen_states',
@@ -135,11 +137,12 @@ const PICTURE_KINDS = Object.freeze({
   integration: 'integration_document',
   mockup: 'mockup',
 });
-const FILE_STAGES = new Set(['user-flow', SCREEN_SLOT, WIREFRAME_PAGE_SLOT, 'integration', 'mockup']);
+const FILE_STAGES = new Set(['user-flow', 'service-flow', USER_FLOW_MAP_SLOT, SCREEN_SLOT, WIREFRAME_PAGE_SLOT, 'integration', 'mockup']);
 const ITEM_TABLE = 'item_table';
 // TBL-151's kinds.
-export const KINDS = Object.freeze([...Object.values(PICTURE_KINDS), ITEM_TABLE]);
-const diagramSlot = (diagram) => diagram.kind === 'wireframe_page' ? WIREFRAME_PAGE_SLOT : diagram.stage === 'wireframe' &&
+export const KINDS = Object.freeze([...new Set(Object.values(PICTURE_KINDS)), ITEM_TABLE]);
+const diagramSlot = (diagram) => diagram.stage === 'user-flow' && diagram.kind === 'user_flow'
+  && !diagram.legacy_source_key && isFlowMapPath(diagram.source_key) ? USER_FLOW_MAP_SLOT : diagram.kind === 'wireframe_page' ? WIREFRAME_PAGE_SLOT : diagram.stage === 'wireframe' &&
   (diagram.kind === 'screen_states' || diagram.source_key === '/items/wireframe/screens'
     || diagram.source_key === 'wireframe:screens') ? SCREEN_SLOT : diagram.stage;
 const documentSlot = (document) => document.slot ?? document.stage;
@@ -168,7 +171,9 @@ const LEADING_TRACE_ID = new RegExp(String.raw`^[\s*_\x60~[(]*(${TRACE_ID.source
 // starts with the same ID. The name is the one the page shows and what an agent reads, and the diagram row keeps it, so
 // no source is read again; a failed drawing leaves it as it was. A name with no ID at its start, such as the mockup's
 // "nexus-mockup.html", holds none.
-export function diagramTraceId({ stage, kind, name }) {
+export function diagramTraceId({ stage, kind, name, source_key: sourceKey, legacy_source_key: legacySourceKey }) {
+  // Service flows and the overview map only refer to existing trace IDs.
+  if (stage === 'service-flow' || (stage === 'user-flow' && !legacySourceKey && isFlowMapPath(sourceKey))) return null;
   if (!['user_flow', 'screen_states', 'mockup'].includes(kind) || typeof name !== 'string') return null;
   return LEADING_TRACE_ID.exec(name)?.[1] ?? null;
 }
@@ -525,7 +530,7 @@ function kindOf(document, pictured) {
     return pictured.has('wireframe') || pictured.has(SCREEN_SLOT) || pictured.has(WIREFRAME_PAGE_SLOT) ? null : ITEM_TABLE;
   }
   if (!Object.hasOwn(PICTURE_KINDS, slot)) return ITEM_TABLE;
-  return FILE_STAGES.has(slot) && !pictured.has(slot) ? ITEM_TABLE : null;
+  return FILE_STAGES.has(slot) && !pictured.has(slot) && !(slot === 'user-flow' && pictured.has(USER_FLOW_MAP_SLOT)) ? ITEM_TABLE : null;
 }
 
 function defaultName(kind, document) {
@@ -567,6 +572,9 @@ export function drawSnapshot({ store, project, snapshot, completed, documents, e
     ...snapshot.carries.filter((slot) => !snapshot.carried.includes(slot)),
     ...documents.filter((document) => document.kind === 'picture' || document.kind === 'items').map(documentSlot),
   ]) : null;
+  // A map added to an old revision can replace the user-flow item table
+  // even when no new individual flow file was added.
+  if (scope?.has(USER_FLOW_MAP_SLOT)) scope.add('user-flow');
   const inScope = (slot) => scope === null || scope.has(slot);
   const diagrams = statements.diagrams.all(project.id);
   const bySource = new Map(diagrams.map((diagram) => [stageAndPath(diagram.stage, diagram.source_key), diagram]));
@@ -658,7 +666,7 @@ export function drawSnapshot({ store, project, snapshot, completed, documents, e
     }
     // An item table makes way when its stage shows a picture after this call (pictured); one removed otherwise, whose
     // stage no snapshot reads any more, did not, and SPEC-027 moves its threads.
-    const madeWay = diagram.kind === ITEM_TABLE && (pictured.has(slot) ||
+    const madeWay = diagram.kind === ITEM_TABLE && (pictured.has(slot) || (slot === 'user-flow' && pictured.has(USER_FLOW_MAP_SLOT)) ||
       (diagram.stage === 'wireframe' && slot === 'wireframe' && (pictured.has(SCREEN_SLOT) || pictured.has(WIREFRAME_PAGE_SLOT))));
     // A source the push leaves out keeps its diagram, with a failed drawing at its source (see the top of this file).
     const left = diagram.kind === ITEM_TABLE ? (madeWay ? null : leftOutOf(diagram)) : keptOut.get(diagram.id) ?? null;

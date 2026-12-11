@@ -50,7 +50,7 @@ const PASSED = new Set(['passed', 'changed_since_pass']);
 const stageRow = (stage, state, part = '') => ({ stage, part, state, passed_at: PASSED.has(state) ? PASSED_AT : null, diagrams: [] });
 const toolLink = (id, scope, tool, url, status = null, readAt = null) => ({ id, scope, tool, url, status, status_read_at: readAt, added_at: earlier(60) });
 // The mockup's project: 01 passed and changed since, 02 to 07 passed, 08 open and the rest not sent.
-const MOCKUP_STATES = ['changed_since_pass', ...Array(6).fill('passed'), 'open', ...Array(6).fill('not_sent')];
+const MOCKUP_STATES = ['changed_since_pass', ...Array(6).fill('passed'), 'open', ...Array(7).fill('not_sent')];
 const PROJECT = Object.freeze({
   name: NAME,
   title: '독서 모임 앱',
@@ -233,7 +233,7 @@ describe('SCR-144', () => {
   test('the project keeps all stage links in view and uses the same canonical address for a new tab', async () => {
     const page = await openProject();
     try {
-      assert.equal(stageRows(page).length, 14);
+      assert.equal(stageRows(page).length, 15);
       const open = mainOf(page).all('a', 'review-stage')[0];
       assert.equal(open.getAttribute('href'), `/p/${NAME}/_/brief?view=picture`);
       open.dispatch('click', { ctrlKey: true });
@@ -323,7 +323,7 @@ describe('SCR-144', () => {
     try {
       const groups = mainOf(page).all('section', 'review-stage-section');
       assert.deepEqual(groups.map((group) => [group.all('h2')[0].textContent, group.all('a', 'review-stage').length]), [
-        ['web', 14], ['api', 14],
+        ['web', 15], ['api', 15],
       ]);
       assert.deepEqual(groups.map((group) => group.all('a', 'review-stage')[0].getAttribute('href')),
         [`/p/${NAME}/web/brief?view=picture`, `/p/${NAME}/api/brief?view=picture`]);
@@ -417,7 +417,7 @@ describe('SCR-144', () => {
       await waitFor(() => held.length === 3);
       const main = mainOf(page);
       const [stages, links, data] = main.all('section', 'group');
-      assert.deepEqual([stages.all('h2')[0].textContent, stages.all('span', 'mid').length, stages.getAttribute('aria-hidden')], ['단계', 14, 'true']);
+      assert.deepEqual([stages.all('h2')[0].textContent, stages.all('span', 'mid').length, stages.getAttribute('aria-hidden')], ['단계', 15, 'true']);
       assert.deepEqual([links.all('h2')[0].textContent, links.all('span', 'row').length], ['도구 링크', 1]);
       assert.deepEqual([data.all('h2')[0].textContent, data.all('span', 'w240').length, data.getAttribute('data-pc-only')], ['데이터', 1, '']);
       assert.equal(off(main.all('button').find((button) => button.textContent === '잇기')), true);
@@ -427,7 +427,7 @@ describe('SCR-144', () => {
       field.value = NEW_URL;
       field.dispatch('input');
       for (const release of held) release();
-      await waitFor(() => stageRows(page).length === 14);
+      await waitFor(() => stageRows(page).length === 15);
       assert.deepEqual(mainOf(page).all('span', 'sk'), []);
       assert.equal(mainOf(page).all('input')[0].value, NEW_URL);
     } finally {
@@ -874,7 +874,7 @@ const noticeIn = (element) => ({
 });
 
 const CHECKS = {
-  rows: (page) => assert.equal(stageRows(page).length, 14),
+  rows: (page) => assert.equal(stageRows(page).length, 15),
   counts: (page) => assert.deepEqual(byId(page, 'delete-panel').all('b').map((each) => each.textContent), ['66개', '9개', '41개', '12개', '9개']),
   deleted: (page) => assert.deepEqual(page.location.assigned, [`/p?deleted=${NAME}`]),
   linked: (page) => {

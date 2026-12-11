@@ -479,7 +479,7 @@ describe('the shell', () => {
       assert.equal(tabs.getAttribute('aria-label'), '단계');
       assert.deepEqual(tabs.all('a').map((tab) => tab.textContent), STAGES.map(({ number, name }) => `${number}${name}`));
       assert.deepEqual(tabs.all('a', 'on').map((tab) => [tab.textContent, tab.getAttribute('aria-current')]), [['02도메인 탐색', 'page']]);
-      assert.equal(tabs.all('a')[6].getAttribute('href'), '/p/reading-club/_/erd');
+      assert.equal(tabs.all('a')[7].getAttribute('href'), '/p/reading-club/_/erd');
       assert.deepEqual(texts(page, 'nav', 'crumb'), ['독서 모임 앱/02 도메인 탐색']);
       assert.deepEqual(texts(page, 'h1'), ['도메인 보드']);
       assert.equal(page.app.all('aside')[0].getAttribute('aria-label'), '작업 패널');

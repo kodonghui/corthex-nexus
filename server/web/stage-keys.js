@@ -1,7 +1,7 @@
 // Shared stage identity for the HTTP receivers and the browser. The array is the
 // display order; numbering is never derived from the spelling of a key.
 export const STAGE_KEYS = Object.freeze([
-  'brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec',
+  'brief', 'domain', 'requirements', 'user-flow', 'service-flow', 'wireframe', 'functional-spec',
   'erd', 'api', 'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation',
 ]);
 export const LEGACY_STAGES = Object.freeze({
@@ -19,6 +19,8 @@ export const LEGACY_STAGES = Object.freeze({
   '12-qa': 'qa',
   '13-presentation': 'presentation',
 });
+
+export const isFlowMapPath = (path) => /(?:^|\/)map\.md$/i.test(path ?? '');
 
 export const canonicalStage = (key) => typeof key !== 'string' ? null
   : Object.hasOwn(LEGACY_STAGES, key) ? LEGACY_STAGES[key] : STAGE_KEYS.includes(key) ? key : null;

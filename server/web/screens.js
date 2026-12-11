@@ -214,7 +214,9 @@ export const SCREENS = Object.freeze({
       const open = openPart(ctx);
       if (ctx.data.diagram === undefined || ctx.data.diagram === null) {
         reportPicture(null); reportSelection(null);
-        return [open, stageEvidence(stageRow(ctx.data.project, ctx.address)), h('div', { class: 'empty' }, h('h2', {}, '아직 보낸 것이 없어요.'), h('p', {}, emptyStageGuidance(ctx.address.stage)))];
+        const row = stageRow(ctx.data.project, ctx.address);
+        if (row.stage === 'service-flow' && row.legacy_unsupplied) return [open, stageEvidence(row)];
+        return [open, stageEvidence(row), h('div', { class: 'empty' }, h('h2', {}, '아직 보낸 것이 없어요.'), h('p', {}, emptyStageGuidance(ctx.address.stage)))];
       }
       return [open, stageEvidence(stageRow(ctx.data.project, ctx.address)), ...workbenchOf(ctx, stageRow(ctx.data.project, ctx.address)).body];
     },

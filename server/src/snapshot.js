@@ -41,20 +41,20 @@
 
 import { invalidRequest, Problem } from './problem.js';
 import { sensitiveText, sensitiveValue } from './sensitive.js';
-import { canonicalSourceKey, canonicalStage, LEGACY_STAGES, STAGE_KEYS } from '../web/stage-keys.js';
+import { canonicalSourceKey, canonicalStage, isFlowMapPath, LEGACY_STAGES, STAGE_KEYS } from '../web/stage-keys.js';
 
 // The formats, oldest first, with the picture stages each carries.
 const CARRIED = Object.freeze({
   'corthex-hub/0.2': Object.freeze(['01-domain', '05-erd', '07-sitemap']),
   'corthex-hub/0.3': Object.freeze(['01-domain', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states', '09-mockup']),
-  'corthex-hub/0.4': Object.freeze(['domain', 'user-flow', 'erd', 'wireframe', 'integration', 'mockup']),
+  'corthex-hub/0.4': Object.freeze(['domain', 'user-flow', 'service-flow', 'erd', 'wireframe', 'integration', 'mockup']),
 });
 export const FORMATS = Object.freeze(Object.keys(CARRIED));
 export const STAGES = STAGE_KEYS;
 const CURRENT = 'corthex-hub/0.4';
 const LEGACY_KEYS = Object.keys(LEGACY_STAGES);
 const STAGE_SET = new Set(STAGES);
-const KEYED_STAGES = new Set(['03-user-flow', '08-screen-states', '09-mockup', 'user-flow', 'integration', 'mockup']);
+const KEYED_STAGES = new Set(['03-user-flow', '08-screen-states', '09-mockup', 'user-flow', 'service-flow', 'integration', 'mockup']);
 const keyedPicture = (picture) => KEYED_STAGES.has(picture.stage)
   || (picture.stage === 'wireframe' && Object.hasOwn(picture, 'key'));
 // The sitemap and the screen files are independently carried. A 0.2 push
@@ -63,7 +63,10 @@ export const SCREEN_SLOT = 'wireframe:screens';
 // HTML wireframes first appeared in 0.4; a 0.3 sender can carry screen
 // definitions but cannot claim that an omitted HTML page has been deleted.
 export const WIREFRAME_PAGE_SLOT = 'wireframe:pages';
-const slotOf = (stage, keyed, key = null) => stage === 'wireframe' && keyed && /\.html?$/i.test(key ?? '')
+// The 0.3 scanner did not carry the overall user-flow map.
+export const USER_FLOW_MAP_SLOT = 'user-flow:map';
+const slotOf = (stage, keyed, key = null) => stage === 'user-flow' && keyed && isFlowMapPath(key)
+  ? USER_FLOW_MAP_SLOT : stage === 'wireframe' && keyed && /\.html?$/i.test(key ?? '')
   ? WIREFRAME_PAGE_SLOT : stage === '08-screen-states' || (stage === 'wireframe' && keyed) ? SCREEN_SLOT : canonicalStage(stage);
 
 // The Snapshot schema's required fields, and its other fields, in its order.
@@ -177,11 +180,11 @@ function checkSchema(body, format) {
 
   for (const name of ['ids', 'repos', 'stages']) if (Object.hasOwn(body, name)) checkObject(body[name], name);
   if (format === CURRENT) {
-    if (Object.keys(body.stages).length !== STAGES.length) throw invalid('stages', '0.4 has all fourteen current stages');
+    if (Object.keys(body.stages).length !== STAGES.length) throw invalid('stages', '0.4 has all fifteen current stages');
     STAGES.forEach((stage, index) => {
       const field = `stages.${stage}`;
       checkObject(body.stages[stage], field);
-      if (body.stages[stage].order !== index + 1) throw invalid(field + '.order', 'stage order must match the fourteen-stage table');
+      if (body.stages[stage].order !== index + 1) throw invalid(field + '.order', 'stage order must match the fifteen-stage table');
       checkLegacyCheckpoints(body.stages[stage], stage, field);
     });
     const wireframe = body.stages.wireframe;
@@ -429,6 +432,7 @@ function leftOutOf(body, format, documents) {
     if (keyed && typeof entry.key !== 'string') continue;
     const every = entry.why === 'other-repository';
     const slots = [slotOf(stage, keyed, entry.key)];
+    if (stage === 'user-flow' && !keyed) slots.push(USER_FLOW_MAP_SLOT);
     if (stage === 'wireframe' && !keyed && every) {
       // A repository-level omission does not carry a file key. The 0.4
       // metadata distinguishes which of the two sources lives elsewhere.
@@ -486,6 +490,6 @@ export function isNewer(format, other) {
 // The picture stages a format carries.
 export function carriedBy(format) {
   const slots = (CARRIED[format] ?? []).map((stage) => slotOf(stage, false));
-  if (format === CURRENT) slots.push(SCREEN_SLOT, WIREFRAME_PAGE_SLOT);
+  if (format === CURRENT) slots.push(SCREEN_SLOT, WIREFRAME_PAGE_SLOT, USER_FLOW_MAP_SLOT);
   return slots;
 }

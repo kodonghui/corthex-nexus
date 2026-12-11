@@ -140,7 +140,7 @@ describe('SCR-142', () => {
     try {
       assert.deepEqual(texts(page, 'h1'), ['아침 보고']);
       assert.equal(rowsOf(page).length, 5);
-      assert.deepEqual(mainOf(page).all('span', 'timeline-label').map((label) => label.textContent), ['무엇을 만드는지 정리', '업무와 용어', '꼭 필요한 기능과 정책', '사용하는 순서', '화면 구조와 설계', '기능 자세히', '저장할 자료', '주고받는 약속', '기능과 화면 연결', '할 일 나누기', '화면 시안', '만들기', '테스트', '발표']);
+      assert.deepEqual(mainOf(page).all('span', 'timeline-label').map((label) => label.textContent), ['무엇을 만드는지 정리', '업무와 용어', '꼭 필요한 기능과 정책', '사용하는 순서', '고객·직원·시스템이 하는 일', '화면 구조와 설계', '기능 자세히', '저장할 자료', '주고받는 약속', '기능과 화면 연결', '할 일 나누기', '화면 시안', '만들기', '테스트', '발표']);
       assert.match(mainOf(page).textContent, /오늘 할 일은 6가지예요/);
       assert.match(mainOf(page).textContent, /좋은 아침이에요/);
       assert.match(mainOf(page).textContent, /답변과 제안은 10초 안에 되돌릴 수 있어요/);
@@ -159,7 +159,7 @@ describe('SCR-142', () => {
       const nav = mainOf(page).all('nav', 'timeline')[0];
       const current = nav.all('a').filter((link) => link.getAttribute('aria-current') === 'step');
       assert.equal(current.length, 1);
-      assert.match(current[0].getAttribute('aria-label'), /07 저장할 자료: 진행 중, 현재 단계/);
+      assert.match(current[0].getAttribute('aria-label'), /08 저장할 자료: 진행 중, 현재 단계/);
       assert.ok(nav.all('a')[1].className.includes('timeline-passed'));
       assert.equal(nav.textContent.includes('시작 전'), false);
       const card = mainOf(page).all('section', 'morning-card')[0];
@@ -178,7 +178,7 @@ describe('SCR-142', () => {
     const page = await openPage('/', { answers });
     try {
       let current = mainOf(page).all('nav', 'timeline')[0].all('a').find((link) => link.getAttribute('aria-current') === 'step');
-      assert.match(current.getAttribute('aria-label'), /^07 /);
+      assert.match(current.getAttribute('aria-label'), /^08 /);
       answers['/api/projects/reading-club'] = json(200, makeProgress(false));
       await page.shell.reload(); await page.settle();
       current = mainOf(page).all('nav', 'timeline')[0].all('a').find((link) => link.getAttribute('aria-current') === 'step');
@@ -216,7 +216,7 @@ describe('SCR-142', () => {
       assert.match(activity, /새 자료: 자료가 도착했어요/);
       assert.doesNotMatch(activity, /이전 자료|시간 모름/);
       const overview = side.all('ul', 'project-overview')[0];
-      assert.match(overview.textContent, /새 자료3\/14/);
+      assert.match(overview.textContent, /새 자료3\/15/);
       assert.match(overview.textContent, /시간 모름진행 정보 없음/);
       assert.equal(overview.all('progress').length, 2);
     } finally { page.close(); restore(); }
@@ -227,7 +227,7 @@ describe('SCR-142', () => {
       '/api/projects/reading-club': json(200, { name: 'reading-club', title: '독서 모임 앱', stages: notSentStages() }) };
     const page = await openPage('/', { answers });
     try {
-      assert.equal(mainOf(page).all('span', 'timeline-label').length, 14);
+      assert.equal(mainOf(page).all('span', 'timeline-label').length, 15);
       assert.match(mainOf(page).textContent, /기다리는 일이 없어요/);
     } finally { page.close(); }
   });
@@ -761,9 +761,9 @@ describe('SCR-142', () => {
       const group = mainOf(page).all('section', 'group')[0];
       assert.equal(group.all('h2')[0].textContent, '프로젝트');
       assert.deepEqual(group.all('a', 'li').map((row) => [row.all('b')[0].textContent, row.all('span', 'sec')[0].textContent, row.getAttribute('href')]), [
-        ['독서 모임 앱', '14단계 중 7 통과 · 12분 전에 보냄', '/p/reading-club'],
-        ['demo', '14단계 중 1 통과 · 어제 보냄', '/p/demo'],
-        ['텃밭 계획표', '14단계 중 0 통과', '/p/garden'],
+        ['독서 모임 앱', '15단계 중 7 통과 · 12분 전에 보냄', '/p/reading-club'],
+        ['demo', '15단계 중 1 통과 · 어제 보냄', '/p/demo'],
+        ['텃밭 계획표', '15단계 중 0 통과', '/p/garden'],
       ]);
       assert.equal(headerOf(page).all('span', 'cnt')[0].textContent, '0');
     } finally {

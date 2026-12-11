@@ -176,7 +176,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const comparisonDetail = comparison ? h('aside', { class: 'panel-col comparison-detail', id: 'comparison-detail', tabindex: '-1', 'aria-label': '확정 이후 변경 내역' }) : null;
   const comparisonMeta = comparison ? h('div', { class: 'comparison-meta' }) : null;
   const close = onClose ? button('닫기', onClose, { class: 'btn tertiary review-control review-close' }) : null;
-  const root = h('section', { class: 'picture-viewer', 'aria-label': title, 'data-picture-kind': diagram?.kind },
+  const root = h('section', { class: 'picture-viewer', 'aria-label': title, 'data-picture-kind': diagram?.kind, 'data-picture-stage': row.stage },
     viewerHeading(stage, title, [
         discussion ? h('a', { class: 'btn tertiary review-control',
           href: stageHref(project, row.part, row.stage, { diagram: diagram.id, thread: discussion.id }) }, '이 그림의 미해결 댓글과 답글 보기') : null,
@@ -203,7 +203,9 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     h('div', { class: reviewed || comparison ? 'review-content with-pins' : 'review-content' },
       h('div', { class: 'review-media' }, pictureSlot), reviewed ? side : comparisonDetail));
   if (!diagram) {
-    fill(pictureSlot, h('p', { class: 'empty' }, '아직 보낸 것이 없어요.'));
+    if (!(row.stage === 'service-flow' && row.legacy_unsupplied)) {
+      fill(pictureSlot, h('p', { class: 'empty' }, '아직 보낸 것이 없어요.'));
+    }
     return { element: root, end: noop };
   }
 

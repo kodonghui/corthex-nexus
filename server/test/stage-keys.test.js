@@ -6,6 +6,7 @@ import { migrate, readMigrations } from '../src/store.js';
 import { readProject } from '../src/project.js';
 import { ROUTES } from '../src/routes.js';
 import { createPages } from '../src/pages.js';
+import { diagramTraceId } from '../src/drawing.js';
 import { readSnapshot, STAGES, FORMATS } from '../src/snapshot.js';
 import { LEGACY_STAGES } from '../web/stage-keys.js';
 import { canonicalPageHref, parseAddress } from '../web/address.js';
@@ -16,7 +17,7 @@ import { localGate, newId, startServer } from './support.js';
 import { contract, validate } from './contract.js';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/hub04/${name}.json`, import.meta.url)));
-const currentKeys = ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api',
+const currentKeys = ['brief', 'domain', 'requirements', 'user-flow', 'service-flow', 'wireframe', 'functional-spec', 'erd', 'api',
   'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation'];
 const schema = { $ref: '#/components/schemas/Snapshot' };
 const migrations = readMigrations();
@@ -24,7 +25,7 @@ const tables = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_sc
   .map(({ name }) => [name, db.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all()]));
 const row = (project, stage, part = '') => project.stages.find((item) => item.stage === stage && item.part === part);
 
-test('all fourteen server, browser and API keys have the same order', () => {
+test('all fifteen server, browser and API keys have the same order', () => {
   assert.deepEqual(STAGES, currentKeys);
   assert.deepEqual(WEB_STAGES.map((stage) => stage.id), currentKeys);
   assert.deepEqual(WEB_STAGES.map((stage) => Number(stage.number)), currentKeys.map((_, i) => i + 1));
@@ -35,11 +36,11 @@ test('all fourteen server, browser and API keys have the same order', () => {
 
 test('stage labels keep the standard names separate from their explanations', () => {
   assert.deepEqual(WEB_STAGES.map((stage) => stage.name), [
-    '기획서', '도메인 탐색', '요구사항·정책', '사용자 흐름', '와이어프레임', '기능 명세', 'ERD',
+    '기획서', '도메인 탐색', '요구사항·정책', '사용자 흐름', '서비스 흐름', '와이어프레임', '기능 명세', 'ERD',
     'API', '통합 명세', 'WBS', '목업', '개발', 'QA', '발표',
   ]);
   assert.deepEqual(WEB_STAGES.map((stage) => stage.title), [
-    '제품 기획서', '업무 흐름과 용어', '요구사항과 정책', '사용 순서', '화면 구조와 화면 설계서', '기능별 동작',
+    '제품 기획서', '업무 흐름과 용어', '요구사항과 정책', '사용 순서', '고객·직원·시스템이 하는 일', '화면 구조와 화면 설계서', '기능별 동작',
     '데이터 관계도', 'API 계약', '기능·데이터·화면 연결', '작업 계획', '화면 시안', '개발 결과', '품질 검증', '발표 자료',
   ]);
 });
@@ -78,6 +79,8 @@ test('migration and rollback are atomic, repeatable and preserve related rows an
     assert.equal(row(migrated, 'wireframe').state, 'passed');
     assert.equal(row(migrated, 'brief').state, 'not_sent');
     assert.equal(row(migrated, 'integration').state, 'not_sent');
+    assert.equal(row(migrated, 'service-flow').state, 'not_sent');
+    assert.equal(db.prepare("SELECT count(*) AS n FROM diagrams WHERE stage='service-flow'").get().n, 0);
     assert.deepEqual(row(migrated, 'wireframe').legacy_passes.map((pass) => pass.legacy), ['07-sitemap', '08-screen-states']);
     assert.deepEqual(db.prepare("SELECT source_key FROM diagrams WHERE stage='wireframe' ORDER BY id").all().map((d) => d.source_key),
       ['/pictures/wireframe', 'docs/SCR-001.md', '/items/wireframe/screens']);
@@ -95,6 +98,27 @@ test('migration and rollback are atomic, repeatable and preserve related rows an
     assert.equal(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='diagrams'").get().seq, sequence);
     assert.equal(db.prepare('PRAGMA foreign_key_check').get(), undefined);
   } finally { db.close(); }
+});
+
+test('rollback refuses native service-flow rows even when the only snapshot is legacy', () => {
+  for (const add of [
+    (s, p) => s.diagram(p, { stage: 'service-flow', sourceKey: 'docs/service-flow/borrow.md', kind: 'user_flow' }),
+    (s, p) => s.document(p, '/items/service-flow', 'service-flow', '[]'),
+    (s, p) => s.pass(p, 'service-flow'),
+    (s, p) => s.toolLink(p, { scope: 'service-flow' }),
+  ]) {
+    const db = new DatabaseSync(':memory:');
+    try {
+      migrate(db, migrations);
+      const s = seed(db);
+      const p = s.project('library-native-service');
+      add(s, p);
+      const before = tables(db);
+      assert.throws(() => rollbackStageKeys(db));
+      assert.deepEqual(tables(db), before);
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 5);
+    } finally { db.close(); }
+  }
 });
 
 test('projected uniqueness conflicts stop migration without changing rows or schema', () => {
@@ -136,6 +160,7 @@ test('pinned 0.2, 0.3 and 0.4 inputs actually reach the authenticated server and
     assert.deepEqual(validate(contract, value, schema), []);
     const answer = await push(value);
     assert.equal(answer.status, 201, JSON.stringify(answer.json));
+    assert.deepEqual(answer.json.failures, []);
     const project = (await server.send({ path: '/api/projects/' + name, headers: owner })).json;
     assert.deepEqual(project.stages.map((item) => item.stage), STAGES);
     assert.equal(row(project, 'requirements').state, 'passed');
@@ -151,6 +176,25 @@ test('pinned 0.2, 0.3 and 0.4 inputs actually reach the authenticated server and
     assert.ok(wire.diagrams.some((diagram) => diagram.kind === 'sitemap'));
     if (file !== 'legacy-0.2') assert.ok(wire.diagrams.some((diagram) => diagram.kind === 'screen_states'));
     if (file === 'current-0.4') {
+      const flows = row(project, 'user-flow').diagrams;
+      assert.equal(flows.length, 2);
+      assert.equal(flows[0].name, 'User flow map');
+      assert.equal(flows[1].name, 'FL-001 Borrow book');
+      assert.equal(diagramTraceId({ stage: 'user-flow', kind: 'user_flow', source_key: 'docs/user-flow/map.md', name: 'FL-001 Map' }), null);
+      assert.equal(diagramTraceId({ stage: 'service-flow', kind: 'user_flow', name: 'FL-001 Borrow a book' }), null);
+      const service = row(project, 'service-flow');
+      assert.notEqual(service.legacy_unsupplied, true);
+      assert.equal(service.diagrams.length, 1);
+      const flow = (await server.send({ path: `/api/projects/${name}/diagrams/${service.diagrams[0].id}`, headers: owner })).json;
+      assert.equal(flow.drawing.status, 'drawn');
+      assert.equal(flow.elements.filter((element) => element.kind === 'lane').length, 3);
+      assert.ok(flow.elements.some((element) => element.detail.lines?.includes('① Customer')));
+      assert.ok(flow.elements.some((element) => element.name === 'Loan request'));
+      assert.doesNotMatch(JSON.stringify(flow.elements), /<span style=/);
+      const spec = row(project, 'functional-spec').diagrams[0];
+      const specView = (await server.send({ path: `/api/projects/${name}/diagrams/${spec.id}`, headers: owner })).json;
+      assert.deepEqual(specView.elements.map(({ trace_id, name }) => [trace_id, name]), [['SPEC-001', 'Borrow book']]);
+      assert.ok(specView.elements[0].detail.links.some(({ id }) => id === 'TC-002'));
       const page = wire.diagrams.find((diagram) => diagram.kind === 'wireframe_page');
       assert.ok(page);
       const html = await server.send({ path: `/api/projects/${name}/diagrams/${page.id}/page`, headers: owner });
@@ -159,8 +203,13 @@ test('pinned 0.2, 0.3 and 0.4 inputs actually reach the authenticated server and
       const doc = row(project, 'integration').diagrams.find((diagram) => diagram.kind === 'integration_document');
       assert.ok(doc);
       const diagram = (await server.send({ path: `/api/projects/${name}/diagrams/${doc.id}`, headers: owner })).json;
-      assert.match(diagram.elements.map((element) => element.detail.text).join(''), /SPEC-001 → API-001/);
-    } else assert.equal(row(project, 'integration').legacy_unsupplied, true);
+      assert.match(diagram.elements.map((element) => element.detail.text).join(''), /Final cases in the functional spec/);
+    } else {
+      assert.equal(row(project, 'integration').legacy_unsupplied, true);
+      assert.equal(row(project, 'service-flow').legacy_unsupplied, true);
+      assert.equal(row(project, 'service-flow').state, 'not_sent');
+      assert.deepEqual(row(project, 'service-flow').diagrams, []);
+    }
     assert.deepEqual((await server.send({ path: `/api/snapshots/${name}/held`, headers })).json.formats, FORMATS);
   }
   const bad = fixture('current-0.4');
@@ -180,6 +229,9 @@ test('pinned 0.2, 0.3 and 0.4 inputs actually reach the authenticated server and
 test('0.4 rejects incorrect keys, orders, duplicate slots and missing file text; sitemap and screen files are distinct', () => {
   for (const breakIt of [
     (s) => { delete s.stages.brief; },
+    (s) => { delete s.stages['service-flow']; },
+    (s) => { delete s.pictures.find((p) => p.stage === 'service-flow').key; },
+    (s) => { delete s.pictures.find((p) => p.stage === 'service-flow').source.text; },
     (s) => { s.stages.wireframe.order = 7; },
     (s) => { s.items[0].stage = '01-domain'; },
     (s) => { s.stages.brief.checkpoints = [{ approved: 'Old approval', date: '2026-01-01', legacy: '02-prd' }]; },
@@ -237,7 +289,7 @@ test('a project-wide legacy checkpoint in a project with parts is shown and coun
     headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
   assert.equal(pushed.status, 201);
   const project = readProject(db, value.project.name);
-  assert.equal(project.stages.length, 42);
+  assert.equal(project.stages.length, 45);
   assert.equal(row(project, 'domain').state, 'passed');
   assert.deepEqual(row(project, 'domain').checkpoints, [{ ...checkpoint, legacy: '01-domain' }]);
   for (const part of value.project.parts) {
@@ -268,7 +320,7 @@ test('format completion keeps history and independently adds the keyed wireframe
   old.project = current.project;
   old.repos = current.repos;
   old.checks = [];
-  old.pictures = structuredClone(current.pictures).filter((picture) => !['integration', 'erd'].includes(picture.stage) && !picture.key?.endsWith('wireframes.html'))
+  old.pictures = structuredClone(current.pictures).filter((picture) => !['integration', 'erd', 'service-flow'].includes(picture.stage) && !picture.key?.endsWith('wireframes.html') && !picture.key?.endsWith('/map.md'))
     .map((picture) => ({ ...picture, stage: picture.stage === 'wireframe'
       ? (picture.key ? '08-screen-states' : '07-sitemap') : Object.keys(LEGACY_STAGES).find((key) => LEGACY_STAGES[key] === picture.stage) }));
   const created = await push(old);
@@ -332,6 +384,63 @@ test('format completion keeps history and independently adds the keyed wireframe
   const stillThere = readProject(db, current.project.name);
   assert.ok(row(stillThere, 'wireframe').diagrams.some((item) => item.kind === 'wireframe_page' && !item.removed));
   assert.ok(row(stillThere, 'integration').diagrams.some((item) => item.kind === 'integration_document' && !item.removed));
+  assert.ok(row(stillThere, 'service-flow').diagrams.some((item) => item.kind === 'user_flow' && !item.removed));
+  assert.equal(row(stillThere, 'user-flow').diagrams[0].name, 'User flow map');
+  assert.equal(row(stillThere, 'user-flow').diagrams[0].removed, false);
+});
+
+test('a newly carried map can replace the old item-table fallback on the same revision', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db, migrations);
+  const data = seed(db);
+  const server = await startServer({ store: db, gate: localGate().gate, routes: ROUTES });
+  t.after(async () => { await server.close(); db.close(); });
+  const push = (value) => server.send({ method: 'POST', path: '/api/snapshots',
+    headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const current = fixture('current-0.4');
+  current.project.name = 'library-map-only';
+  const old = fixture('legacy-0.3');
+  old.project = current.project;
+  old.repos = current.repos;
+  old.pictures = [];
+  assert.equal((await push(old)).status, 201);
+  assert.equal(row(readProject(db, current.project.name), 'user-flow').diagrams[0].kind, 'item_table');
+  current.pictures = current.pictures.filter((picture) => picture.key?.endsWith('/map.md'));
+  const answer = await push(current);
+  assert.equal(answer.status, 200);
+  assert.deepEqual(row(readProject(db, current.project.name), 'user-flow').diagrams.map(({ kind, name }) => [kind, name]),
+    [['user_flow', 'User flow map']]);
+});
+
+test('a stage-wide omission keeps both the current user-flow map and its individual files', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db, migrations);
+  const data = seed(db);
+  const server = await startServer({ store: db, gate: localGate().gate, routes: ROUTES });
+  t.after(async () => { await server.close(); db.close(); });
+  const push = (value) => server.send({ method: 'POST', path: '/api/snapshots',
+    headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const first = fixture('current-0.4');
+  first.project.name = 'library-map-omission';
+  const map = first.pictures.find((picture) => picture.key?.endsWith('/map.md'));
+  map.key = 'Map.md';
+  assert.equal((await push(first)).status, 201);
+  const before = row(readProject(db, first.project.name), 'user-flow').diagrams;
+  assert.deepEqual(before.map((diagram) => diagram.name), ['User flow map', 'FL-001 Borrow book']);
+  const omitted = structuredClone(first);
+  omitted.replaces = first.repos['.'].default.commit;
+  omitted.repos['.'].default.commit = 'b'.repeat(40);
+  omitted.pictures = omitted.pictures.filter((picture) => picture.stage !== 'user-flow')
+    .map((picture) => ({ ...picture, commit: omitted.repos['.'].default.commit }));
+  omitted.left_out = [{ part: '', stage: 'user-flow', why: 'size' }];
+  const answer = await push(omitted);
+  assert.equal(answer.status, 200);
+  const after = row(readProject(db, first.project.name), 'user-flow').diagrams;
+  assert.deepEqual(after.map((diagram) => [diagram.id, diagram.removed]), before.map((diagram) => [diagram.id, false]));
+  assert.deepEqual(new Set(answer.json.failures.filter((failure) => failure.stage === 'user-flow').map((failure) => failure.diagram)),
+    new Set(before.map((diagram) => diagram.id)));
+  assert.equal(diagramTraceId({ stage: 'user-flow', kind: 'user_flow', source_key: 'Map.md', name: 'FL-001 Map' }), null);
+  assert.equal(diagramTraceId({ stage: 'user-flow', kind: 'user_flow', source_key: 'Map.md', legacy_source_key: 'Map.md', name: 'FL-001 Flow' }), 'FL-001');
 });
 
 test('old bookmarks, notification/comment links, changes and panel links retain their target', () => {

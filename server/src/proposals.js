@@ -104,7 +104,7 @@ const PATH_UNKNOWN = 'source_path names no file the drawing reads';
 // The statements of each store, prepared on first use (see credentials.js).
 const prepared = new WeakMap();
 
-const DIAGRAM_COLUMNS = 'd.id, d.stage, d.source_key, d.kind, d.name, d.removed_at';
+const DIAGRAM_COLUMNS = 'd.id, d.stage, d.source_key, d.legacy_source_key, d.kind, d.name, d.removed_at';
 
 function statementsOf(store) {
   let statements = prepared.get(store);
