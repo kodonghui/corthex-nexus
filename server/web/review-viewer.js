@@ -13,7 +13,7 @@ import { cleanReviewTree, contextNamesOf, DDD_REFERENCE_KINDS, documentReference
 import { stageOf, STAGES } from './stages.js';
 import { hasLegacyApproval, stageEvidence } from './stage-evidence.js';
 import { matchesScreenScope } from './stage-keys.js';
-import { serviceModel, serviceLayout, servicePicture, servicePinPoint, servicePinAnchor, servicePoint, serviceLegend, fallbackServicePoint } from './service-flow.js';
+import { serviceModel, serviceLayout, serviceColumn, servicePicture, servicePinPoint, servicePinAnchor, servicePoint, serviceLegend, fallbackServicePoint } from './service-flow.js';
 import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 // Stable DOM slots within one drawing; a viewport change does not change their order.
@@ -218,7 +218,9 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let lastRead = diagram;
   const display = visual ? safePicture(diagram) : diagram;
   const service = serviceModel({ ...diagram, stage: row.stage });
-  const lanesLayout = service && serviceLayout(service);
+  let lanesLayout = service && serviceLayout(service);
+  let laneColumn = service && serviceColumn(service);
+  let observedServiceWidth = 0;
   const servicePhone = globalThis.matchMedia('(max-width: 671px)');
   const model = visual ? overlayModel(display) : null;
   let ended = false;
@@ -227,7 +229,29 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   let fit = !lanesLayout;
   let startAtLane = false;
   let view = null;
-  const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (view?.service || isDomain && activeDomainView === 'contexts') drawMarkers(); if (view?.svg) refit(); }) : null;
+  const sizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (service && !servicePhone.matches && view?.svg && pictureSlot.clientWidth &&
+        pictureSlot.clientWidth!==observedServiceWidth) {
+      observedServiceWidth=pictureSlot.clientWidth;
+      const available = view.service ? view.box.clientWidth : pictureSlot.clientWidth-17;
+      const column = serviceColumn(service, available);
+      if (available>0 && column!==laneColumn) {
+        laneColumn=column;
+        const old=view.box, left=old.scrollLeft, top=old.scrollTop;
+        const oldHeight=view.size.height;
+        lanesLayout=serviceLayout(service,available);
+        if (!lanesLayout) fit=true;
+        else if (!view.service) { fit=false; zoom=1; }
+        drawPicture();
+        view.box.scrollLeft=left;
+        view.box.scrollTop=top*view.size.height/oldHeight;
+        drawSide();
+        return;
+      }
+    }
+    if (view?.service || isDomain && activeDomainView === 'contexts') drawMarkers();
+    if (view?.svg) refit();
+  }) : null;
   let frame = null;
   let frameReady = false;
   let placing = false;
@@ -487,7 +511,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       }, place: placement(display, new Map()), model,
       selected: null, readOnly: true, zoom, nodes: new Map(), shapes: new Map(), select: noop, keydown: noop, pointerdown: noop,
     };
-    const nodes = lanesLayout ? [servicePicture(next, service, lanesLayout, servicePhone.matches), serviceLegend(service)] : pictureOf(next);
+    const nodes = service && (lanesLayout || servicePhone.matches) ? [servicePicture(next, service, lanesLayout, servicePhone.matches), serviceLegend(service)] : pictureOf(next);
     for (const node of nodes) {
       // Cards retain their explicit context IDs and use the context-aware text function. The
       // separate left-out list still uses the review's existing tracking cleanup.
@@ -729,10 +753,11 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const onServiceViewport = () => {
     zoom = 1;
     fit = false;
+    observedServiceWidth = 0;
     drawPicture();
     drawSide();
   };
-  if (lanesLayout) servicePhone.addEventListener('change', onServiceViewport);
+  if (service) servicePhone.addEventListener('change', onServiceViewport);
   drawActions();
   drawPicture();
   drawControls();
@@ -752,7 +777,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       drawActions();
       if (tab === 'history') drawSide();
     },
-    end() { ended = true; frame?.end(); sizeObserver?.disconnect(); if (lanesLayout) servicePhone.removeEventListener('change', onServiceViewport); },
+    end() { ended = true; frame?.end(); sizeObserver?.disconnect(); if (service) servicePhone.removeEventListener('change', onServiceViewport); },
   };
 }
 

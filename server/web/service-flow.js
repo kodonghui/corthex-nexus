@@ -8,19 +8,11 @@ const ROLES = new Map([
   ['자동', 'automatic'], ['automatic', 'automatic'], ['시스템', 'system'], ['system', 'system'],
 ]);
 const roleClass = role => typeof role === 'string' ? ROLES.get(role.toLowerCase()) : undefined;
-// The 1440px panel has two scrollbar gutters and 48px of page padding.
-// Four 152px columns fit even there at their original scale.
-const COLUMN = 152;
-const CARD = 116;
 const FONT = 14;
 const LINE = 20;
 const clamp = n => Math.max(0, Math.min(1, n));
 const inside = (p, b) => p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
-const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const segments = points => points.slice(1).map((p, i) => [points[i], p]);
-const hits = ([a, b], r) => a.x === b.x
-  ? a.x > r.x && a.x < r.x + r.width && Math.max(a.y, b.y) > r.y && Math.min(a.y, b.y) < r.y + r.height
-  : a.y > r.y && a.y < r.y + r.height && Math.max(a.x, b.x) > r.x && Math.min(a.x, b.x) < r.x + r.width;
 const pathOf = points => points.map(({ x, y }, i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
 
 // Nearest point on an orthogonal polyline, as a fraction of its length.
@@ -52,7 +44,7 @@ function rows(text, width) {
   return count;
 }
 
-const idealLabelWidth = name => Math.max(44, [...name].reduce((n, c) => n + (c.codePointAt(0) > 127 ? 14 : 8), 8));
+const idealLabelWidth = name => Math.max(44, [...name].length*FONT + 8);
 const labelWidthFor = (name, distance) => Math.min(132, distance-12, idealLabelWidth(name));
 
 // Existing drawer output begins a service action with its actor and ends it
@@ -108,133 +100,176 @@ export function serviceModel(diagram) {
   return { lanes, steps: ordered, edges, byKey };
 }
 
-// Keep all boxes in actor columns, one action per row. Each connector is given
-// its own horizontal tracks in the row gaps. A connector skipping rows uses
-// the vacant strips between columns, never a column occupied by actions.
-export function serviceLayout(model) {
-  const { lanes, steps, edges, byKey } = model;
-  const width = lanes.length * COLUMN;
-  const gaps = Array.from({ length: steps.length + 1 }, () => []);
-  const routes = edges.map(edge => {
-    const from = byKey.get(edge.from), to = byKey.get(edge.to);
-    // A return goes round intervening rows via a column gutter, not back
-    // through the same gap used by the forward request.
-    const first = from.row + 1;
-    const last = to.row;
-    const route = { ...edge, from, to, first, last };
-    route.startTrack = { route };
-    route.endTrack = first === last ? route.startTrack : { route };
-    gaps[first].push(route.startTrack);
-    if (last !== first) gaps[last].push(route.endTrack);
-    return route;
-  });
-  // Give multiple arrows different ports along the same side of a box.
-  const ports = new Map();
-  for (const r of routes) {
-    const ends = [[r.from, true, 'startX'], [r.to, false, 'endX']];
-    for (const [step, bottom, field] of ends) {
-      const key = step.row + ':' + bottom;
-      if (!ports.has(key)) ports.set(key, []);
-      ports.get(key).push({ r, field, step });
-    }
-  }
-  for (const group of ports.values()) {
-    group.sort((a, b) => (a.field === 'startX' ? a.r.to.lane : a.r.from.lane) - (b.field === 'startX' ? b.r.to.lane : b.r.from.lane)
-      || a.field.localeCompare(b.field));
-    const reach = 48;
-    for (const [i, p] of group.entries()) {
-      const mid = p.step.lane * COLUMN + COLUMN / 2;
-      const sameLane = p.r.from.lane === p.r.to.lane && p.r.first === p.r.last && p.r.name;
-      p.r[p.field] = mid + (group.length === 1
-        ? sameLane ? (p.field === 'startX' ? -42 : 42) : 0
-        : Math.round(-reach + i * 2 * reach / (group.length - 1)));
-    }
-  }
-  for (const route of routes) {
-    if (route.from.lane !== route.to.lane || route.first !== route.last || !route.name) continue;
-    const mid = route.from.lane * COLUMN + COLUMN / 2;
-    const endGroup = ports.get(route.to.row + ':false');
-    const startGroup = ports.get(route.from.row + ':true');
-    if (endGroup.length === 1) route.endX = mid + (route.startX >= mid ? -42 : 42);
-    else if (startGroup.length === 1) route.startX = mid + (route.endX >= mid ? -42 : 42);
-  }
-  let y = 12;
-  for (const [index, tracks] of gaps.entries()) {
-    // Incoming and outgoing tracks are independent; even long names get
-    // vertical room to wrap over their own horizontal segment.
-    for (const track of tracks) {
-      const r = track.route;
-      const labelWidth = r.first === r.last ? Math.max(44, labelWidthFor(r.name, Math.abs(r.startX-r.endX))) : Math.min(52, idealLabelWidth(r.name));
-      y += r.name ? rows(r.name, labelWidth-4) * LINE + 10 : 12;
-      track.y = y;
-      y += 10;
-    }
-    y += 8;
-    const step = steps[index];
-    if (!step) break;
-    const textRows = step.lines.reduce((sum, line) => sum + rows(line, CARD - 16), 0);
-    const idRows = step.ids.length ? rows(step.ids.join(', '), CARD - 16) : 0;
-    const height = Math.max(82, 16 + LINE * (textRows + idRows + 1) + 12);
-    step.box = { x: step.lane * COLUMN + (COLUMN - CARD) / 2, y, width: CARD, height };
-    y += height + 8;
-  }
-  const height = y + 12;
-  const boxes = steps.map(step => step.box);
-  const previous = [];
-  const trackXs = Array.from({ length: lanes.length + 1 }, (_, i) => i * COLUMN)
-    .flatMap(x => [-12, -6, 6, 12].map(dx => x + dx)).filter(x => x >= 6 && x <= width - 6);
+// At reading size lanes fill the available width up to 280px each. Keep
+// the existing minimum so five columns scroll inside a narrow stage panel.
+export const serviceColumn = (model, available = 0) =>
+  Math.max(152, Math.min(280, Math.floor(available / model.lanes.length)));
 
-  function score(points, label) {
-    const parts = segments(points);
-    if (parts.some(part => boxes.some(box => hits(part, box)))) return Infinity;
-    if (label && (boxes.some(box => overlaps(box, label)) || parts.some(part => hits(part, label)))) return Infinity;
-    let conflicts = 0;
-    for (const prev of previous) {
-      if (prev.label && parts.some(part => hits(part, prev.label))) return Infinity;
-      if (label && (prev.label && overlaps(label, prev.label) || segments(prev.points).some(part => hits(part, label)))) return Infinity;
-      for (const [a, b] of parts) for (const [c, d] of segments(prev.points)) {
-        // Shared connector tracks or crossings are undesirable, even though
-        // neither covers a box or a label. Prefer a different vacant strip.
-        const min = Math.min, max = Math.max;
-        if (a.x === b.x && c.x === d.x && a.x === c.x &&
-          max(min(a.y,b.y), min(c.y,d.y)) < min(max(a.y,b.y), max(c.y,d.y))) conflicts += 20;
-        else if (a.y === b.y && c.y === d.y && a.y === c.y &&
-          max(min(a.x,b.x), min(c.x,d.x)) < min(max(a.x,b.x), max(c.x,d.x))) conflicts += 20;
-        else if (a.x === b.x && c.y === d.y && a.x > min(c.x,d.x) && a.x < max(c.x,d.x) && c.y > min(a.y,b.y) && c.y < max(a.y,b.y)) conflicts++;
-        else if (a.y === b.y && c.x === d.x && c.x > min(a.x,b.x) && c.x < max(a.x,b.x) && a.y > min(c.y,d.y) && a.y < max(c.y,d.y)) conflicts++;
-      }
-    }
-    return conflicts;
-  }
+const CLEAR = 16; // 12px clear even with the widest connector strokes
+const CARD_MARGIN = 26;
+const rectOf = ([a,b]) => ({ x: Math.min(a.x,b.x), y: Math.min(a.y,b.y),
+  width: Math.abs(a.x-b.x), height: Math.abs(a.y-b.y) });
+const distance = (a,b) => Math.hypot(
+  Math.max(0, a.x-b.x-b.width, b.x-a.x-a.width),
+  Math.max(0, a.y-b.y-b.height, b.y-a.y-a.height));
+const simplify = raw => {
+  const points = raw.filter((p,i) => !i || p.x !== raw[i-1].x || p.y !== raw[i-1].y);
+  return points.filter((p,i) => !i || i === points.length-1 ||
+    !(points[i-1].x === p.x && p.x === points[i+1].x || points[i-1].y === p.y && p.y === points[i+1].y));
+};
+
+// Try the shortest, simplest shape first: center-to-center vertical within
+// one actor, then side-to-top with one turn for a handoff. Only obstructed
+// paths use a reserved gutter, with independent 16px clearance checks.
+export function serviceLayout(model, available = 0) {
+  const { lanes, steps, edges, byKey } = model;
+  const column = serviceColumn(model, available), width = lanes.length * column;
+  const card = column - 2*CARD_MARGIN;
+  const routes = edges.map(edge => ({ ...edge, from: byKey.get(edge.from), to: byKey.get(edge.to) }));
+  // Prioritize nearby direct links, including the straight decision outcome.
+  const order = [...routes].sort((a,b) => Math.abs(a.from.row-a.to.row)-Math.abs(b.from.row-b.to.row)
+    || Number(a.from.lane !== a.to.lane)-Number(b.from.lane !== b.to.lane));
+  // Reserve just enough gap for a named straight connection. The finite
+  // routing budget also keeps pathological diagrams responsive.
+  const straightGaps = new Map();
   for (const route of routes) {
-    const { from, to, startX, endX, startTrack, endTrack, name } = route;
-    const a = { x: startX, y: from.box.y + from.box.height };
-    const b = { x: endX, y: to.box.y };
-    const p = { x: startX, y: startTrack.y }, q = { x: endX, y: endTrack.y };
-    const candidates = startTrack === endTrack ? [[a, p, q, b]] :
-      trackXs.map(x => [a, p, { x, y: p.y }, { x, y: q.y }, q, b]);
-    let best;
-    for (const raw of candidates) {
-      const points = raw.filter((point, i) => !i || point.x !== raw[i-1].x || point.y !== raw[i-1].y);
-      const horizontal = segments(points).filter(([one, two]) => one.y === two.y && Math.abs(two.x-one.x) >= 64);
-      const labels = name ? horizontal.map(([one, two]) => {
-        const w = labelWidthFor(name, Math.abs(two.x-one.x));
-        const h = rows(name, w - 4) * LINE;
-        return { x: (one.x+two.x-w)/2, y: one.y-h-5, width: w, height: h };
-      }) : [null];
-      for (const label of labels) {
-        const conflicts = score(points, label);
-        if (!Number.isFinite(conflicts)) continue;
-        const length = segments(points).reduce((sum, [a,b]) => sum + Math.abs(a.x-b.x) + Math.abs(a.y-b.y), 0);
-        const cost = conflicts * 100000 + length;
-        if (!best || cost < best.cost) best = { points, label, conflicts, cost };
-      }
-    }
-    if (!best || best.conflicts) return null;
-    Object.assign(route, best);
-    previous.push(route);
+    if (!route.name || route.from.lane!==route.to.lane || route.to.row!==route.from.row+1) continue;
+    const x=route.from.lane*column+column/2;
+    const w=Math.min(132,idealLabelWidth(route.name),Math.max(x,width-x)-12);
+    const needed=rows(route.name,w-4)*LINE+4;
+    straightGaps.set(route.from.row,Math.max(straightGaps.get(route.from.row)??0,needed));
   }
-  return { width, height, routes, boxes };
+  let budget=20000;
+  for (const gap of [32, 46, 66]) {
+    let y = 24;
+    for (const step of steps) {
+      const textRows = step.lines.reduce((sum,line) => sum + rows(line,card-16),0);
+      const idRows = step.ids.length ? rows(step.ids.join(', '),card-16) : 0;
+      const height = Math.max(82,16 + LINE*(textRows+idRows+1)+12);
+      step.box = {x:step.lane*column+CARD_MARGIN,y,width:card,height};
+      y += height+Math.max(gap,straightGaps.get(step.row)??0);
+    }
+    const height = y+12;
+    const boxes = steps.map(step => step.box), previous = [];
+    const gutters = Array.from({length: lanes.length+1}, (_,i) => i*column)
+      .flatMap(x => [x-8,x+8]).filter(x => x>=8 && x<=width-8);
+
+    function valid(route, points, label) {
+      const parts = segments(points).map(rectOf);
+      if (parts.some((part,i) => boxes.some(box => {
+        // A connector touches only its own source and destination ports.
+        if (i===0 && box===route.from.box || i===parts.length-1 && box===route.to.box) return false;
+        return distance(part,box)<CLEAR;
+      }))) return false;
+      if (label && (label.x<0 || label.y<0 || label.x+label.width>width || label.y+label.height>height ||
+          boxes.some(box => distance(box,label)<2) || parts.some(part => distance(part,label)<3))) return false;
+      return previous.every(prev => {
+        const old = segments(prev.points).map(rectOf);
+        return parts.every(part => old.every(other => distance(part,other)>=CLEAR) &&
+          (!prev.label || distance(part,prev.label)>=3)) &&
+          (!label || (!prev.label || distance(label,prev.label)>=2) && old.every(part => distance(part,label)>=3));
+      });
+    }
+
+    function labelsFor(route, points) {
+      if (!route.name) return [null];
+      const labels = [];
+      // Each handoff name sits centered above its own horizontal segment.
+      for (const [a,b] of segments(points)) {
+        if (a.y !== b.y || Math.abs(a.x-b.x)<56) continue;
+        const w = labelWidthFor(route.name,Math.abs(a.x-b.x));
+        const h = rows(route.name,w-4)*LINE;
+        labels.push({x:(a.x+b.x-w)/2,y:a.y-h-5,width:w,height:h});
+      }
+      // A straight same-lane transition has its name next to the vertical line.
+      if (points.length===2 && points[0].x===points[1].x) {
+        const [a,b] = points;
+        for (const side of [1,-1]) {
+          const room = side===1 ? width-a.x-12 : a.x-12;
+          const w = Math.min(132,idealLabelWidth(route.name),room);
+          if (w<44) continue;
+          const h = rows(route.name,w-4)*LINE;
+          for (const fraction of [.5,.25,.75]) labels.push({x:side===1?a.x+8:a.x-w-8,
+            y:a.y+(b.y-a.y)*fraction-h/2,width:w,height:h});
+        }
+      }
+      return labels;
+    }
+
+    function routeOne(route) {
+      const {from,to} = route, f=from.box,t=to.box;
+      const fx=f.x+f.width/2, fy=f.y+f.height/2, tx=t.x+t.width/2;
+      const side = to.lane>=from.lane ? 1 : -1;
+      const forward = to.row>from.row;
+      const start = (side,offset=0) => ({x:side===1?f.x+f.width:f.x,y:fy+offset});
+      const end = (offset=0) => ({x:tx+offset,y:t.y});
+      let best = null;
+      function consider(raw, penalty=0) {
+        if (--budget<0) return;
+        const points = simplify(raw);
+        if (points.length<2 || points.some((p,i) => i && p.x!==points[i-1].x && p.y!==points[i-1].y)) return;
+        for (const label of labelsFor(route,points)) {
+          if (!valid(route,points,label)) continue;
+          const length = segments(points).reduce((sum,[a,b]) => sum+Math.abs(a.x-b.x)+Math.abs(a.y-b.y),0);
+          const bends = points.length-2;
+          if (!best || bends<best.bends || bends===best.bends &&
+              (penalty<best.penalty || penalty===best.penalty && length<best.cost)) best={points,label,bends,penalty,cost:length};
+        }
+      }
+      if (forward && from.lane===to.lane) consider([{x:fx,y:f.y+f.height},end()]);
+      if (forward && from.lane!==to.lane) {
+        const a=start(side), b=end();
+        consider([a,{x:b.x,y:a.y},b]);
+      }
+      if (best) return best;
+      // A blocked path may leave either side and use a vertical corridor.
+      // Alternate ports are necessary only if a center port is occupied.
+      const offsets = [0,-20,20];
+      for (const offset of offsets) for (const endOffset of offsets) {
+        if (Math.abs(offset)>f.height/2-12 || Math.abs(endOffset)>t.width/2-12) continue;
+        const b=end(endOffset);
+        for (const sourceSide of [side,-side]) {
+          const a=start(sourceSide,offset);
+          for (const gx of gutters) {
+            if ((gx-a.x)*sourceSide<CLEAR) continue;
+            for (const approach of [16,Math.floor(gap/2),gap-16]) {
+              const gy=t.y-approach;
+              consider([a,{x:gx,y:a.y},{x:gx,y:gy},{x:b.x,y:gy},b],Math.abs(offset)+Math.abs(endOffset));
+            }
+          }
+        }
+        // When the same actor has an intervening box, preserve the lower
+        // exit and use a free gutter after it.
+        if (from.lane===to.lane && forward) {
+          const a={x:fx+offset,y:f.y+f.height};
+          if (Math.abs(offset)<=f.width/2-12) for (const gx of gutters) {
+            const sy=a.y+16, gy=t.y-16;
+            if (sy>gy) continue;
+            consider([a,{x:a.x,y:sy},{x:gx,y:sy},{x:gx,y:gy},{x:b.x,y:gy},b],Math.abs(offset)+Math.abs(endOffset));
+          }
+        }
+        // With a free alternate port, a direct handoff still needs one bend.
+        if (forward && from.lane!==to.lane) {
+          const a=start(side,offset);
+          consider([a,{x:b.x,y:a.y},b],Math.abs(offset)+Math.abs(endOffset));
+        }
+      }
+      return best;
+    }
+
+    let success=true;
+    for (const route of order) {
+      const best=routeOne(route);
+      if (!best) { success=false; break; }
+      Object.assign(route,best);
+      previous.push(route);
+    }
+    if (success) return {width,height,column,routes,boxes};
+    if (budget<0) break;
+  }
+  // When no non-overlapping route can be found, preserve the original drawing
+  // rather than displaying an ambiguous crossing.
+  return null;
 }
 
 const slotAttrs = slot => ({ 'data-service-slot': slot });
@@ -255,26 +290,8 @@ function foreign(box, child, attrs = {}) {
   return s('foreignObject', { ...box, ...attrs }, child);
 }
 
-function laneDividers(model, layout) {
-  // A header is a separate sticky strip. Break only the background divider
-  // behind a handoff label so its letters never touch a lane boundary.
-  const parts = [];
-  for (let col = 1; col < model.lanes.length; col++) {
-    const x = col * COLUMN;
-    const breaks = layout.routes.map(r => r.label).filter(b => b && x >= b.x-4 && x <= b.x+b.width+4)
-      .sort((a,b) => a.y-b.y);
-    let y = 0;
-    for (const b of breaks) {
-      if (b.y-3 > y) parts.push(s('line', { x1: x, x2: x, y1: y, y2: b.y-3, class: 'service-divider' }));
-      y = Math.max(y, b.y+b.height+3);
-    }
-    if (y < layout.height) parts.push(s('line', { x1: x, x2: x, y1: y, y2: layout.height, class: 'service-divider' }));
-  }
-  return parts;
-}
-
 export function servicePicture(view, model, layout, phone) {
-  const { width, height, routes } = layout;
+  const { width, height, routes, column } = layout ?? {};
   const anchors = new Map();
   const anchorNames = new Map(model.steps.map(step => [step.slot, step.lines.join(' ')]));
   for (const edge of model.edges) anchorNames.set(edge.slot, edge.name || model.byKey.get(edge.to).lines.join(' '));
@@ -300,13 +317,12 @@ export function servicePicture(view, model, layout, phone) {
     canvas = h('div', { class: 'service-phone-board', 'data-service-zoom': view.zoom ?? 1 }, wrap);
   } else {
     const zoom = view.zoom ?? 1;
-    const headerHeight = Math.max(40, ...model.lanes.map(lane => 16 + rows(lane.name, COLUMN-20)*LINE));
+    const headerHeight = Math.max(40, ...model.lanes.map(lane => 16 + rows(lane.name, column-20)*LINE));
     const header = s('svg', { class: 'service-lane-header', width: width*zoom, height: headerHeight*zoom, viewBox: `0 0 ${width} ${headerHeight}`, 'aria-label': '행위자' },
-      model.lanes.map((lane, col) => foreign({ x: col*COLUMN, y: 0, width: COLUMN, height: headerHeight }, h('div', { class: 'service-lane-name' }, lane.name))));
+      model.lanes.map((lane, col) => foreign({ x: col*column, y: 0, width: column, height: headerHeight }, h('div', { class: 'service-lane-name', 'data-alternate': col%2 ? '' : null }, lane.name))));
     const svg = s('svg', { class: 'pic service-lane-svg', width: width*zoom, height: height*zoom, viewBox: `0 0 ${width} ${height}`, 'aria-label': '서비스 흐름, 위에서 아래로' },
-      model.lanes.map((_, col) => s('rect', { class: 'service-lane-bg', x: col*COLUMN, y: 0, width: COLUMN, height, 'data-alternate': col%2 ? '' : null })),
-      laneDividers(model, layout),
-      routes.map(route => s('g', { class: 'service-connector', 'data-service-edge': route.slot },
+      model.lanes.map((_, col) => s('rect', { class: 'service-lane-bg', x: col*column, y: 0, width: column, height, 'data-alternate': col%2 ? '' : null })),
+      routes.map(route => s('g', { class: 'service-connector', 'data-service-edge': route.slot, 'data-from': route.from.slot, 'data-to': route.to.slot, 'data-same-lane': route.from.lane===route.to.lane ? '' : null },
         s('path', { d: pathOf(route.points), class: 'service-line l-' + route.element.detail.line }),
         s('polygon', { class: 'service-head l-' + route.element.detail.line, points: arrowHead(route.points) }),
         route.label ? keep(route.slot, foreign(route.label, h('div', { class: 'service-handoff' }, route.name), { ...slotAttrs(route.slot) }))

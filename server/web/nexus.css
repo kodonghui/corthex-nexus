@@ -820,10 +820,10 @@ button.domain-sticky{cursor:pointer;min-height:44px}
    The header scrolls horizontally with the drawing and sticks vertically. */
 .review-picture .service-lane-board{padding:0;position:relative;scrollbar-gutter:stable}
 .service-lane-header{position:sticky;top:0;z-index:1;display:block;background:var(--layer-02)}
-.service-lane-name{height:100%;display:grid;place-items:center;padding:6px 10px;box-sizing:border-box;text-align:center;font-size:14px;line-height:20px;font-weight:700;border-inline-end:1px solid var(--border-strong-01);border-block-end:1px solid var(--border-strong-01);overflow-wrap:anywhere}
+.service-lane-name{height:100%;display:grid;place-items:center;padding:6px 10px;box-sizing:border-box;text-align:center;font-size:14px;line-height:20px;font-weight:700;background:var(--layer-01);border-block-end:1px solid var(--border-strong-01);overflow-wrap:anywhere}
+.service-lane-name[data-alternate]{background:var(--layer-02)}
 .service-lane-bg{fill:var(--layer-01)}
 .service-lane-bg[data-alternate]{fill:var(--layer-02)}
-.service-divider{stroke:var(--border-subtle-01);stroke-width:1}
 .service-line{fill:none;stroke:var(--text-secondary);stroke-width:1.5;stroke-linejoin:miter}
 .service-line.l-grade{stroke-dasharray:4 4}
 .service-line:is(.l-write,.l-read,.l-thick){stroke-width:3}

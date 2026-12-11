@@ -34,7 +34,9 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
     const board = document.querySelector('.service-lane-board');
     const r = n => n.getBoundingClientRect();
     const rects = [...svg.querySelectorAll('foreignObject[data-service-slot]')].map(r);
-    const paths = [...svg.querySelectorAll('path.service-line')].map(p => {
+    const groups = [...svg.querySelectorAll('.service-connector')];
+    const paths = groups.map(g => {
+      const p = g.querySelector('path.service-line');
       const matrix = svg.getScreenCTM();
       return [...p.getAttribute('d').matchAll(/[ML](-?[\\d.]+) (-?[\\d.]+)/g)].map(m => new DOMPoint(+m[1],+m[2]).matrixTransform(matrix));
     });
@@ -44,6 +46,32 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
       : a.y > c.top+.2 && a.y < c.bottom-.2 && Math.max(a.x,b.x)>c.left+.2 && Math.min(a.x,b.x)<c.right-.2;
     const connector = paths.reduce((sum, p) => sum + p.slice(1).reduce((n,b,i) => n + rects.filter(c => crosses(p[i],b,c)).length,0),0);
     const diagonal = paths.reduce((sum,p)=>sum+p.slice(1).filter((b,i)=>Math.abs(b.x-p[i].x)>.01 && Math.abs(b.y-p[i].y)>.01).length,0);
+    const cards = new Map([...svg.querySelectorAll('foreignObject:has(.service-card)')].map(n=>[n.dataset.serviceSlot,r(n)]));
+    const pieces = p => p.slice(1).map((b,i)=>({left:Math.min(p[i].x,b.x),right:Math.max(p[i].x,b.x),top:Math.min(p[i].y,b.y),bottom:Math.max(p[i].y,b.y)}));
+    const distance = (a,b) => Math.hypot(Math.max(0,a.left-b.right,b.left-a.right),Math.max(0,a.top-b.bottom,b.top-a.bottom));
+    const strokes = groups.map(g=>parseFloat(getComputedStyle(g.querySelector('path.service-line')).strokeWidth)/2);
+    let minClearance=Infinity, same=0, straight=0, cross=0, oneBend=0, maxBends=0, centerPorts=0;
+    for (const [i,group] of groups.entries()) {
+      const p=paths[i], parts=pieces(p), from=cards.get(group.dataset.from), to=cards.get(group.dataset.to);
+      const a=p[0], b=p.at(-1), middle=b=> (b.left+b.right)/2;
+      const eq=(x,y)=>Math.abs(x-y)<.2, bends=p.length-2;
+      maxBends=Math.max(maxBends,bends);
+      if (group.hasAttribute('data-same-lane')) {
+        same++;
+        if (bends===0 && eq(a.x,middle(from)) && eq(a.y,from.bottom) && eq(b.x,middle(to)) && eq(b.y,to.top)) straight++;
+      } else {
+        cross++;
+        if (bends===1 && (eq(a.x,from.left)||eq(a.x,from.right)) && eq(a.y,(from.top+from.bottom)/2) && eq(b.x,middle(to)) && eq(b.y,to.top)) oneBend++;
+      }
+      if (eq(b.x,middle(to)) && eq(b.y,to.top)) centerPorts++;
+      for (const [j,part] of parts.entries()) {
+        for (const [slot,box] of cards) {
+          if (slot===group.dataset.from && j===0 || slot===group.dataset.to && j===parts.length-1) continue;
+          minClearance=Math.min(minClearance,distance(part,box)-strokes[i]);
+        }
+        for (let k=i+1;k<paths.length;k++) for (const other of pieces(paths[k])) minClearance=Math.min(minClearance,distance(part,other)-strokes[i]-strokes[k]);
+      }
+    }
     const texts = [...document.querySelectorAll('.service-card,.service-card .service-role,.service-trace,.service-handoff,.service-lane-name')];
     const clipped = texts.filter(n => n.scrollWidth > n.clientWidth+1 || n.scrollHeight > n.clientHeight+1).length;
     const minFont = Math.min(...texts.map(n => parseFloat(getComputedStyle(n).fontSize)*svg.getScreenCTM().a));
@@ -52,13 +80,41 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
       const b = new DOMPoint(+line.getAttribute('x2'),+line.getAttribute('y2')).matrixTransform(svg.getScreenCTM());
       return n + [...svg.querySelectorAll('.service-handoff')].filter(text => crosses(a,b,r(text))).length;
     },0);
-    return { connector, diagonal, clipped, minFont, dividerHits,
+    const laneWidth=+svg.querySelector('.service-lane-bg').getAttribute('width');
+    return { connector, diagonal, clipped, minFont, dividerHits, same,straight,cross,oneBend,maxBends,centerPorts,
+      minClearance:Math.round(minClearance*100)/100,laneWidth,available:board.clientWidth,
+      dividerCount:svg.querySelectorAll('.service-divider').length,
       overlaps: rects.reduce((n,a,i)=>n+rects.slice(i+1).filter(b=>overlap(a,b)).length,0),
       fits: board.scrollWidth <= board.clientWidth+1, cards: svg.querySelectorAll('.service-card').length,
       roles: svg.querySelectorAll('.service-role').length, labels: svg.querySelectorAll('.service-handoff').length,
       lanes: [...document.querySelectorAll('.service-lane-name')].map(n=>n.textContent),
       pageFits: document.documentElement.scrollWidth <= innerWidth };
   })()`);
+  const waitLaneWidth = () => page.until(`(() => {
+    const board=document.querySelector('.service-lane-board'), svg=document.querySelector('.service-lane-svg');
+    const n=svg?.querySelectorAll('.service-lane-bg').length;
+    return n && +svg.querySelector('.service-lane-bg').getAttribute('width')===Math.max(152,Math.min(280,Math.floor(board.clientWidth/n)));
+  })()`);
+  const checkGeometry = (geometry,count,lanes,labels,name) => {
+    assert.equal(geometry.connector,0);
+    assert.equal(geometry.diagonal,0);
+    assert.equal(geometry.clipped,0);
+    assert.equal(geometry.minFont,14);
+    assert.equal(geometry.overlaps,0);
+    assert.equal(geometry.dividerCount,0);
+    assert.equal(geometry.minClearance>=12,true,JSON.stringify(geometry));
+    assert.equal(geometry.same,geometry.straight);
+    assert.equal(geometry.cross-geometry.oneBend,name==='library-branch'?1:0);
+    assert.equal(geometry.maxBends,name==='library-branch'?3:1);
+    assert.equal(geometry.centerPorts,labels);
+    assert.equal(geometry.laneWidth,Math.min(280,Math.floor(geometry.available/lanes.length)));
+    assert.equal(geometry.fits,true);
+    assert.equal(geometry.pageFits,true);
+    assert.equal(geometry.cards,count);
+    assert.equal(geometry.roles,count);
+    assert.equal(geometry.labels,labels);
+    assert.deepEqual(geometry.lanes,lanes);
+  };
   for (const [name, count, lanes, labels] of [
     ['library-simple', 4, ['고객','직원','도서관 시스템'], 3],
     ['library-branch', 12, ['고객','직원','도서관 시스템','알림 서비스'], 11],
@@ -67,12 +123,12 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
     await page.open(server.url + '/p/' + name, '.review-stage-grid', 1440, 900);
     await page.click('.review-stage[data-stage="service-flow"]');
     await page.waitFor('.service-lane-board');
+    await waitLaneWidth();
     await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
     assert.equal(await read("document.querySelector('.review-tools output').textContent"), '100%');
     const geometry = await measure();
     console.log(name + ' panel geometry ' + JSON.stringify(geometry));
-    assert.deepEqual(geometry, { connector:0, diagonal:0, clipped:0, minFont:14, dividerHits:0, overlaps:0,
-      fits:true, cards:count, roles:count, labels, lanes, pageFits:true });
+    checkGeometry(geometry,count,lanes,labels,name);
     assert.ok(await read("[...document.querySelectorAll('.service-card')].every(n=>/REQ-|POL-/.test(n.textContent))"));
     const contrast = () => read(`(() => {
       const rgb = value => value.match(/[\\d.]+/g).slice(0,3).map(Number);
@@ -82,7 +138,7 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
       const bg = n => css(n).backgroundColor;
       const laneColors = [...document.querySelectorAll('.service-lane-bg')].map(n=>css(n).fill);
       const pairs = [
-        ...[...document.querySelectorAll('.service-card,.service-role,.service-lane-name')].map(n=>ratio(css(n).color,n.matches('.service-lane-name') ? bg(n.closest('svg')) : bg(n))),
+        ...[...document.querySelectorAll('.service-card,.service-role,.service-lane-name')].map(n=>ratio(css(n).color,bg(n))),
         ...[...document.querySelectorAll('.service-trace')].map(n=>ratio(css(n).color,bg(n.closest('.service-card')))),
         ...[...document.querySelectorAll('.service-handoff')].flatMap(n=>laneColors.map(b=>ratio(css(n).color,b))),
       ];
@@ -97,8 +153,11 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
     await capture(name + '-panel-scroll-1440');
     const large = await read("document.querySelector('.review-head-links a[aria-label^=크게]').href");
     await page.open(large, '.service-lane-board', 1440, 900);
+    await waitLaneWidth();
     assert.equal(await read("document.querySelector('.review-tools output').textContent"), '100%');
-    assert.equal((await measure()).connector, 0);
+    const largeGeometry=await measure();
+    console.log(name + ' large geometry ' + JSON.stringify(largeGeometry));
+    checkGeometry(largeGeometry,count,lanes,labels,name);
     await capture(name + '-large-1440');
     await read("document.documentElement.dataset.theme = 'dark'");
     const darkContrast = await contrast();
@@ -106,7 +165,7 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
     assert.ok(darkContrast >= 4.5);
     await capture(name + '-dark-1440');
     if (name === 'library-branch') {
-      await read("document.querySelector('.service-lane-board').scrollTop = 1060");
+      await read(`(() => { const route=[...document.querySelectorAll('.service-connector')].find(g=>g.querySelector('.service-handoff')?.textContent==='예약 기록'); document.querySelector('.service-lane-board').scrollTop=route.querySelector('path').getBBox().y-140; })()`);
       await capture(name + '-failure-dark-1440');
       await read("document.querySelector('.service-lane-board').scrollTop = 10000");
       await capture(name + '-end-dark-1440');
@@ -131,6 +190,7 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
   await page.open(server.url + '/p/library-five', '.review-stage-grid', 1440, 900);
   await page.click('.review-stage[data-stage="service-flow"]');
   await page.waitFor('.service-lane-board');
+  await waitLaneWidth();
   assert.equal((await measure()).fits, false);
   assert.equal((await measure()).pageFits, true);
   await read("document.querySelector('.service-lane-board').scrollLeft=10000");
