@@ -38,6 +38,7 @@
 import {
   CHARACTER, characters, columnsOf, failureWhere, keyer, MAX_ELEMENTS, PADDING, placed, SourceFailure, TRACE_ID, wrappedLines,
 } from './drawer.js';
+import { unescapeHtml } from './picture-text.js';
 
 // A box's text: 20-pixel lines with drawer.js's padding round them, a wide character such as Hangul twice as wide as
 // another. A line wider than MAX_TEXT_WIDTH, PER_LINE narrow characters, is wrapped by the page at its spaces, so the box
@@ -613,27 +614,35 @@ export function userFlow(given) {
 
   const boxes = nodes.filter((node) => !node.legend).map((node) => {
     const all = linesOf(node.label);
+    let role, actionLines, roleAt = -1, actorAt = -1;
     // The service-flow template uses subgraphs for actors and role stickers.
     // The shared box layout does not draw subgraph bands: carry the actor
     // into each action label instead, and display sticker text, not markup.
     if (given.stage === 'service-flow') {
       const actor = lanes.find((lane) => lane.id === node.lane)?.title;
+      role = null;
+      actionLines = [];
       for (let index = 0; index < all.length; index += 1) {
+        const sticker = /^<span\b[^>]*>(사람|Person|AI|자동|Automatic|시스템|System)<\/span>$/i.exec(all[index]);
+        if (sticker) { role = sticker[1]; roleAt = index; }
         all[index] = all[index].replace(/^<span\b[^>]*>([^<>]*)<\/span>$/i, '$1');
       }
-      if (actor) all.unshift(actor);
+      if (actor) { all.unshift(actor); actorAt = 0; if (roleAt >= 0) roleAt++; }
     }
     const ids = [];
     const kept = [];
-    for (const line of all) {
+    for (const [index, line] of all.entries()) {
       const found = idsOf(line);
-      if (found === null) kept.push(line);
+      if (found === null) {
+        kept.push(line);
+        if (actionLines && index !== roleAt && index !== actorAt) actionLines.push(unescapeHtml(line));
+      }
       else for (const id of found) if (!ids.includes(id)) ids.push(id);
     }
     const kind = node.kind === 'step' && node.classes.includes('grade') ? 'grading' : node.kind;
     return {
       key: keyOf(node.id), node, kind, name: kept.join(' '), lines: kept, ids,
-      marks: MARKS.filter((mark) => node.classes.includes(mark)), lane: laneKey.get(node.lane) ?? null, ...sizeOf(kind, kept, ids),
+      marks: MARKS.filter((mark) => node.classes.includes(mark)), lane: laneKey.get(node.lane) ?? null, role, actionLines, ...sizeOf(kind, kept, ids),
     };
   });
   const boxKey = new Map(boxes.map((box) => [box.node.id, box.key]));
@@ -656,10 +665,11 @@ export function userFlow(given) {
   const elements = lanes.map((lane) => ({
     key: laneKey.get(lane.id), kind: 'lane', name: lane.title, parent: laneKey.get(lane.parent) ?? null, detail: { id: lane.id, where: whereOf(lane.line) },
   }));
-  boxes.forEach(({ key, node, kind, name, lines: kept, ids, marks, lane }, index) => {
+  boxes.forEach(({ key, node, kind, name, lines: kept, ids, marks, lane, role, actionLines }, index) => {
     const { x, y, width, height } = laid.nodes[index];
     elements.push({
-      key, kind, name, parent: lane, detail: { id: node.id, lines: kept, ids, marks, lane, where: whereOf(node.line), box: { x, y, width, height } },
+      key, kind, name, parent: lane, detail: { id: node.id, lines: kept, ids, marks, lane,
+        ...(role === undefined ? {} : { role, action_lines: actionLines }), where: whereOf(node.line), box: { x, y, width, height } },
     });
   });
   for (const { key, edge, from, to } of arrows) {

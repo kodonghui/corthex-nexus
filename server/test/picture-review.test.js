@@ -114,6 +114,23 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   assert.equal((await post(pins, { ...addBody, screen: 'unknown-view' })).status, 400);
   assert.deepEqual(new Set((await get(pins)).pins.map((entry) => entry.screen)), new Set(['contexts:12', 'flow', null]));
 
+  // Service flows take pins, without enabling the picture-confirmation gate
+  // or changing ordinary user-flow review policy.
+  const service = s.diagram(project, { stage: 'service-flow', kind: 'user_flow', sourceKey: 'service.md' });
+  const userFlow = s.diagram(project, { stage: 'user-flow', kind: 'user_flow', sourceKey: 'user.md' });
+  s.elements(service.drawing, [{ key: 'lane', kind: 'lane' }, { key: 'A', kind: 'step', parent: 'lane' }]);
+  const servicePins = diagram(ownerProject, service) + '/pins';
+  const serviceBody = { ...addBody, drawing: idOf('dw', service.drawing), screen: 'service:1', x: 0.5, y: 0.25 };
+  const ownerService = await post(servicePins, serviceBody);
+  assert.equal(ownerService.status, 201);
+  assert.equal(ownerService.json.pin.screen, 'service:1');
+  assert.equal((await post(diagram(agentProject, service) + '/pins', serviceBody, agent)).status, 201);
+  for (const body of [{ ...serviceBody, screen: 'service:0' }, { ...serviceBody, screen: 'service:999' }, { ...serviceBody, x: 2 }, { ...serviceBody, screen: 'contexts:1' }]) {
+    assert.equal((await post(servicePins, body)).status, 400);
+  }
+  assert.equal((await post(diagram(ownerProject, userFlow) + '/pins', { ...serviceBody, drawing: idOf('dw', userFlow.drawing) })).status, 404);
+  assert.equal((await post(diagram(ownerProject, service) + '/confirmation', { drawing: serviceBody.drawing })).status, 400);
+
   checkTables(recorder, 'listPicturePins');
   checkTables(recorder, 'changeOwnerPin');
   checkTables(recorder, 'changeAgentPin');
