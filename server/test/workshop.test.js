@@ -285,7 +285,7 @@ describe('workshop', () => {
     clock.now = Date.parse(at(6));
     const confirmed = await confirm(space.name, '7');
     assert.deepEqual(confirmed.json, { workshop: id, step: '7', confirmed_at: at(6), checkpoint: true, changed: true });
-    assert.deepEqual(passes(space), [{ stage: '01-domain', passed_at: at(6) }]);
+    assert.deepEqual(passes(space), [{ stage: 'domain', passed_at: at(6) }]);
     assert.deepEqual(openEntries(db, space.id), [{ side: 'agent', kind: 'write_step', workshop_id: workshop, step: '7' }]);
     const todo = await server.send({ path: `/api/spaces/${space.name}/todo`, headers: agent() });
     assert.deepEqual(todo.json.steps, { total: 1, entries: [{ workshop: id, step: '7', confirmed_at: at(6), checkpoint: true }] });

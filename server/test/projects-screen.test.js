@@ -199,10 +199,10 @@ describe('the projects and the credentials (SCR-143)', () => {
       const [projects, credentials] = tables(page);
       assert.deepEqual(projects.all('th').map((cell) => cell.textContent), ['프로젝트', '진행', '할 일', '마지막으로 보낸 때']);
       const rows = projects.all('tbody')[0].all('tr');
-      assert.deepEqual(cells(rows[0]), ['독서 모임 앱 reading-club', '13단계 중 7 통과', '할 일 4', '리비전 66 · 12분 전']);
-      assert.deepEqual(cells(rows[1]), ['demo demo', '13단계 중 1 통과', '할 일 0', `리비전 3 · ${agoText(PROJECTS.projects[1].pushed_at, Date.now())}`]);
+      assert.deepEqual(cells(rows[0]), ['독서 모임 앱 reading-club', '14단계 중 7 통과', '할 일 4', '리비전 66 · 12분 전']);
+      assert.deepEqual(cells(rows[1]), ['demo demo', '14단계 중 1 통과', '할 일 0', `리비전 3 · ${agoText(PROJECTS.projects[1].pushed_at, Date.now())}`]);
       // A space that holds no snapshot yet has no revision or send time.
-      assert.deepEqual(cells(rows[2]), ['new-space new-space', '13단계 중 0 통과', '할 일 0', '']);
+      assert.deepEqual(cells(rows[2]), ['new-space new-space', '14단계 중 0 통과', '할 일 0', '']);
       assert.deepEqual(rows.map((row) => row.all('a')[0].getAttribute('href')), ['/p/reading-club', '/p/demo', '/p/new-space']);
       assert.deepEqual(rows.map((row) => row.all('span', 'bar')[0].getAttribute('data-passed')), ['7', '1', '0']);
       assert.deepEqual(rows.map((row) => row.all('span', 'tag')[0].className), ['tag blue', 'tag gray', 'tag gray']);
@@ -239,9 +239,9 @@ describe('the projects and the credentials (SCR-143)', () => {
       const list = page.app.all('div', 'list')[0];
       assert.equal(list.className, 'list narrow-only');
       assert.deepEqual(list.all('a').map((row) => [row.getAttribute('href'), row.textContent]), [
-        ['/p/reading-club', '독서 모임 앱13단계 중 7 통과 · 리비전 66 · 12분 전할 일 4'],
-        ['/p/demo', `demo13단계 중 1 통과 · 리비전 3 · ${agoText(PROJECTS.projects[1].pushed_at, Date.now())}할 일 0`],
-        ['/p/new-space', 'new-space13단계 중 0 통과할 일 0'],
+        ['/p/reading-club', '독서 모임 앱14단계 중 7 통과 · 리비전 66 · 12분 전할 일 4'],
+        ['/p/demo', `demo14단계 중 1 통과 · 리비전 3 · ${agoText(PROJECTS.projects[1].pushed_at, Date.now())}할 일 0`],
+        ['/p/new-space', 'new-space14단계 중 0 통과할 일 0'],
       ]);
       assert.equal(page.app.all('div', 'cards')[0].className, 'cards narrow-only');
       assert.deepEqual(cards(page).map((card) => card.textContent), [
@@ -317,7 +317,7 @@ describe('the projects and the credentials (SCR-143)', () => {
       // No answer came, so there is no traceId.
       assert.deepEqual(texts(other, 'span', 'helper').filter((text) => text.startsWith('traceId')), []);
       assert.equal(tables(other).length, 1);
-      assert.deepEqual(cells(tables(other)[0].all('tr')[1]).slice(0, 2), ['독서 모임 앱 reading-club', '13단계 중 7 통과']);
+      assert.deepEqual(cells(tables(other)[0].all('tr')[1]).slice(0, 2), ['독서 모임 앱 reading-club', '14단계 중 7 통과']);
     } finally {
       other.close();
     }

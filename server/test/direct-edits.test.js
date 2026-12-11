@@ -107,7 +107,7 @@ describe('direct edits', () => {
     const accepted = {
       id,
       part: '',
-      stage: '05-erd',
+      stage: 'erd',
       diagram: idOf('dg', erd.id),
       drawing: idOf('dw', erd.drawing),
       version,
@@ -182,7 +182,7 @@ describe('direct edits', () => {
 
   test('a user flow\'s arrow and a DDD dependency count in the direction their points run', async () => {
     const space = s.project();
-    const flow = s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/flow.md', kind: 'user_flow', name: 'Flow' });
+    const flow = s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/flow.md', kind: 'user_flow', name: 'Flow' });
     s.elements(flow.drawing, [
       { key: 'step:A', kind: 'step', name: 'Start' },
       { key: 'step:B', kind: 'step', name: 'Next' },
@@ -194,7 +194,7 @@ describe('direct edits', () => {
     // A file's picture has the part its snapshot's /snapshot document names beside the file's key, '' here.
     assert.equal(back.json.change_set.part, '');
     assert.equal((await cancel(space.name, back.json.change_set.id)).json.change_set.part, '');
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'Board' });
+    const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: 'Board' });
     s.elements(board.drawing, [
       { key: 'CTX-036', trace_id: 'CTX-036', kind: 'context', name: 'Intake' },
       { key: 'CTX-037', trace_id: 'CTX-037', kind: 'context', name: 'Diagram' },
@@ -208,7 +208,7 @@ describe('direct edits', () => {
 
   test('on an item table, a row connects to another row it lists among its links', async () => {
     const space = s.project();
-    const items = s.diagram(space, { stage: '04-functional-spec', sourceKey: '/items/04-functional-spec', kind: 'item_table', name: 'Spec' });
+    const items = s.diagram(space, { stage: 'functional-spec', sourceKey: '/items/functional-spec', kind: 'item_table', name: 'Spec' });
     s.elements(items.drawing, [
       { key: 'SPEC-021', trace_id: 'SPEC-021', kind: 'row', name: 'Rename or connect directly', detail: { status: 'active', links: ['REQ-026', 'SPEC-022'] } },
       { key: 'SPEC-022', trace_id: 'SPEC-022', kind: 'row', name: 'Show what waits for reflection', detail: { status: 'active', links: [] } },
@@ -309,7 +309,7 @@ describe('direct edits', () => {
     }
     assert.equal(dump(), was);
     // A context the domain document marks removed is still in it.
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'Board' });
+    const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: 'Board' });
     s.elements(board.drawing, [{ key: 'CTX-030', trace_id: 'CTX-030', kind: 'context', name: 'Old intake', status: 'removed' }]);
     assert.equal((await edit(space.name, board.id, rename(board.drawing, 'CTX-030', 'Older intake'))).status, 201);
   });
@@ -317,12 +317,12 @@ describe('direct edits', () => {
   test('a rename takes every element but the three whose names the drawer makes: the Hotspots lane, a sitemap line and an ERD line', async () => {
     const { space, erd } = erdProject();
     const refused = (answer) => assert.deepEqual([answer.status, answer.json.code, answer.json.field], [400, 'invalid_request', 'element']);
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'Board' });
+    const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: 'Board' });
     s.elements(board.drawing, [
       { key: 'hotspot_lane:Hotspots', kind: 'hotspot_lane', name: 'Hotspots' },
       { key: 'hotspot:slow', kind: 'hotspot', name: 'Slow pushes', parent: 'hotspot_lane:Hotspots' },
     ]);
-    const sitemap = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap' });
+    const sitemap = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'sitemap', name: 'Sitemap' });
     s.elements(sitemap.drawing, [
       { key: 'SCR-141', trace_id: 'SCR-141', kind: 'screen', name: 'Projects' },
       { key: 'SCR-145', trace_id: 'SCR-145', kind: 'screen', name: 'Workbench', parent: 'SCR-141' },
@@ -347,7 +347,7 @@ describe('direct edits', () => {
     refused(await edit(space.name, erd.id, connect(erd.drawing, 'line:TBL-147>TBL-146', 'TBL-148')), 'element');
     refused(await edit(space.name, erd.id, connect(erd.drawing, 'TBL-148', 'line:TBL-147>TBL-146')), 'target');
     // A sitemap joins screens, and its line from a screen to the one under it is a connection that exists.
-    const sitemap = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap' });
+    const sitemap = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'sitemap', name: 'Sitemap' });
     s.elements(sitemap.drawing, [
       { key: 'SCR-141', trace_id: 'SCR-141', kind: 'screen', name: 'Projects' },
       { key: 'SCR-145', trace_id: 'SCR-145', kind: 'screen', name: 'Workbench', parent: 'SCR-141' },
@@ -367,7 +367,7 @@ describe('direct edits', () => {
     refused(await edit(space.name, sitemap.id, connect(sitemap.drawing, 'SCR-146', 'SCR-146')), 'target');
     assert.equal(dump(), was);
     // A user flow joins its boxes of every shape, and no lane.
-    const flow = s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/joins.md', kind: 'user_flow', name: 'Flow' });
+    const flow = s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/joins.md', kind: 'user_flow', name: 'Flow' });
     s.elements(flow.drawing, [
       { key: 'lane:owner', kind: 'lane', name: 'Owner' },
       { key: 'start', kind: 'terminal', name: 'Start', parent: 'lane:owner' },
@@ -376,7 +376,7 @@ describe('direct edits', () => {
     assert.equal((await edit(space.name, flow.id, connect(flow.drawing, 'start', 'ask'))).status, 201);
     refused(await edit(space.name, flow.id, connect(flow.drawing, 'lane:owner', 'start')), 'element');
     // A DDD board joins contexts and external systems, and no event.
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'Board' });
+    const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: 'Board' });
     s.elements(board.drawing, [
       { key: 'CTX-036', trace_id: 'CTX-036', kind: 'context', name: 'Intake' },
       { key: 'external:GitHub', kind: 'external', name: 'GitHub' },
@@ -385,7 +385,7 @@ describe('direct edits', () => {
     assert.equal((await edit(space.name, board.id, connect(board.drawing, 'CTX-036', 'external:GitHub'))).status, 201);
     refused(await edit(space.name, board.id, connect(board.drawing, 'CTX-036', 'event:pushed')), 'target');
     // Screen states draw no line: a connection is refused on op, and a rename is taken.
-    const states = s.diagram(space, { stage: '08-screen-states', sourceKey: 'docs/08-screens/SCR-145.md', kind: 'screen_states', name: 'States' });
+    const states = s.diagram(space, { stage: 'wireframe', sourceKey: 'docs/08-screens/SCR-145.md', kind: 'screen_states', name: 'States' });
     s.elements(states.drawing, [{ key: 'normal', kind: 'state', name: 'Normal' }, { key: 'empty', kind: 'state', name: 'Empty' }]);
     refused(await edit(space.name, states.id, connect(states.drawing, 'normal', 'empty')), 'op');
     assert.equal((await edit(space.name, states.id, rename(states.drawing, 'empty', 'No diagrams'))).status, 201);
@@ -449,7 +449,7 @@ describe('direct edits', () => {
     assert.deepEqual([gone.status, gone.json.code], [404, 'diagram_not_found']);
     assert.equal((await read(removed.space.name, removed.erd.id)).removed, true);
     // Stage 09's mockup takes no overlay, so no direct edit.
-    const mockup = s.diagram(space, { stage: '09-mockup', sourceKey: 'design/mockup/page.html', kind: 'mockup', name: 'Mockup' });
+    const mockup = s.diagram(space, { stage: 'mockup', sourceKey: 'design/mockup/page.html', kind: 'mockup', name: 'Mockup' });
     s.elements(mockup.drawing, [{ key: 'token:--corthex-blue', kind: 'token', name: '--corthex-blue' }, { key: 'token:--corthex-red', kind: 'token', name: '--corthex-red' }]);
     for (const body of [rename(mockup.drawing, 'token:--corthex-blue', 'x'), connect(mockup.drawing, 'token:--corthex-blue', 'token:--corthex-red')]) {
       const answer = await edit(space.name, mockup.id, body);
@@ -468,7 +468,7 @@ describe('direct edits', () => {
     assert.equal(dump(), was);
     // An item table of stage 09, drawn while the stage has no mockup page, takes edits as any item table does.
     const other = s.project();
-    const items = s.diagram(other, { stage: '09-mockup', sourceKey: '/items/09-mockup', kind: 'item_table', name: 'Mockup' });
+    const items = s.diagram(other, { stage: 'mockup', sourceKey: '/items/mockup', kind: 'item_table', name: 'Mockup' });
     s.elements(items.drawing, [{ key: 'SCR-145', trace_id: 'SCR-145', kind: 'row', name: 'Workbench', detail: { status: 'active', links: [] } }]);
     assert.equal((await edit(other.name, items.id, rename(items.drawing, 'SCR-145', 'Diagram workbench'))).status, 201);
   });
@@ -491,7 +491,7 @@ describe('direct edits', () => {
     assert.deepEqual([made.status, made.json.change_set.drawing], [201, idOf('dw', second)]);
     // A diagram that never drew shows no element: its latest drawing takes no edit, with element_not_found rather than
     // a document_changed naming the same drawing again, and an older one is refused, naming the latest.
-    const never = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
+    const never = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
     s.elements(never.drawing, [{ key: 'SCR-142', trace_id: 'SCR-142', kind: 'screen', name: 'Workbench' }]);
     const none = await edit(space.name, never.id, rename(never.drawing, 'SCR-142', 'x'));
     assert.deepEqual([none.status, none.json.code, none.json.element], [404, 'element_not_found', 'SCR-142']);

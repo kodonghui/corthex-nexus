@@ -92,6 +92,8 @@ export function pictureOf(view) {
   switch (diagram.kind) {
     case 'screen_states':
       return [statePanels(view), leftOutList(diagram)];
+    case 'integration_document':
+      return [h('pre', { class: 'integration-text' }, (diagram.elements ?? []).map((element) => element.detail?.text ?? '').join(''))];
     case 'item_table':
       return [itemTable(view), leftOutList(diagram)];
     case 'ddd_board': {

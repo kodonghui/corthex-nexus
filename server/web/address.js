@@ -14,11 +14,39 @@
 // On stage 01, #step= selects a reading view and #item=CTX-### selects a card, not a workshop step.
 
 import { STAGES } from './stages.js';
+import { canonicalStage, oldScreenScope } from './stage-keys.js';
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DIAGRAM = /^dg_[0-9a-hjkmnp-tv-z]{12}$/;
 const THREAD = /^nc_[0-9a-hjkmnp-tv-z]{12}$/;
 const STAGE_IDS = new Set(STAGES.map((stage) => stage.id));
+const sourceScope = (value) => ['sitemap', 'screens'].includes(value) ? value : null;
+
+// Redirect only a recognized same-site screen. Preserve the query, the
+// diagram/thread ids and, in the browser, the full fragment.
+export function canonicalPageHref(pathname, search = '', hash = '') {
+  const parts = pathname.split('/');
+  if (parts[0] !== '' || parts[1] !== 'p' || !isProjectName(parts[2])) return null;
+  const params = new URLSearchParams(search);
+  let changed = false;
+  const convert = (stage) => {
+    const next = canonicalStage(stage);
+    if (!next || next === stage) return stage;
+    changed = true;
+    const oldScope = oldScreenScope(stage);
+    if (oldScope && !params.has('d') && !params.has('source')) params.set('source', oldScope);
+    return next;
+  };
+  if (parts.length === 3 && params.has('panel')) {
+    const old = params.get('panel');
+    const next = convert(old);
+    if (next !== old) params.set('panel', next);
+  } else if ((parts.length === 5 || (parts.length === 6 && parts[5] === 'changes')) &&
+      (parts[3] === '_' || isPartName(parts[3]))) {
+    parts[4] = convert(parts[4]);
+  }
+  return changed ? parts.join('/') + (params.size ? `?${params}` : '') + hash : null;
+}
 
 export const HOME_HREF = '/';
 export const TODO_HREF = '/?view=todo';
@@ -40,18 +68,22 @@ export function parseAddress(pathname, search = '', hash = '') {
   const project = parts[2];
   if (parts.length === 3) {
     const query = new URLSearchParams(search);
-    const stage = query.get('panel');
+    const named = query.get('panel');
+    const stage = canonicalStage(named);
     const part = query.get('part') ?? '';
     const diagram = query.get('d');
     const panel = STAGE_IDS.has(stage) && (part === '' || isPartName(part)) && (diagram === null || isDiagramId(diagram));
-    return { screen: 'SCR-144', project, ...(panel ? { panel: { stage, part, diagram } } : {}) };
+    const scope = sourceScope(query.get('source')) ?? oldScreenScope(named);
+    return { screen: 'SCR-144', project, ...(panel ? { panel: { stage, part, diagram, ...(scope ? { source: scope } : {}) } } : {}) };
   }
   if (parts.length !== 5 && parts.length !== 6) return null;
   if (parts[3] !== '_' && !isPartName(parts[3])) return null;
-  if (!STAGE_IDS.has(parts[4])) return null;
+  const stage = canonicalStage(parts[4]);
+  if (!STAGE_IDS.has(stage)) return null;
   const query = new URLSearchParams(search);
-  const place = { project, part: parts[3] === '_' ? '' : parts[3], stage: parts[4], diagram: query.get('d') };
-  const domain = parts[4] === '01-domain' ? domainFragment(hash) : {};
+  const scope = sourceScope(query.get('source')) ?? oldScreenScope(parts[4]);
+  const place = { project, part: parts[3] === '_' ? '' : parts[3], stage, diagram: query.get('d'), ...(scope ? { source: scope } : {}) };
+  const domain = stage === 'domain' ? domainFragment(hash) : {};
   if (parts.length === 5) return {
     ...domain,
     screen: 'SCR-145', ...place, thread: query.get('thread'),
@@ -64,8 +96,8 @@ export function projectHref(project) {
   return `/p/${encodeURIComponent(project)}`;
 }
 
-export function projectPanelHref(project, { stage, part, diagram }) {
-  return `${projectHref(project)}${query({ panel: stage, part: part || null, d: diagram })}`;
+export function projectPanelHref(project, { stage, part, diagram, source }) {
+  return `${projectHref(project)}${query({ panel: canonicalStage(stage) ?? stage, part: part || null, d: diagram, source: diagram ? null : source ?? oldScreenScope(stage) })}`;
 }
 
 // A project's path in the API (API-264), which its other operations extend.
@@ -80,21 +112,21 @@ export function diagramApi(project, diagram) {
 
 // The workbench of a stage, at a diagram and a thread when they are given.
 export function stageHref(project, part, stage, { diagram = null, thread = null } = {}) {
-  return `${stagePath(project, part, stage)}${query({ d: diagram, thread })}`;
+  return `${stagePath(project, part, stage)}${query({ d: diagram, thread, source: diagram ? null : oldScreenScope(stage) })}`;
 }
 
 // A link from the project grid opens the viewer in a standalone tab when not intercepted by the panel.
 export function pictureHref(project, part, stage, diagram = null) {
-  return `${stagePath(project, part, stage)}${query({ d: diagram, view: 'picture' })}`;
+  return `${stagePath(project, part, stage)}${query({ d: diagram, view: 'picture', source: diagram ? null : oldScreenScope(stage) })}`;
 }
 
 // The changes page of a stage, for a diagram when it is given.
 export function changesHref(project, part, stage, { diagram = null } = {}) {
-  return `${stagePath(project, part, stage)}/changes${query({ d: diagram })}`;
+  return `${stagePath(project, part, stage)}/changes${query({ d: diagram, source: diagram ? null : oldScreenScope(stage) })}`;
 }
 
 function stagePath(project, part, stage) {
-  return `${projectHref(project)}/${part === '' ? '_' : encodeURIComponent(part)}/${encodeURIComponent(stage)}`;
+  return `${projectHref(project)}/${part === '' ? '_' : encodeURIComponent(part)}/${encodeURIComponent(canonicalStage(stage) ?? stage)}`;
 }
 
 function query(values) {

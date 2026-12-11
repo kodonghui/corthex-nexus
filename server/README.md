@@ -120,16 +120,18 @@ The tests check the three operations as each later operation is checked:
 
 ## Snapshot intake
 
+**Current receiver.** [Fourteen-stage snapshot compatibility](../docs/11-development/stage-key-compatibility.md) describes the 0.4 contract, stage aliases, preserved approvals, migration and rollback. Numbered stage names in the older task notes below refer to their original scopes.
+
 The hub sends each project's snapshot with push and reads the commit NEXUS holds before every push (`src/snapshots.js`, `src/snapshot.js`; SPEC-001, SPEC-002, SPEC-014). Both are agent operations. A project is a row of TBL-147 `project_spaces`, each snapshot it keeps a row of TBL-148 `snapshots`, and what a snapshot holds is kept in TBL-149 `document_blobs` and TBL-150 `snapshot_files`.
 
-- **Formats.** NEXUS takes the snapshot formats `corthex-hub/0.2` and `corthex-hub/0.3`, named by the snapshot's `schema`; any other gets `unsupported_format` (400) with `versions`. 0.2 carries the pictures of stages 01, 05 and 07. 0.3 adds a picture for each file of stages 03, 08 and 09, with the file's path as its `key` and its whole text as `source.text`.
+- **Formats.** NEXUS takes `corthex-hub/0.2`, `corthex-hub/0.3` and `corthex-hub/0.4`, named by `schema`; any other gets `unsupported_format` (400) with `versions`. 0.2 carries the original parsed pictures and 0.3 adds keyed files. 0.4 uses the fourteen current keys, distinguishes the unkeyed sitemap and keyed wireframe files and adds integration documents. The receiver maintains both former wire formats.
 - **Push** (API-242, `POST /api/snapshots`, a body of up to 8 MiB). The snapshot is checked against the contract's `Snapshot` schema, the rules of its format included, then against the rules NEXUS adds to keep it: its commit at `repos["."].default.commit`, where the pinned hub sends it; `repos["."].url`, when given, an https address; each picture of that commit and of a part `project.parts` names, or of no part; one picture per stage and part for stages 01, 05 and 07, and one per file for 03, 08 and 09; keys that are paths in the repository; and no JSON nested deeper than 100 levels. A broken rule gets `invalid_snapshot` (400), whose `field` says where, never the value. A push that carries `Idempotency-Key` gets `invalid_request`: the hub sends none, since the same commit again is how NEXUS knows a repeat.
 - **The first send** of a project creates its space, held at the snapshot's commit, with the snapshot as revision 1 (SPEC-002): 201 and `created` true. The pinned hub sends one only after the user's yes (`push --first`). Two first sends at once run one after the other, so the second is the same commit.
 - **The next commit** must name the held commit in `replaces` (REQ-002), or it gets `commit_not_replaced` (409) with `held_commit`. It becomes the next revision and the held commit, and `replaced` names the commit before it.
 - **A commit held at an earlier revision** gets `older_snapshot` (409) with that `revision`.
-- **The held commit again** is the same revision, and nothing is kept again: 200 and `same_commit` true. In a newer format than it came in, such as 0.3 after 0.2, it completes that revision: NEXUS keeps the picture files the older format did not carry, and the held commit's format becomes the newer one. The rest of the revision stays as first kept.
+- **The held commit again** is the same revision: 200 and `same_commit` true. A newer format completes that revision with missing sources. 0.4 also keeps its current metadata beside the original rest, at `/snapshot/0.4`. Earlier picture documents are not overwritten. Contradictory picture text for the same commit is refused.
 - **Another repository.** A snapshot whose `repos["."].url` is not the project's gets `repository_mismatch` (409), and so does one without it once the project has one.
-- **The held commit** (API-243, `GET /api/snapshots/{project}/held`) answers `default_commit`, its `revision` and the `format` it came in, and the `formats` NEXUS takes, so that the hub can tell whether to send the same commit again in a newer format. A project with no space gets `project_not_found`.
+- **The held commit** (API-243, `GET /api/snapshots/{project}/held`) answers `default_commit`, its `revision`, the held `format` and the supported `formats`. An authenticated missing-project `project_not_found` (404) also advertises the supported formats. The pinned hub requires advertised 0.4 and `--first` for a current-layout first push.
 
 A refused push changes nothing, since it runs in its write's transaction.
 
@@ -137,18 +139,18 @@ A refused push changes nothing, since it runs in its write's transaction.
 
 | Path | Stage | Text |
 | --- | --- | --- |
-| the picture's `key` | 03, 08 or 09 | the file's whole text, `source.text` |
-| `/pictures/<stage>`, or `/pictures/<stage>/<part>` for a part | 01, 05 or 07 | the hub's parsed picture, `source`, as JSON |
+| the picture's `key` | user-flow, wireframe, integration or mockup | the file's whole text, `source.text` |
+| `/pictures/<stage>`, or `/pictures/<stage>/<part>` for a part | domain, erd or wireframe | the hub's parsed picture, `source`, as JSON |
 | `/items/<stage>` | that stage | the snapshot's items of that stage, as a JSON array, for each stage with items and each stage whose record says the hub read it (`read` true): an empty list for one with none, unless the snapshot is truncated |
 | `/snapshot` | none | the rest as it came: every other field, the pictures without their sources (a file's picture keeps the members of its source other than `text`) and the items of no stage |
 
-The schema lists only the fields NEXUS reads and says NEXUS keeps the others as they come; `/snapshot` keeps them, the project's title and parts among them. A key never starts with `/`, so the two kinds of names never meet.
+Synthetic paths and stage columns use current keys; former paths and scopes are retained separately. The old screen-definition item table has its own path, `/items/wireframe/screens`. The schema lists only the fields NEXUS reads and says NEXUS keeps the others as they come; `/snapshot` keeps them, the project's title and parts among them. A key never starts with `/`, so the two kinds of names never meet.
 
 **Secrets and email addresses** (REQ-077, `src/sensitive.js`). A document whose text looks like a secret (an OpenAI-style, GitHub, Slack or AWS key, or a private key's first line) or an email address is left out. The answer's `refused` names it with its part, its stage, where it is from (its key, or the stage's source as the snapshot's stage record names it) and `why`, `secret` or `email`, up to 500 of them. The patterns are the pinned hub's own, which redacts every text before it sends it, so NEXUS leaves out no more than the hub hides. The rest, `/snapshot`, has no stage to name it by, so a snapshot whose other fields hold such text, which the hub never sends, gets `invalid_snapshot` naming the field. No answer or table holds the text of a document left out or what was found in it, and no log line holds its path either (rule 5).
 
 **Drawing.** After it keeps a snapshot, the push draws it in the same transaction, as [Drawing](#drawing) says, and the answer's `diagrams` and `failures` say what it drew. The same commit again in the same or an older format draws nothing: every diagram is `unchanged`, except one whose source in the push failed or is left out (see [Drawing](#drawing)), which is `failed` and named in `failures` again. What a drawing changes after it, which the answer counts in `confirmations_invalidated`, `change_sets_reflected` and `threads_moved`, is in [After a drawing](#after-a-drawing).
 
-`test/snapshots.test.js` sends 0.2 and 0.3 snapshots of this repository that `test/snapshots.js` builds from its files when the tests run, so no snapshot file is kept in Git. It builds 0.2 from the schema too, rather than with the pinned hub, because the server's tests run with Node alone. It makes every secret-looking and email-looking value at run time from parts. Its pushes draw with the test drawers of `test/drawers.js`, so its answers count diagrams.
+`test/snapshots.test.js` sends 0.2 and 0.3 snapshots of this repository that `test/snapshots.js` builds from its files when the tests run, so no snapshot of the actual repository is kept in Git. The synthetic receipts from the pinned hub contract live in `test/fixtures/hub04/`. It builds 0.2 from the schema too, rather than with the pinned hub, because the server's tests run with Node alone. It makes every secret-looking and email-looking value at run time from parts. Its pushes draw with the test drawers of `test/drawers.js`, so its answers count diagrams.
 
 ## Drawing
 

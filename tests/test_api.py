@@ -82,8 +82,9 @@ def validate(doc, value, schema, where="$"):
         if not any(not validate(doc, value, branch, where) for branch in schema["anyOf"]):
             errors.append("%s matches no branch of anyOf" % where)
         return errors
-    if "if" in schema and not validate(doc, value, schema["if"], where):
-        errors += validate(doc, value, schema.get("then", {}), where)
+    if "if" in schema:
+        branch = "then" if not validate(doc, value, schema["if"], where) else "else"
+        errors += validate(doc, value, schema.get(branch, {}), where)
     if "const" in schema and (value != schema["const"] or kind_of(value) != kind_of(schema["const"])):
         errors.append("%s is not %r" % (where, schema["const"]))
     if "enum" in schema and value not in schema["enum"]:

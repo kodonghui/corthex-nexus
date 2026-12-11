@@ -65,16 +65,18 @@ import { invalidRequest, Problem } from './problem.js';
 import { DIAGRAM_ORDER, projectHead } from './project.js';
 import { changeSetOf } from './reads.js';
 import { diagramPart } from './todo.js';
+import { canonicalStage, oldScreenScope, matchesScreenScope } from '../web/stage-keys.js';
 
 // The contract's ProposalStage; the stages of it whose diagram is one file, which source_text draws; and those whose
 // source_text NEXUS reads into the hub's picture (TASK-466, TASK-470; picture-merge.js): the kind of entry the
 // picture must hold one of, and the kind of trace ID that the drawing's elements of each kind hold.
-const PROPOSAL_STAGES = Object.freeze(['01-domain', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states']);
-const DRAWN_FROM_TEXT = new Set(['03-user-flow', '08-screen-states']);
+const PROPOSAL_STAGES = Object.freeze(['domain', 'user-flow', 'erd', 'wireframe']);
+const DRAWN_FROM_TEXT = new Set(['user_flow', 'screen_states']);
+const PROPOSAL_KINDS = new Set(['ddd_board', 'erd', 'sitemap', ...DRAWN_FROM_TEXT]);
 const READ_FROM_TEXT = new Map([
-  ['01-domain', Object.freeze({ kind: 'context', ids: Object.freeze({ context: 'context', aggregate: 'term', read_model: 'term' }) })],
-  ['05-erd', Object.freeze({ kind: 'table', ids: Object.freeze({ table: 'table' }) })],
-  ['07-sitemap', Object.freeze({ kind: 'screen', ids: Object.freeze({ screen: 'screen' }) })],
+  ['domain', Object.freeze({ kind: 'context', ids: Object.freeze({ context: 'context', aggregate: 'term', read_model: 'term' }) })],
+  ['erd', Object.freeze({ kind: 'table', ids: Object.freeze({ table: 'table' }) })],
+  ['wireframe', Object.freeze({ kind: 'screen', ids: Object.freeze({ screen: 'screen' }) })],
 ]);
 const ITEM_TABLE = 'item_table';
 // Elements that join two others: a connect when the proposed drawing adds one.
@@ -177,12 +179,14 @@ function proposalOf(body) {
   }
   const part = formOf(body, 'part', { pattern: PART, length: PART_LENGTH, required: true });
   if (!Object.hasOwn(body, 'stage')) throw invalidRequest('stage', 'stage is required');
-  if (!PROPOSAL_STAGES.includes(body.stage)) {
+  const stage = canonicalStage(body.stage);
+  if (!PROPOSAL_STAGES.includes(stage)) {
     throw invalidRequest('stage', `stage is one of ${PROPOSAL_STAGES.join(', ')}; comment on any other stage instead`);
   }
   return {
     part,
-    stage: body.stage,
+    stage,
+    screenScope: oldScreenScope(body.stage),
     diagram: formOf(body, 'diagram', { pattern: DIAGRAM, length: 15 }),
     commit: formOf(body, 'commit', { pattern: COMMIT, length: 64 }),
     discrepancy: formOf(body, 'discrepancy', { pattern: DISCREPANCY, length: 15 }),
@@ -259,7 +263,7 @@ function placeOf(statements, project, request, thread, inPart) {
     }
   }
   if (row !== undefined) {
-    const drawing = row.kind === ITEM_TABLE ? null : statements.current.get(Number(row.id)) ?? null;
+    const drawing = !PROPOSAL_KINDS.has(row.kind) ? null : statements.current.get(Number(row.id)) ?? null;
     if (drawing === null) throw new Problem('not_drawn');
     const missing = request.items.filter((item) => !holds(drawing, item) && diagramTraceId(row) !== item);
     if (missing.length > 0) throw itemNotFound(missing);
@@ -268,7 +272,7 @@ function placeOf(statements, project, request, thread, inPart) {
 
   // The items pick the one drawn picture of the stage and part that holds them all.
   const drawn = statements.stage.all(project.id, request.stage)
-    .filter((each) => each.kind !== ITEM_TABLE && inPart(each))
+    .filter((each) => PROPOSAL_KINDS.has(each.kind) && inPart(each))
     .map((each) => ({ row: each, drawing: statements.current.get(Number(each.id)) ?? null }))
     .filter(({ drawing }) => drawing !== null);
   if (drawn.length === 0) throw new Problem('not_drawn');
@@ -358,15 +362,15 @@ function readProposed(statements, request, diagram, drawing, current) {
 // The changes a proposed document makes to the drawing (see the top of this file): each { op, element, name, target }.
 function changesOf(statements, request, diagram, drawing) {
   if (request.sourceText === undefined) return [];
-  if (!DRAWN_FROM_TEXT.has(diagram.stage) && !READ_FROM_TEXT.has(diagram.stage)) return [];
+  if (!DRAWN_FROM_TEXT.has(diagram.kind) && !READ_FROM_TEXT.has(diagram.stage)) return [];
   const current = statements.elements.all(Number(drawing.id)).map((element) => {
     const detail = element.detail === null ? null : JSON.parse(element.detail);
     return { ...element, detail: detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {} };
   });
-  if (DRAWN_FROM_TEXT.has(diagram.stage) && request.sourcePath !== undefined && request.sourcePath !== diagram.source_key) {
+  if (DRAWN_FROM_TEXT.has(diagram.kind) && request.sourcePath !== undefined && request.sourcePath !== diagram.source_key) {
     throw invalidRequest('source_path', PATH_UNKNOWN);
   }
-  const proposed = DRAWN_FROM_TEXT.has(diagram.stage)
+  const proposed = DRAWN_FROM_TEXT.has(diagram.kind)
     ? drawProposed({
       stage: diagram.stage, part: request.part, kind: diagram.kind, key: diagram.source_key, text: request.sourceText.replace(BYTE_ORDER_MARK, ''),
     })
@@ -426,7 +430,7 @@ function makeProposal({ store, params, request: incoming, body, credential, now 
   // NEXUS v3 opens no discrepancies, so none is ever found.
   if (request.discrepancy !== undefined) throw new Problem('discrepancy_not_found');
   const parts = new Map();
-  const inPart = (row) => diagramPart(store, { id: Number(row.id), stage: row.stage, kind: row.kind, source_key: row.source_key }, parts)
+  const inPart = (row) => matchesScreenScope(row, request.screenScope) && diagramPart(store, { id: Number(row.id), stage: row.stage, kind: row.kind, source_key: row.source_key }, parts)
     === request.part;
   const thread = request.comment === undefined ? null : threadOf(statements, project, request, inPart);
   const { diagram, drawing } = placeOf(statements, project, request, thread, inPart);

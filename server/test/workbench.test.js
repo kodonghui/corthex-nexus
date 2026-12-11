@@ -65,15 +65,15 @@ const ELEMENTS = Object.freeze({
 });
 // Each diagram of the project: its stage, kind and name.
 const DIAGRAMS = Object.freeze({
-  board: ['01-domain', 'ddd_board', 'DDD board'],
-  table: ['02-prd', 'item_table', 'Item table'],
-  flow: ['03-user-flow', 'user_flow', FLOWS[0].name],
-  flow2: ['03-user-flow', 'user_flow', FLOWS[1].name],
-  oldFlow: ['03-user-flow', 'user_flow', FLOWS[2].name],
-  erd: ['05-erd', 'erd', 'ERD'],
-  sitemap: ['07-sitemap', 'sitemap', 'Sitemap'],
-  states: ['08-screen-states', 'screen_states', 'SCR-142 Owner to-do'],
-  mockup: ['09-mockup', 'mockup', 'nexus-mockup.html'],
+  board: ['domain', 'ddd_board', 'DDD board'],
+  table: ['requirements', 'item_table', 'Item table'],
+  flow: ['user-flow', 'user_flow', FLOWS[0].name],
+  flow2: ['user-flow', 'user_flow', FLOWS[1].name],
+  oldFlow: ['user-flow', 'user_flow', FLOWS[2].name],
+  erd: ['erd', 'erd', 'ERD'],
+  sitemap: ['wireframe', 'sitemap', 'Sitemap'],
+  states: ['wireframe', 'screen_states', 'SCR-142 Owner to-do'],
+  mockup: ['mockup', 'mockup', 'nexus-mockup.html'],
 });
 
 // API-265's Diagram of one of DIAGRAMS, drawn; fields replaces what it gives.
@@ -94,12 +94,11 @@ const summaryOf = (which, fields = {}) => {
   const [, kind, name] = DIAGRAMS[which];
   return { id: ID[which], kind, name, removed: which === 'oldFlow', drawn: true, confirmation: 'none', waiting: 0, open_threads: which === 'oldFlow' ? 1 : 0, ...fields };
 };
-const STAGE_IDS = ['01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap', '08-screen-states', '09-mockup', '10-wbs', '11-development', '12-qa', '13-presentation'];
+const STAGE_IDS = ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api', 'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation'];
 // API-264's Project, with the stages' diagrams; a removed flow with an open thread is listed last (SPEC-027).
 function projectOf(lists = {}) {
   const listed = {
-    '01-domain': ['board'], '02-prd': ['table'], '03-user-flow': ['flow', 'flow2', 'oldFlow'], '05-erd': ['erd'], '07-sitemap': ['sitemap'],
-    '08-screen-states': ['states'], '09-mockup': ['mockup'], ...lists,
+    'domain': ['board'], 'requirements': ['table'], 'user-flow': ['flow', 'flow2', 'oldFlow'], 'erd': ['erd'], 'wireframe': ['sitemap', 'states'], 'mockup': ['mockup'], ...lists,
   };
   return {
     name: P, title: '독서 모임 앱', repository: 'https://github.com/example/demo', revision: 3, commit: 'a'.repeat(40), pushed_at: TIME, parts: [],
@@ -135,7 +134,7 @@ async function openStage(which, { search = '', hash = '', more = {}, moved = nul
   const answers = answersOf(more);
   const sent = [];
   const page = await openPage(pathOf(which), {
-    search, hash,
+    search: which === 'states' && !search ? '?d=' + ID.states : search, hash,
     session,
     phone,
     clipboard,
@@ -1570,7 +1569,7 @@ describe('SCR-145 pictures', () => {
     for (const [which, check] of Object.entries(cases)) {
       const page = await openStage(which);
       try {
-        const localized = { board: 'DDD 보드', table: '제품 요구사항', erd: '데이터 관계도', sitemap: '사이트맵', mockup: '목업' };
+        const localized = { board: 'DDD 보드', table: '요구사항과 정책', erd: 'ERD · 데이터 관계도', sitemap: '사이트맵', mockup: '목업' };
         assert.deepEqual(texts(page, 'h1'), [localized[which] ?? DIAGRAMS[which][2]], which);
         check(pictureBox(page));
         assert.doesNotMatch(page.app.all('main')[0].textContent, /\bdg_[0-9a-z]{12}\b/, which);
@@ -2196,7 +2195,7 @@ describe('SCR-145 pictures', () => {
     const command = 'CTX-037/command:Send snapshot';
     const added = 'CTX-037/command:Send snapshot/event:Snapshot queued';
     const set = (id, origin, state, changes, fields = {}) => ({
-      id, part: '', stage: '01-domain', diagram: ID.board, drawing: `dw_${ID.board.slice(3)}`, version: 'a'.repeat(40), origin,
+      id, part: '', stage: 'domain', diagram: ID.board, drawing: `dw_${ID.board.slice(3)}`, version: 'a'.repeat(40), origin,
       thread: null, state, items: [], adds: [], reason: null, change: null, source_text: false, changes, made_at: TIME, decided_at: null,
       reflection: null, pull_request: null, ...fields,
     });
@@ -2334,7 +2333,8 @@ describe('SCR-145 against the server', () => {
     assert.equal(pushed.status, 201);
     const project = responses.note('getProject', await good.send({ path: `/api/projects/${NAME}`, headers: owner() }));
     for (const row of project.json.stages) {
-      if (row.diagrams.length > 0 && first[row.stage] === undefined) first[row.stage] = { id: row.diagrams[0].id, part: row.part };
+      const diagram = row.stage === 'wireframe' ? row.diagrams.find((item) => item.kind === 'sitemap') : row.diagrams[0];
+      if (diagram && first[row.stage] === undefined) first[row.stage] = { id: diagram.id, part: row.part };
     }
   });
 
@@ -2345,7 +2345,7 @@ describe('SCR-145 against the server', () => {
     rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
   });
 
-  const stagePath = (stage) => `/p/${NAME}/${first[stage].part || '_'}/${stage}`;
+  const stagePath = (stage) => `/p/${NAME}/${first[stage].part || '_'}/${stage}${stage === 'wireframe' ? '?source=sitemap' : ''}`;
   const diagramRead = (stage) => `/api/projects/${NAME}/diagrams/${first[stage].id}`;
   // The server's answer to a request, as a Response again for the page.
   const replayOf = (answer) => () => new Response(answer.text, { status: answer.status, headers: { 'content-type': answer.headers['content-type'] } });
@@ -2374,7 +2374,8 @@ describe('SCR-145 against the server', () => {
       responses.note('moveElement', { status: response.status, headers: Object.fromEntries(response.headers), text, json: JSON.parse(text) });
       return new Response(text, { status: response.status, headers: response.headers });
     };
-    const page = await openPage(path, { answers, session });
+    const [pathname, search = ''] = path.split('?');
+    const page = await openPage(pathname, { answers, session, search: search ? '?' + search : '' });
     page.asked = asked;
     return page;
   }
@@ -2385,30 +2386,30 @@ describe('SCR-145 against the server', () => {
   const failureShows = (page) => assert.deepEqual([texts(page, 'b'), texts(page, 'button').includes('다시 시도')], [[message('internal')], true]);
 
   test('every stage draws from the server by names, and a move is sent and kept (API-274 200)', async () => {
-    const titles = { '01-domain': 'DDD 보드', '02-prd': '제품 요구사항', '05-erd': '데이터 관계도', '07-sitemap': '사이트맵', '09-mockup': '목업' };
-    for (const stage of ['01-domain', '02-prd', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states', '09-mockup']) {
+    const titles = { 'domain': 'DDD 보드', 'requirements': '요구사항과 정책', 'erd': 'ERD · 데이터 관계도', 'wireframe': '사이트맵', 'mockup': '목업' };
+    for (const stage of ['domain', 'requirements', 'user-flow', 'erd', 'wireframe', 'mockup']) {
       const answer = responses.note('getDiagram', await good.send({ path: diagramRead(stage), headers: owner() }));
       assert.equal(answer.status, 200, stage);
       const page = await openOn(good, stagePath(stage));
       try {
         assert.deepEqual(texts(page, 'h1'), [titles[stage] ?? answer.json.name], stage);
         assert.doesNotMatch(page.app.all('main')[0].textContent, /\bdg_[0-9a-z]{12}\b/, stage);
-        if (stage === '09-mockup') assert.equal(page.app.all('iframe')[0].getAttribute('src'), `${diagramRead(stage)}/page?preview=1`);
+        if (stage === 'mockup') assert.equal(page.app.all('iframe')[0].getAttribute('src'), `${diagramRead(stage)}/page?preview=1`);
         else assert.ok(pictureBox(page).all('button').length > 0, stage);
       } finally {
         page.close();
       }
     }
-    const answer = responses.note('getMockupPage', await good.send({ path: `${diagramRead('09-mockup')}/page`, headers: owner() }));
+    const answer = responses.note('getMockupPage', await good.send({ path: `${diagramRead('mockup')}/page`, headers: owner() }));
     assert.equal(answer.status, 200);
-    const page = await openOn(good, stagePath('05-erd'));
+    const page = await openOn(good, stagePath('erd'));
     try {
       const button = pictureBox(page).all('button', 'tbl')[0];
       const name = button.all('b', 'nm')[0].textContent;
       button.dispatch('keydown', { key: 'ArrowDown', shiftKey: true });
       await waitSend(page);
       assert.equal(page.app.all('div', 'wb-notice')[0].textContent, '');
-      const read = (await good.send({ path: diagramRead('05-erd'), headers: owner() })).json;
+      const read = (await good.send({ path: diagramRead('erd'), headers: owner() })).json;
       const moved = read.elements.find((element) => element.name === name);
       assert.deepEqual(moved.position, { x: moved.detail.box.x, y: moved.detail.box.y + LONG_STEP });
     } finally {
@@ -2435,7 +2436,7 @@ describe('SCR-145 against the server', () => {
       try {
         const answer = responses.note('getProject', await target.send({ path: `/api/projects/${project}`, headers: headersOf(each.who) }));
         assert.equal(answer.status, each.status);
-        const page = await openOn(target, `/p/${project}/nexus/01-domain`, { who: each.who, session: each.status === 401 ? signedOut() : {} });
+        const page = await openOn(target, `/p/${project}/nexus/domain`, { who: each.who, session: each.status === 401 ? signedOut() : {} });
         try {
           each.shows(page);
         } finally {
@@ -2455,7 +2456,7 @@ describe('SCR-145 against the server', () => {
       { status: 403, code: 'not_owner', who: 'someone', shows: permissionShows('not_owner') },
       { status: 403, code: 'owner_only', who: 'agent', shows: permissionShows('owner_only') },
       {
-        status: 404, code: 'project_not_found', who: 'owner', path: () => `/api/projects/no-such-project/diagrams/${first['05-erd'].id}`,
+        status: 404, code: 'project_not_found', who: 'owner', path: () => `/api/projects/no-such-project/diagrams/${first['erd'].id}`,
         shows: (page) => assert.deepEqual(texts(page, 'h1'), [message('project_not_found')]),
       },
       {
@@ -2468,13 +2469,13 @@ describe('SCR-145 against the server', () => {
       failing = Boolean(each.fails);
       let answer;
       try {
-        answer = responses.note('getDiagram', await (each.fails ? broken : good).send({ path: each.path?.() ?? diagramRead('05-erd'), headers: headersOf(each.who) }));
+        answer = responses.note('getDiagram', await (each.fails ? broken : good).send({ path: each.path?.() ?? diagramRead('erd'), headers: headersOf(each.who) }));
       } finally {
         failing = false;
       }
       assert.equal(answer.status, each.status);
       // The owner reads the project; the diagram's read answers as the server answered here.
-      const page = await openOn(good, stagePath('05-erd'), { replay: { [`GET ${diagramRead('05-erd')}`]: replayOf(answer) } });
+      const page = await openOn(good, stagePath('erd'), { replay: { [`GET ${diagramRead('erd')}`]: replayOf(answer) } });
       try {
         each.shows(page);
       } finally {
@@ -2487,7 +2488,7 @@ describe('SCR-145 against the server', () => {
   test('every response API-293 lists leads the mockup frame to the state SCR-145 gives', async () => {
     // A mockup that never drew: its drawing failed and it has no good one (SCR-145#not-drawn).
     const space = s.project('never-drawn');
-    const never = s.diagram(space, { stage: '09-mockup', sourceKey: 'design/mockup/page.html', kind: 'mockup', name: 'Mockup', status: 'failed' });
+    const never = s.diagram(space, { stage: 'mockup', sourceKey: 'design/mockup/page.html', kind: 'mockup', name: 'Mockup', status: 'failed' });
     const pageOf = (project, id) => `/api/projects/${project}/diagrams/${id}/page`;
     const slotOf = (page) => page.app.all('div', 'frame-slot')[0];
     const inSlot = (code, button) => (page) => assert.deepEqual([slotOf(page).all('b')[0].textContent, slotOf(page).all('button')[0].textContent], [message(code), button]);
@@ -2496,7 +2497,7 @@ describe('SCR-145 against the server', () => {
       { status: 401, code: 'unauthenticated', who: 'nobody', shows: gateShows },
       { status: 403, code: 'not_owner', who: 'someone', shows: permissionShows('not_owner') },
       { status: 403, code: 'owner_only', who: 'agent', shows: permissionShows('owner_only') },
-      { status: 404, code: 'project_not_found', who: 'owner', path: () => pageOf('no-such-project', first['09-mockup'].id), shows: inSlot('project_not_found', '새로 고침') },
+      { status: 404, code: 'project_not_found', who: 'owner', path: () => pageOf('no-such-project', first['mockup'].id), shows: inSlot('project_not_found', '새로 고침') },
       { status: 404, code: 'diagram_not_found', who: 'owner', path: () => pageOf(NAME, 'dg_zzzzzzzzzzzz'), shows: inSlot('diagram_not_found', '새로 고침') },
       { status: 409, code: 'not_drawn', who: 'owner', path: () => pageOf('never-drawn', idOf('dg', never.id)), real: true },
       { status: 500, code: 'internal', who: 'owner', fails: true, shows: inSlot('internal', '다시 시도') },
@@ -2505,14 +2506,14 @@ describe('SCR-145 against the server', () => {
       failing = Boolean(each.fails);
       let answer;
       try {
-        answer = responses.note('getMockupPage', await (each.fails ? broken : good).send({ path: each.path?.() ?? `${diagramRead('09-mockup')}/page`, headers: headersOf(each.who) }));
+        answer = responses.note('getMockupPage', await (each.fails ? broken : good).send({ path: each.path?.() ?? `${diagramRead('mockup')}/page`, headers: headersOf(each.who) }));
       } finally {
         failing = false;
       }
       assert.equal(answer.status, each.status);
       if (each.real) {
         // The owner opens that project's stage 09: the frame reads the page's status from the server itself.
-        const page = await openOn(good, '/p/never-drawn/_/09-mockup');
+        const page = await openOn(good, '/p/never-drawn/_/mockup');
         try {
           assert.deepEqual([slotOf(page).all('h2')[0].textContent, slotOf(page).all('p')[0].textContent], ['Mockup', message('not_drawn')]);
           assert.deepEqual(slotOf(page).all('iframe'), []);
@@ -2521,8 +2522,8 @@ describe('SCR-145 against the server', () => {
         }
         continue;
       }
-      const page = await openOn(good, stagePath('09-mockup'), {
-        replay: each.status === 200 ? {} : { [`GET ${diagramRead('09-mockup')}/page`]: replayOf(answer) },
+      const page = await openOn(good, stagePath('mockup'), {
+        replay: each.status === 200 ? {} : { [`GET ${diagramRead('mockup')}/page`]: replayOf(answer) },
       });
       try {
         each.shows(page);
@@ -2534,8 +2535,8 @@ describe('SCR-145 against the server', () => {
   });
 
   test('every response API-274 lists leads a move to the state SCR-145 gives', async () => {
-    const path = `${diagramRead('05-erd')}/positions`;
-    const element = (await good.send({ path: diagramRead('05-erd'), headers: owner() })).json.elements.find((each) => each.kind === 'table');
+    const path = `${diagramRead('erd')}/positions`;
+    const element = (await good.send({ path: diagramRead('erd'), headers: owner() })).json.elements.find((each) => each.kind === 'table');
     const body = (fields = {}) => JSON.stringify({ element: element.key, x: 1, y: 2, ...fields });
     let count = 0;
     const key = () => {
@@ -2557,7 +2558,7 @@ describe('SCR-145 against the server', () => {
     // here the server answers as before, so the diagram shows again with its box where it was and no notice.
     const readAgain = (page) => {
       const moved = page.asked.indexOf(`POST ${path}`);
-      assert.ok(moved !== -1 && page.asked.indexOf(`GET ${diagramRead('05-erd')}`, moved) > moved, page.asked.join(', '));
+      assert.ok(moved !== -1 && page.asked.indexOf(`GET ${diagramRead('erd')}`, moved) > moved, page.asked.join(', '));
       assert.equal(notice(page).textContent, '');
       const at = element.position ?? element.detail.box;
       const holder = holderOf(buttonNamed(page, 'tbl', element.name));
@@ -2571,7 +2572,7 @@ describe('SCR-145 against the server', () => {
       { status: 403, code: 'owner_only', request: () => post({ headers: { ...json, ...s.agent.headers, ...key() } }), shows: permissionShows('owner_only') },
       { status: 403, code: 'not_owner', request: () => post({ headers: { ...json, ...someone(), ...key() } }), shows: permissionShows('not_owner') },
       { status: 403, code: 'cross_site', request: () => post({ headers: { ...json, ...owner(), ...key(), 'Sec-Fetch-Site': 'cross-site' } }), shows: permissionShows('cross_site', ['새로 고침']) },
-      { status: 404, code: 'project_not_found', request: () => post({ path: `/api/projects/no-such-project/diagrams/${first['05-erd'].id}/positions` }), shows: readAgain },
+      { status: 404, code: 'project_not_found', request: () => post({ path: `/api/projects/no-such-project/diagrams/${first['erd'].id}/positions` }), shows: readAgain },
       { status: 404, code: 'diagram_not_found', request: () => post({ path: `/api/projects/${NAME}/diagrams/dg_zzzzzzzzzzzz/positions` }), shows: readAgain },
       {
         status: 404, code: 'element_not_found', request: () => post({ body: body({ element: 'TBL-999' }) }),
@@ -2613,7 +2614,7 @@ describe('SCR-145 against the server', () => {
       assert.deepEqual([answer.status, answer.json.code], [each.status, each.code]);
       // A conditional conflict is exercised in the undo test above; an ordinary move never sends expected.
       if (each.historyOnly) continue;
-      const page = await openOn(good, stagePath('05-erd'), { replay: { [`POST ${path}`]: replayOf(answer) } });
+      const page = await openOn(good, stagePath('erd'), { replay: { [`POST ${path}`]: replayOf(answer) } });
       try {
         // The table found by its name: a moved one is painted after the others.
         buttonNamed(page, 'tbl', element.name).dispatch('keydown', { key: 'ArrowRight' });

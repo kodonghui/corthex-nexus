@@ -612,7 +612,7 @@ describe('agent credentials', () => {
     const project = db.prepare("INSERT INTO project_spaces (name, created_at, created_by_credential) VALUES (?, ?, ?)")
       .run(`claims-${randomBytes(4).toString('hex')}`, time, keyOfId(specs[0][0].id)).lastInsertRowid;
     return specs.map(([credential, released], index) => {
-      const diagram = db.prepare("INSERT INTO diagrams (project_id, stage, source_key, kind, name, created_at) VALUES (?, '05-erd', ?, 'erd', 'ERD', ?)")
+      const diagram = db.prepare("INSERT INTO diagrams (project_id, stage, source_key, kind, name, created_at) VALUES (?, 'erd', ?, 'erd', 'ERD', ?)")
         .run(project, `db/${index}.sql`, time).lastInsertRowid;
       const todo = db.prepare("INSERT INTO todos (project_id, side, kind, diagram_id, created_at) VALUES (?, 'agent', 'reflect', ?, ?)")
         .run(project, diagram, time).lastInsertRowid;

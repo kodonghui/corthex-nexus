@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { browser } from './chromium.js';
+import { LEGACY_STAGES, STAGE_KEYS } from '../web/stage-keys.js';
 import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, fallbackFlow, flow, looseFlow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, savedCrossFlow, sideBySideFlow, startFixture, wideLegacy } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
@@ -9,6 +12,94 @@ const frame = 'iframe.mock';
 const panel = '.stage-panel';
 const viewer = (path) => path + '?view=picture';
 const stage = (path) => '.review-stage[data-stage="' + path.split('/').at(-1) + '"]';
+
+test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium', async (t) => {
+  const server = await startFixture({ stageKeys: true });
+  t.after(() => server.close());
+  const page = await browser(t);
+  const base = '/p/library-legacy';
+  const current = '/p/library-current';
+  const read = page.evaluate;
+  const figures = process.env.NEXUS_QA_SCREENSHOTS;
+  const capture = async (name) => {
+    if (!figures) return;
+    mkdirSync(figures, { recursive: true });
+    await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
+    await delay(350); // Capture the settled panel, not its opening transition.
+    const shot = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    writeFileSync(join(figures, name + '.png'), Buffer.from(shot.data, 'base64'));
+  };
+  const checkGrid = async (path, width) => {
+    await page.open(server.url + path, '.review-stage-grid', width, 900);
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.dataset.stage)"), STAGE_KEYS);
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage-number')].map(a => Number(a.textContent))"), STAGE_KEYS.map((_, i) => i + 1));
+    assert.ok(await read("[...document.querySelectorAll('.review-stage-title')].every(a => /[가-힣]/.test(a.textContent))"));
+    assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+  };
+  for (const [path, name] of [[base, 'legacy'], [current, 'current']]) {
+    for (const width of [1440, 390]) {
+      await checkGrid(path, width);
+      if (path === base) assert.match(await read('document.querySelector(\'[data-stage="integration"]\').textContent'), /이전 형식에는 없음/);
+      await capture(name + '-' + width);
+      await page.click('.review-stage[data-stage="wireframe"]');
+      await page.waitFor('.stage-panel[open] .stage-evidence');
+      const evidence = await read("document.querySelector('.stage-panel .stage-evidence').textContent");
+      assert.match(evidence, /옛 단계 승인/);
+      assert.match(evidence, /사이트맵/);
+      assert.match(evidence, /화면 상태/);
+      assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+      await capture(name + '-wireframe-' + width);
+    }
+  }
+  const navigate = async (from, to, selector = '.nx .view') => {
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await page.send('Page.navigate', { url: server.url + from });
+    await page.until('location.href === ' + JSON.stringify(server.url + to));
+    await page.waitFor(selector);
+  };
+  // All old bookmarks and old project-list panel links, including stages
+  // without a diagram. The two old screen scopes do not pick each other's file.
+  for (const [legacy, key] of Object.entries(LEGACY_STAGES)) {
+    const scope = legacy === '07-sitemap' ? 'sitemap' : legacy === '08-screen-states' ? 'screens' : null;
+    await navigate(base + '/_/' + legacy, base + '/_/' + key + (scope ? '?source=' + scope : ''));
+    await navigate(base + '?panel=' + legacy, base + '?panel=' + key + (scope ? '&source=' + scope : ''), '.stage-panel[open]');
+  }
+  await navigate(base + '/_/01-domain#item=CTX-001', base + '/_/domain#item=CTX-001');
+  await navigate(base + '/_/07-sitemap', base + '/_/wireframe?source=sitemap', '.boardbox');
+  await navigate(base + '/_/08-screen-states', base + '/_/wireframe?source=screens', '.spanel');
+  const { diagram, thread, sitemap } = server.stageExamples;
+  const query = '?d=' + diagram + '&thread=' + thread;
+  const notification = base + '/_/08-screen-states' + query;
+  const target = base + '/_/wireframe' + query;
+
+  // Click the saved notification/comment URL as an anchor, not just a parse
+  // assertion. The original drawing and conversation must still be visible.
+  await page.open(server.url + base, '.review-stage-grid');
+  await read(`(() => {
+    const link = document.createElement('a');
+    link.id = 'saved-stage-link';
+    link.href = ${JSON.stringify(notification)};
+    link.textContent = '저장한 질문';
+    document.querySelector('.view').prepend(link);
+  })()`);
+  await page.click('#saved-stage-link');
+  await page.until('location.href === ' + JSON.stringify(server.url + target));
+  await page.waitFor('.discussion-detail .cmt .tx');
+  assert.match(await read("document.querySelector('.discussion-detail').textContent"), /반납 확인을 먼저 보여 주세요/);
+  await navigate(base + '/_/07-sitemap/changes?d=' + sitemap, base + '/_/wireframe/changes?d=' + sitemap, '.nx .view h1');
+  assert.doesNotMatch(await read("document.querySelector('.nx .view h1').textContent"), /없는 주소/);
+
+  // Newly rendered project-list and question links already use the new route.
+  const listedProject = 'table a[href="/p/library-legacy"]';
+  await page.open(server.url + '/p', listedProject);
+  await page.click(listedProject);
+  await page.waitFor('.review-stage-grid');
+  const questionLink = 'a[href="' + target + '"]';
+  await page.waitFor(questionLink);
+  await page.click(questionLink);
+  await page.waitFor('.discussion-detail .cmt .tx');
+  assert.equal(await read('location.pathname + location.search'), target);
+});
 
 test('NEXUS interactions in Chromium', async (t) => {
   const server = await startFixture();
@@ -1004,7 +1095,7 @@ test('NEXUS interactions in Chromium', async (t) => {
   });
 
   await t.test('Final walk 1. QA uses named subjects for status-only titles and retains the status marker', async () => {
-    for (const path of [project + '?panel=12-qa', viewer(qa)]) {
+    for (const path of [project + '?panel=qa', viewer(qa)]) {
       await open(path, '.review-document article');
       const titles = await read(`[...document.querySelectorAll('.review-document article > p:first-child')]
         .slice(4, 11).map(p => p.textContent.trim())`);
@@ -1055,7 +1146,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.ok(view);
     assert.equal(view.screen, 'SCR-145');
     assert.equal(view.project, 'interaction-demo');
-    assert.equal(view.stage, '01-domain');
+    assert.equal(view.stage, 'domain');
     assert.equal(view.diagram, server.diagram);
     assert.match(view.drawing, /^dw_/);
     assert.equal(view.selection, 'node-0');

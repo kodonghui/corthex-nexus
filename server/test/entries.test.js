@@ -84,7 +84,7 @@ test('one reflection entry holds every waiting change set of a diagram (SPEC-021
   const s = seed(db);
   const space = s.project();
   const erd = s.diagram(space);
-  const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'DDD board' });
+  const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: 'DDD board' });
   const sync = (where = erd) => changeSetsChanged(db, { project: space.id, diagram: where.id, time: TIME });
   const reflections = () => todoOf(db, space).reflections.entries;
 
@@ -196,7 +196,7 @@ test('the owner confirms a drawn diagram and the agent records it, or records it
   assert.deepEqual(sync(), { opened: 1, closed: 1 });
   assert.deepEqual(owner(), []);
   assert.deepEqual(checkpoints(), [{
-    id: idOf('nk', first), part: '', stage: '05-erd', diagram: idOf('dg', erd.id), version: space.commit, state: 'passed',
+    id: idOf('nk', first), part: '', stage: 'erd', diagram: idOf('dg', erd.id), version: space.commit, state: 'passed',
     passed_at: TIME, withdrawn_at: null, claim: null,
   }]);
 
@@ -237,7 +237,7 @@ test('the owner confirms a drawn diagram and the agent records it, or records it
   ]);
 
   // A diagram whose only drawing failed is not drawn, so it waits on no one (SPEC-029).
-  const failed = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
+  const failed = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
   assert.deepEqual(confirmationsChanged(db, { project: space.id, diagram: failed.id, time: TIME }), { opened: 0, closed: 0 });
 });
 
@@ -246,7 +246,7 @@ test('a removed diagram puts nothing on the owner\'s to-do, confirmed or not, un
   const s = seed(db);
   const space = s.project();
   const confirmed = s.diagram(space, { kind: 'ddd_board' });
-  const open = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'mockup', name: 'Mockup' });
+  const open = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'mockup', name: 'Mockup' });
   const sync = (where) => confirmationsChanged(db, { project: space.id, diagram: where.id, time: TIME });
   const confirmation = s.confirm(space, confirmed);
   sync(confirmed);

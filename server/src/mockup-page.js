@@ -54,12 +54,12 @@ function getMockupPage({ store, params, request }) {
   if (project === undefined) throw new Problem('project_not_found');
   const diagram = keyOf('dg', params.diagram);
   const row = diagram === null ? undefined : statements.page.get(diagram, Number(project.id));
-  if (row === undefined || row.kind !== KIND) throw new Problem('diagram_not_found', 'no mockup has this ID in the project');
+  if (row === undefined || ![KIND, 'wireframe_page'].includes(row.kind)) throw new Problem('diagram_not_found', 'no mockup has this ID in the project');
   if (row.drawing === null) throw new Problem('not_drawn', 'the mockup\'s document has never drawn; fix it and push again');
   // A drawing that drew read its document from its own snapshot, which keeps it.
   if (typeof row.body !== 'string') throw new Error('a drawn mockup\'s document is in its snapshot');
   const query = new URL(request.url, 'http://localhost').searchParams;
-  const review = query.get('review') === '1';
+  const review = row.kind === KIND && query.get('review') === '1';
   const preview = query.get('preview') === '1';
   const text = review || preview ? withBridge(row.body, review) : row.body;
   return { text, headers: { 'Cache-Control': CACHE } };

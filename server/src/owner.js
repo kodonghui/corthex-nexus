@@ -91,7 +91,7 @@ export function listProjects(store) {
       commit: head.commit,
       pushed_at: head.pushed_at,
       owner_todo: owner.get(id) ?? 0,
-      stages_passed: stagesPassed(latestPasses(store, id)),
+      stages_passed: stagesPassed(latestPasses(store, id), head),
     };
   });
   return { projects, backup: backupWarning(store) };

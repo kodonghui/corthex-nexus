@@ -57,7 +57,7 @@ export function stageGrid(project, shell) {
     const row = selection ? groups.get(selection.part)?.find((item) => item.stage === selection.stage) : null;
     if (row) {
       const { diagram } = selection;
-      const id = diagram && row.diagrams.some((item) => item.id === diagram) ? diagram : firstPicture(row)?.id ?? null;
+      const id = diagram && row.diagrams.some((item) => item.id === diagram) ? diagram : firstPicture(row, selection.source)?.id ?? null;
       if (row !== active || id !== activeId) show(row, id, trigger ?? triggers.get(row));
       else if (trigger) panel.querySelector('h1')?.focus({ preventScroll: true });
       return;
@@ -149,6 +149,8 @@ export function stageGrid(project, shell) {
     if (!saved) return;
     row.review = saved.review;
     row.state = saved.state;
+    row.checkpoints = saved.checkpoints;
+    row.legacy_passes = saved.legacy_passes;
     row.diagrams = saved.diagrams;
     refresh(row);
   }
@@ -161,7 +163,15 @@ export function stageGrid(project, shell) {
     const common = groups.get('') ?? [];
     const combined = primary.map((row) => {
       const shared = common.find((each) => each.stage === row.stage && each.diagrams.length);
-      if (shared && (!row.diagrams.length || reviewKind(firstPicture(shared)?.kind) && !reviewKind(firstPicture(row)?.kind))) return shared;
+      if (shared && (!row.diagrams.length || reviewKind(firstPicture(shared)?.kind) && !reviewKind(firstPicture(row)?.kind))) {
+        // The document is project-wide, but a single declared part's approval
+        // still belongs to that part. Show its evidence alongside this document.
+        for (const field of ['record_state', 'source', 'screens', 'screen_source', 'checkpoints', 'legacy_unsupplied']) {
+          if (row[field] !== undefined) shared[field] = row[field];
+        }
+        if (row.record_state === 'done' && shared.state !== 'changed_since_pass') shared.state = 'passed';
+        return shared;
+      }
       return row;
     });
     mainGroups.set(part, combined);
@@ -175,7 +185,7 @@ export function stageGrid(project, shell) {
 
   function stageLink(row, className, ...text) {
     const chosen = firstPicture(row);
-    const workshopOnly = !chosen && row.stage === '01-domain' && project.workshop?.state === 'open';
+    const workshopOnly = !chosen && row.stage === 'domain' && project.workshop?.state === 'open';
     const href = workshopOnly ? stageHref(project.name, row.part, row.stage) : pictureHref(project.name, row.part, row.stage, chosen?.id);
     const link = h('a', { class: className, href, 'data-stage': row.stage, on: { click: (event) => {
       if (!plainClick(event)) return;
@@ -205,7 +215,7 @@ export function stageGrid(project, shell) {
     ...boards.map((row) => {
       const label = h('span', {}, stageReviewLabel(row));
       decisions.set(row, label);
-      return stageLink(row, 'review-summary-link', row.stage === '01-domain' ? 'DDD 보드 ' : '목업 ', label);
+      return stageLink(row, 'review-summary-link', row.stage === 'domain' ? 'DDD 보드 ' : '목업 ', label);
     })) : null;
   return { project, nodes: [summary, ...sections], open: () => active !== null, showRoute, end };
 }

@@ -50,7 +50,7 @@ const PASSED = new Set(['passed', 'changed_since_pass']);
 const stageRow = (stage, state, part = '') => ({ stage, part, state, passed_at: PASSED.has(state) ? PASSED_AT : null, diagrams: [] });
 const toolLink = (id, scope, tool, url, status = null, readAt = null) => ({ id, scope, tool, url, status, status_read_at: readAt, added_at: earlier(60) });
 // The mockup's project: 01 passed and changed since, 02 to 07 passed, 08 open and the rest not sent.
-const MOCKUP_STATES = ['changed_since_pass', ...Array(6).fill('passed'), 'open', ...Array(5).fill('not_sent')];
+const MOCKUP_STATES = ['changed_since_pass', ...Array(6).fill('passed'), 'open', ...Array(6).fill('not_sent')];
 const PROJECT = Object.freeze({
   name: NAME,
   title: '독서 모임 앱',
@@ -61,7 +61,7 @@ const PROJECT = Object.freeze({
   parts: [],
   stages: STAGES.map((stage, index) => stageRow(stage.id, MOCKUP_STATES[index])),
   // The mockup's "읽음 · 10:40": a Notion page read with no status (TASK-467); a status read is shown as it came.
-  tool_links: [toolLink(L1, '02-prd', 'notion', NOTION, null, READ_AT), toolLink(L2, 'project', 'jira', JIRA)],
+  tool_links: [toolLink(L1, 'requirements', 'notion', NOTION, null, READ_AT), toolLink(L2, 'project', 'jira', JIRA)],
   workshop: null,
 });
 const COUNTS = { snapshots: 66, diagrams: 9, drawings: 70, threads: 20, comments: 41, change_sets: 5, confirmations: 12, positions: 9, workshops: 1, notes: 3, tool_links: 2 };
@@ -233,9 +233,9 @@ describe('SCR-144', () => {
   test('the project keeps all stage links in view and uses the same canonical address for a new tab', async () => {
     const page = await openProject();
     try {
-      assert.equal(stageRows(page).length, 13);
+      assert.equal(stageRows(page).length, 14);
       const open = mainOf(page).all('a', 'review-stage')[0];
-      assert.equal(open.getAttribute('href'), `/p/${NAME}/_/01-domain?view=picture`);
+      assert.equal(open.getAttribute('href'), `/p/${NAME}/_/brief?view=picture`);
       open.dispatch('click', { ctrlKey: true });
       assert.equal(page.app.all('dialog', 'stage-panel').length, 0);
       open.click();
@@ -267,7 +267,7 @@ describe('SCR-144', () => {
         state: { changed_since_pass: '통과 뒤 바뀜', passed: '통과', open: '진행 중', not_sent: '아직 없어요' }[MOCKUP_STATES[index]],
       })));
       assert.deepEqual(cardsOf(page), [
-        { title: 'Notion · 도구 열기 ↗', link: ['도구 열기 ↗', NOTION, '_blank', 'noopener noreferrer'], line: `02 PRD · 읽음 · ${clockOf(READ_AT)}`, remove: ['지우기'] },
+        { title: 'Notion · 도구 열기 ↗', link: ['도구 열기 ↗', NOTION, '_blank', 'noopener noreferrer'], line: `03 요구사항·정책 · 읽음 · ${clockOf(READ_AT)}`, remove: ['지우기'] },
         { title: 'Jira · 도구 열기 ↗', link: ['도구 열기 ↗', JIRA, '_blank', 'noopener noreferrer'], line: '프로젝트 · 아직 안 읽음', remove: ['지우기'] },
       ]);
       assert.doesNotMatch(mainOf(page).textContent, /https?:/);
@@ -323,10 +323,10 @@ describe('SCR-144', () => {
     try {
       const groups = mainOf(page).all('section', 'review-stage-section');
       assert.deepEqual(groups.map((group) => [group.all('h2')[0].textContent, group.all('a', 'review-stage').length]), [
-        ['web', 13], ['api', 13],
+        ['web', 14], ['api', 14],
       ]);
       assert.deepEqual(groups.map((group) => group.all('a', 'review-stage')[0].getAttribute('href')),
-        [`/p/${NAME}/web/01-domain?view=picture`, `/p/${NAME}/api/01-domain?view=picture`]);
+        [`/p/${NAME}/web/brief?view=picture`, `/p/${NAME}/api/brief?view=picture`]);
       assert.deepEqual(stageRows(page).map((row) => row.state).slice(0, 3), ['통과', '통과', '아직 없어요']);
     } finally {
       page.close();
@@ -358,7 +358,7 @@ describe('SCR-144', () => {
   });
 
   test('an address that is not https, which the server never keeps, shows as text and links nowhere', async () => {
-    const project = { ...PROJECT, tool_links: [toolLink(L1, '02-prd', 'notion', 'javascript:alert(1)')] };
+    const project = { ...PROJECT, tool_links: [toolLink(L1, 'requirements', 'notion', 'javascript:alert(1)')] };
     const page = await openProject({ project });
     try {
       assert.deepEqual(mainOf(page).all('a').filter((link) => (link.getAttribute('href') ?? '').startsWith('javascript')), []);
@@ -374,7 +374,7 @@ describe('SCR-144', () => {
       ...PROJECT,
       tool_links: [
         // A Notion page with no status property, read at READ_AT (TASK-467).
-        toolLink(L1, '02-prd', 'notion', NOTION, null, READ_AT),
+        toolLink(L1, 'requirements', 'notion', NOTION, null, READ_AT),
         toolLink(L2, 'project', 'jira', JIRA, counts, READ_AT),
         // A Notion page's status read, shown as it came.
         toolLink(L3, 'project', 'notion', NEW_URL, '진행 중', READ_AT),
@@ -384,7 +384,7 @@ describe('SCR-144', () => {
     const page = await openProject({ project });
     try {
       assert.deepEqual(cardsOf(page).map((card) => card.line), [
-        `02 PRD · 읽음 · ${clockOf(READ_AT)}`,
+        `03 요구사항·정책 · 읽음 · ${clockOf(READ_AT)}`,
         `프로젝트 · ${counts} · ${clockOf(READ_AT)}`,
         `프로젝트 · 진행 중 · ${clockOf(READ_AT)}`,
         '프로젝트 · 아직 안 읽음',
@@ -406,7 +406,7 @@ describe('SCR-144', () => {
       await waitFor(() => held.length === 3);
       const main = mainOf(page);
       const [stages, links, data] = main.all('section', 'group');
-      assert.deepEqual([stages.all('h2')[0].textContent, stages.all('span', 'mid').length, stages.getAttribute('aria-hidden')], ['단계', 13, 'true']);
+      assert.deepEqual([stages.all('h2')[0].textContent, stages.all('span', 'mid').length, stages.getAttribute('aria-hidden')], ['단계', 14, 'true']);
       assert.deepEqual([links.all('h2')[0].textContent, links.all('span', 'row').length], ['도구 링크', 1]);
       assert.deepEqual([data.all('h2')[0].textContent, data.all('span', 'w240').length, data.getAttribute('data-pc-only')], ['데이터', 1, '']);
       assert.equal(off(main.all('button').find((button) => button.textContent === '잇기')), true);
@@ -416,7 +416,7 @@ describe('SCR-144', () => {
       field.value = NEW_URL;
       field.dispatch('input');
       for (const release of held) release();
-      await waitFor(() => stageRows(page).length === 13);
+      await waitFor(() => stageRows(page).length === 14);
       assert.deepEqual(mainOf(page).all('span', 'sk'), []);
       assert.equal(mainOf(page).all('input')[0].value, NEW_URL);
     } finally {
@@ -460,7 +460,7 @@ describe('SCR-144', () => {
     try {
       type(page, 'ln', NEW_URL);
       assert.equal(page.session.getItem(`nexus-draft:/p/${NAME} link`), NEW_URL);
-      choose(page, 'lt', '02-prd');
+      choose(page, 'lt', 'requirements');
       buttonOf(page, '잇기').click();
       await waitFor(() => release !== null);
       assert.equal(busy(buttonOf(page, '잇기')), true);
@@ -468,7 +468,7 @@ describe('SCR-144', () => {
       buttonOf(page, '잇기').click();
       const [post] = writes(page);
       assert.equal(writes(page).length, 1);
-      assert.deepEqual([post.method, post.path, post.body, post.headers['content-type']], ['POST', LINKS, { scope: '02-prd', url: NEW_URL }, 'application/json']);
+      assert.deepEqual([post.method, post.path, post.body, post.headers['content-type']], ['POST', LINKS, { scope: 'requirements', url: NEW_URL }, 'application/json']);
       assert.match(post.headers['idempotency-key'], KEY);
       release();
       await page.settle();
@@ -478,7 +478,7 @@ describe('SCR-144', () => {
       assert.deepEqual(cardsOf(page).map((card) => card.title), ['Notion · 도구 열기 ↗', 'Jira · 도구 열기 ↗', 'Notion · 도구 열기 ↗']);
       assert.equal(cardsOf(page)[2].line, '프로젝트 · 아직 안 읽음');
       // The scope chosen stays chosen.
-      assert.equal(byId(page, 'lt').value, '02-prd');
+      assert.equal(byId(page, 'lt').value, 'requirements');
       assert.equal(off(buttonOf(page, '잇기')), false);
     } finally {
       page.close();
@@ -863,7 +863,7 @@ const noticeIn = (element) => ({
 });
 
 const CHECKS = {
-  rows: (page) => assert.equal(stageRows(page).length, 13),
+  rows: (page) => assert.equal(stageRows(page).length, 14),
   counts: (page) => assert.deepEqual(byId(page, 'delete-panel').all('b').map((each) => each.textContent), ['66개', '9개', '41개', '12개', '9개']),
   deleted: (page) => assert.deepEqual(page.location.assigned, [`/p?deleted=${NAME}`]),
   linked: (page) => {
@@ -986,20 +986,20 @@ describe('SCR-144 against the server', () => {
 
   test('the server\'s project: its stages, a link added, added again, removed, removed meanwhile, and the space deleted', async () => {
     const space = s.project('garden-club', { title: '텃밭 모임' });
-    s.changePass(s.pass(space, '01-domain'));
-    s.pass(space, '02-prd');
-    s.diagram(space, { stage: '05-erd' });
-    s.toolLink(space, { scope: '02-prd', url: NOTION });
+    s.changePass(s.pass(space, 'domain'));
+    s.pass(space, 'requirements');
+    s.diagram(space, { stage: 'erd' });
+    s.toolLink(space, { scope: 'requirements', url: NOTION });
     const page = await openOn(space.name);
     try {
       assert.deepEqual(texts(page, 'h1'), ['텃밭 모임']);
       assert.ok(texts(page, 'p', 'sec')[0].startsWith('버전 1 · '));
       assert.deepEqual(stageRows(page).slice(0, 5).map(({ state }) => state),
-        ['통과 뒤 바뀜', '통과', '아직 없어요', '아직 없어요', '진행 중']);
+        ['아직 없어요', '통과 뒤 바뀜', '통과', '아직 없어요', '아직 없어요']);
       type(page, 'ln', JIRA);
       buttonOf(page, '잇기').click();
       await page.settle();
-      assert.deepEqual(cardsOf(page).map((card) => [card.title, card.line]), [['Notion · 도구 열기 ↗', '02 PRD · 아직 안 읽음'], ['Jira · 도구 열기 ↗', '프로젝트 · 아직 안 읽음']]);
+      assert.deepEqual(cardsOf(page).map((card) => [card.title, card.line]), [['Notion · 도구 열기 ↗', '03 요구사항·정책 · 아직 안 읽음'], ['Jira · 도구 열기 ↗', '프로젝트 · 아직 안 읽음']]);
       assert.equal(byId(page, 'ln').value, '');
       type(page, 'ln', JIRA);
       buttonOf(page, '잇기').click();

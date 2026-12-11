@@ -76,8 +76,9 @@ export function validate(doc, value, schemaOrRef, where = '$') {
     value.forEach((item, index) => errors.push(...validate(doc, item, schema.items ?? {}, `${where}[${index}]`)));
   }
   // if and then, as the Snapshot schema gives each format's rules: then applies when the value passes if.
-  if (schema.if !== undefined && schema.then !== undefined && validate(doc, value, schema.if, where).length === 0) {
-    errors.push(...validate(doc, value, schema.then, where));
+  if (schema.if !== undefined) {
+    const branch = validate(doc, value, schema.if, where).length === 0 ? schema.then : schema.else;
+    if (branch !== undefined) errors.push(...validate(doc, value, branch, where));
   }
   if (kindOf(value) === 'object') {
     for (const name of schema.required ?? []) if (!(name in value)) errors.push(`${where} lacks ${name}`);

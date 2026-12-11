@@ -45,7 +45,7 @@ const diagramOf = (id, name, removed = false) => ({
 });
 const PROJECTS = { projects: [summary('garden', '텃밭 계획표'), summary('reading-club', '독서 모임 앱')], backup: null };
 const entry = (kind, fields = {}) => ({
-  kind, project: 'reading-club', part: '', stage: '01-domain', diagram: DIAGRAM, diagram_name: '도메인 보드', thread: null,
+  kind, project: 'reading-club', part: '', stage: 'domain', diagram: DIAGRAM, diagram_name: '도메인 보드', thread: null,
   change_set: null, reason: kind === 'confirm' ? 'new' : null, since: TIME, ...fields,
 });
 const TODO = {
@@ -63,10 +63,10 @@ const PROJECT = {
   stages: STAGES.map(({ id }) => ({
     stage: id,
     part: '',
-    state: id === '01-domain' || id === '08-screen-states' ? 'open' : 'not_sent',
+    state: id === 'domain' || id === 'wireframe' ? 'open' : 'not_sent',
     passed_at: null,
-    diagrams: id === '01-domain' ? [diagramOf(DIAGRAM, '도메인 보드')]
-      : id === '08-screen-states' ? [diagramOf('dg_0000000000a3', 'SCR-001.md'), diagramOf(REMOVED, 'SCR-000.md', true)] : [],
+    diagrams: id === 'domain' ? [diagramOf(DIAGRAM, '도메인 보드')]
+      : id === 'wireframe' ? [diagramOf('dg_0000000000a3', 'SCR-001.md'), diagramOf(REMOVED, 'SCR-000.md', true)] : [],
   })),
   tool_links: [],
   workshop: null,
@@ -84,9 +84,9 @@ const FINE = {
   '/api/todo': json(200, TODO),
   '/api/projects/reading-club': json(200, PROJECT),
   '/api/credentials': json(200, { credentials: [] }),
-  [diagramRead(DIAGRAM)]: json(200, diagramBody(DIAGRAM, '01-domain', 'ddd_board', '도메인 보드')),
-  [diagramRead('dg_0000000000a3')]: json(200, diagramBody('dg_0000000000a3', '08-screen-states', 'screen_states', 'SCR-001.md')),
-  [diagramRead(REMOVED)]: json(200, diagramBody(REMOVED, '08-screen-states', 'screen_states', 'SCR-000.md', true)),
+  [diagramRead(DIAGRAM)]: json(200, diagramBody(DIAGRAM, 'domain', 'ddd_board', '도메인 보드')),
+  [diagramRead('dg_0000000000a3')]: json(200, diagramBody('dg_0000000000a3', 'wireframe', 'screen_states', 'SCR-001.md')),
+  [diagramRead(REMOVED)]: json(200, diagramBody(REMOVED, 'wireframe', 'screen_states', 'SCR-000.md', true)),
 };
 
 // The screen of pathname on a fake page (test/screen-page.js), with the answers of FINE unless others are given.
@@ -97,15 +97,15 @@ describe('the addresses', () => {
     assert.deepEqual(parseAddress('/'), { screen: 'SCR-142' });
     assert.deepEqual(parseAddress('/p'), { screen: 'SCR-143' });
     assert.deepEqual(parseAddress('/p/reading-club'), { screen: 'SCR-144', project: 'reading-club' });
-    assert.deepEqual(parseAddress('/p/reading-club/_/01-domain'),
-      { screen: 'SCR-145', project: 'reading-club', part: '', stage: '01-domain', diagram: null, thread: null });
-    assert.deepEqual(parseAddress('/p/reading-club/app/05-erd', `?d=${DIAGRAM}&thread=nc_0000000000a1`),
-      { screen: 'SCR-145', project: 'reading-club', part: 'app', stage: '05-erd', diagram: DIAGRAM, thread: 'nc_0000000000a1' });
-    assert.deepEqual(parseAddress('/p/reading-club/_/05-erd/changes', '?d=anything&thread=x'),
-      { screen: 'SCR-146', project: 'reading-club', part: '', stage: '05-erd', diagram: 'anything' });
-    assert.equal(parseAddress('/p/reading-club/_/01-domain', '?d=').diagram, '');
+    assert.deepEqual(parseAddress('/p/reading-club/_/domain'),
+      { screen: 'SCR-145', project: 'reading-club', part: '', stage: 'domain', diagram: null, thread: null });
+    assert.deepEqual(parseAddress('/p/reading-club/app/erd', `?d=${DIAGRAM}&thread=nc_0000000000a1`),
+      { screen: 'SCR-145', project: 'reading-club', part: 'app', stage: 'erd', diagram: DIAGRAM, thread: 'nc_0000000000a1' });
+    assert.deepEqual(parseAddress('/p/reading-club/_/erd/changes', '?d=anything&thread=x'),
+      { screen: 'SCR-146', project: 'reading-club', part: '', stage: 'erd', diagram: 'anything' });
+    assert.equal(parseAddress('/p/reading-club/_/domain', '?d=').diagram, '');
     for (const path of ['/x', '/p/', '/P', '/p/Bad', '/p/a--b', '/p/demo/', '/p/demo/_/14-x', '/p/demo/__/01-domain',
-      '/p/demo//01-domain', '/p/demo/_/01-domain/', '/p/demo/_/01-domain/changes/x', '/p/demo/_/01-domain/other',
+      '/p/demo//01-domain', '/p/demo/_/domain/', '/p/demo/_/domain/changes/x', '/p/demo/_/domain/other',
       '/p/%64emo', `/p/${'a'.repeat(65)}`, `/p/demo/${'a'.repeat(101)}/01-domain`, '//p', '', 'p']) {
       assert.equal(parseAddress(path), null, path);
     }
@@ -117,11 +117,11 @@ describe('the addresses', () => {
       return parseAddress(url.pathname, url.search);
     };
     assert.equal(projectHref('reading-club'), '/p/reading-club');
-    assert.equal(stageHref('reading-club', '', '01-domain'), '/p/reading-club/_/01-domain');
-    assert.deepEqual(at(stageHref('reading-club', 'app', '09-mockup', { diagram: DIAGRAM, thread: 'nc_0000000000a1' })),
-      { screen: 'SCR-145', project: 'reading-club', part: 'app', stage: '09-mockup', diagram: DIAGRAM, thread: 'nc_0000000000a1' });
-    assert.deepEqual(at(changesHref('reading-club', '', '05-erd', { diagram: DIAGRAM })),
-      { screen: 'SCR-146', project: 'reading-club', part: '', stage: '05-erd', diagram: DIAGRAM });
+    assert.equal(stageHref('reading-club', '', 'domain'), '/p/reading-club/_/domain');
+    assert.deepEqual(at(stageHref('reading-club', 'app', 'mockup', { diagram: DIAGRAM, thread: 'nc_0000000000a1' })),
+      { screen: 'SCR-145', project: 'reading-club', part: 'app', stage: 'mockup', diagram: DIAGRAM, thread: 'nc_0000000000a1' });
+    assert.deepEqual(at(changesHref('reading-club', '', 'erd', { diagram: DIAGRAM })),
+      { screen: 'SCR-146', project: 'reading-club', part: '', stage: 'erd', diagram: DIAGRAM });
   });
 });
 
@@ -253,7 +253,7 @@ describe('the shell', () => {
       startShell(page.app, SCREENS['SCR-144'], parseAddress('/p/reading-club'));
       await delay(10);
       assert.equal(held.length, 3);
-      assert.ok(page.app.all('span', 'sk').length >= 13);
+      assert.ok(page.app.all('span', 'sk').length >= 14);
       assert.deepEqual(texts(page, 'h1'), []);
       assert.equal(page.app.textContent.includes('독서 모임 앱'), false);
       assert.equal(page.app.textContent.includes('reading-club'), false);
@@ -463,7 +463,7 @@ describe('the shell', () => {
     } finally {
       page.close();
     }
-    const stage = await open('/p/gone/_/01-domain', { answers: { ...FINE, '/api/projects/gone': problem(404, 'project_not_found') } });
+    const stage = await open('/p/gone/_/domain', { answers: { ...FINE, '/api/projects/gone': problem(404, 'project_not_found') } });
     try {
       assert.deepEqual(texts(stage, 'h1'), ['NEXUS에 없는 프로젝트예요.']);
       assert.deepEqual(texts(stage, 'nav'), []);
@@ -473,14 +473,14 @@ describe('the shell', () => {
   });
 
   test('the workbench shows the stage tabs, the place and the diagram, or the stage\'s empty state', async () => {
-    const page = await open('/p/reading-club/_/01-domain');
+    const page = await open('/p/reading-club/_/domain');
     try {
       const tabs = page.app.all('nav', 'tabs')[0];
       assert.equal(tabs.getAttribute('aria-label'), '단계');
       assert.deepEqual(tabs.all('a').map((tab) => tab.textContent), STAGES.map(({ number, name }) => `${number}${name}`));
-      assert.deepEqual(tabs.all('a', 'on').map((tab) => [tab.textContent, tab.getAttribute('aria-current')]), [['01도메인', 'page']]);
-      assert.equal(tabs.all('a')[4].getAttribute('href'), '/p/reading-club/_/05-erd');
-      assert.deepEqual(texts(page, 'nav', 'crumb'), ['독서 모임 앱/01 도메인']);
+      assert.deepEqual(tabs.all('a', 'on').map((tab) => [tab.textContent, tab.getAttribute('aria-current')]), [['02도메인 탐색', 'page']]);
+      assert.equal(tabs.all('a')[6].getAttribute('href'), '/p/reading-club/_/erd');
+      assert.deepEqual(texts(page, 'nav', 'crumb'), ['독서 모임 앱/02 도메인 탐색']);
       assert.deepEqual(texts(page, 'h1'), ['도메인 보드']);
       assert.equal(page.app.all('aside')[0].getAttribute('aria-label'), '작업 패널');
       assert.equal(texts(page, 'span', 'proj')[0], '독서 모임 앱');
@@ -488,9 +488,9 @@ describe('the shell', () => {
       page.close();
     }
     // A stage with nothing sent: the tab opens it like any other, to SCR-145#empty.
-    const empty = await open('/p/reading-club/_/02-prd');
+    const empty = await open('/p/reading-club/_/requirements');
     try {
-      assert.deepEqual(texts(empty, 'h1'), ['제품 요구사항']);
+      assert.deepEqual(texts(empty, 'h1'), ['요구사항과 정책']);
       // The body's empty state, and on a PC the work panel's (TASK-461): nothing to confirm, no AI proposal.
       assert.deepEqual(texts(empty, 'h2'), ['아직 보낸 것이 없어요.', '이 그림', 'AI 제안']);
       assert.ok(texts(empty, 'p').some((text) => text.includes('지금 쓰는 AI 대화창')));
@@ -499,17 +499,17 @@ describe('the shell', () => {
       empty.close();
     }
     // Without ?d=, the stage's first diagram that is not removed; a removed one opens when ?d= names it.
-    const row = PROJECT.stages.find((each) => each.stage === '08-screen-states');
+    const row = PROJECT.stages.find((each) => each.stage === 'wireframe');
     assert.equal(chosenDiagram(row, null).name, 'SCR-001.md');
     assert.equal(chosenDiagram(row, REMOVED).name, 'SCR-000.md');
   });
 
   test('an unknown or malformed ?d= reads "NEXUS에 없는 다이어그램이에요." with 프로젝트로, and the tabs still work', async () => {
     for (const [path, search] of [
-      ['/p/reading-club/_/01-domain', '?d=dg_0000000000zz'],
-      ['/p/reading-club/_/01-domain', '?d=not-a-diagram'],
-      ['/p/reading-club/_/01-domain', '?d='],
-      ['/p/reading-club/_/05-erd/changes', `?d=${DIAGRAM}`],
+      ['/p/reading-club/_/domain', '?d=dg_0000000000zz'],
+      ['/p/reading-club/_/domain', '?d=not-a-diagram'],
+      ['/p/reading-club/_/domain', '?d='],
+      ['/p/reading-club/_/erd/changes', `?d=${DIAGRAM}`],
     ]) {
       const page = await open(path, { search });
       try {
@@ -521,7 +521,7 @@ describe('the shell', () => {
         page.close();
       }
     }
-    const part = await open('/p/reading-club/app/01-domain');
+    const part = await open('/p/reading-club/app/domain');
     try {
       assert.deepEqual(texts(part, 'h1'), ['프로젝트에 없는 부분이에요.']);
       assert.equal(part.app.all('nav', 'tabs')[0].shown, false);
@@ -531,19 +531,19 @@ describe('the shell', () => {
   });
 
   test('a malformed ?thread= reads as a thread that is gone, with 새로 고침 to the diagram', async () => {
-    const page = await open('/p/reading-club/_/01-domain', { search: '?thread=bad' });
+    const page = await open('/p/reading-club/_/domain', { search: '?thread=bad' });
     try {
       assert.deepEqual(texts(page, 'h1'), ['도메인 보드']);
       const panel = page.app.all('aside')[0];
       // The note, and then the Selected section, here the whole diagram's (TASK-459).
       assert.deepEqual(texts({ app: panel }, 'b'), ['NEXUS에 더 이상 없는 댓글 스레드예요.', '그림 전체']);
       assert.deepEqual(panel.all('a').map((link) => [link.textContent, link.getAttribute('href')]),
-        [['새로 고침', `/p/reading-club/_/01-domain?d=${DIAGRAM}`]]);
+        [['새로 고침', `/p/reading-club/_/domain?d=${DIAGRAM}`]]);
     } finally {
       page.close();
     }
     const thread = '/api/projects/reading-club/threads/nc_0000000000a1';
-    const well = await open('/p/reading-club/_/01-domain', { search: '?thread=nc_0000000000a1', answers: { ...FINE, [thread]: problem(404, 'thread_not_found') } });
+    const well = await open('/p/reading-club/_/domain', { search: '?thread=nc_0000000000a1', answers: { ...FINE, [thread]: problem(404, 'thread_not_found') } });
     try {
       // A thread's ID is the workbench's to read (TASK-459): the panel holds only its own sections, and no note of the
       // shell's comes before them. The Selected discussion precedes 이 그림 (TASK-461) and AI 제안 (TASK-460).
@@ -557,12 +557,12 @@ describe('the shell', () => {
   });
 
   test('the changes page names its place with the stage\'s diagram', async () => {
-    const page = await open('/p/reading-club/_/01-domain/changes', { search: `?d=${DIAGRAM}` });
+    const page = await open('/p/reading-club/_/domain/changes', { search: `?d=${DIAGRAM}` });
     try {
       assert.deepEqual(texts(page, 'h1'), ['확정 뒤 바뀐 곳']);
       assert.deepEqual(page.app.all('nav', 'crumb')[0].all('a').map((link) => [link.textContent, link.getAttribute('href')]), [
         ['독서 모임 앱', '/p/reading-club'],
-        ['01 도메인', `/p/reading-club/_/01-domain?d=${DIAGRAM}`],
+        ['02 도메인 탐색', `/p/reading-club/_/domain?d=${DIAGRAM}`],
       ]);
       assert.equal(page.app.all('nav', 'tabs').length, 0);
     } finally {
@@ -671,7 +671,7 @@ describe('the shell', () => {
   test('a read again that finds the project gone shows it gone, not its old data', async () => {
     let gone = false;
     const answers = { ...FINE, '/api/projects/reading-club': (path) => (gone ? problem(404, 'project_not_found')() : FINE[path]()) };
-    const page = await open('/p/reading-club/_/01-domain', { answers });
+    const page = await open('/p/reading-club/_/domain', { answers });
     try {
       assert.deepEqual(texts(page, 'h1'), ['도메인 보드']);
       gone = true;
@@ -701,29 +701,29 @@ describe('the shell', () => {
   test('a ?d= that a stage listed to the most API-264 lists leaves out is not called gone', async () => {
     assert.equal(LISTED_DIAGRAMS, contract.components.schemas.StageState.properties.diagrams.maxItems);
     const many = Array.from({ length: LISTED_DIAGRAMS }, (_, index) => diagramOf(`dg_${String(index).padStart(12, '0')}`, `flow-${index}.md`));
-    const full = { ...PROJECT, stages: PROJECT.stages.map((row) => (row.stage === '03-user-flow' ? { ...row, state: 'open', diagrams: many } : row)) };
+    const full = { ...PROJECT, stages: PROJECT.stages.map((row) => (row.stage === 'user-flow' ? { ...row, state: 'open', diagrams: many } : row)) };
     // The workbench reads such a diagram itself (API-265, TASK-458): it opens when the read finds it, and is gone when
     // the read answers diagram_not_found, with 프로젝트로.
     const answers = {
       ...FINE,
       '/api/projects/reading-club': json(200, full),
-      [diagramRead('dg_00000000zzzz')]: json(200, diagramBody('dg_00000000zzzz', '03-user-flow', 'user_flow', 'flow-beyond.md')),
+      [diagramRead('dg_00000000zzzz')]: json(200, diagramBody('dg_00000000zzzz', 'user-flow', 'user_flow', 'flow-beyond.md')),
       [diagramRead('dg_00000000zzzy')]: problem(404, 'diagram_not_found'),
     };
-    const beyond = await open('/p/reading-club/_/03-user-flow', { search: '?d=dg_00000000zzzz', answers });
+    const beyond = await open('/p/reading-club/_/user-flow', { search: '?d=dg_00000000zzzz', answers });
     try {
       assert.deepEqual(texts(beyond, 'h1'), ['flow-beyond.md']);
     } finally {
       beyond.close();
     }
-    const missing = await open('/p/reading-club/_/03-user-flow', { search: '?d=dg_00000000zzzy', answers });
+    const missing = await open('/p/reading-club/_/user-flow', { search: '?d=dg_00000000zzzy', answers });
     try {
       assert.deepEqual(texts(missing, 'h1'), ['NEXUS에 없는 다이어그램이에요.']);
       assert.deepEqual(missing.app.all('a', 'btn').map((link) => [link.textContent, link.getAttribute('href')]), [['프로젝트로', '/p/reading-club']]);
     } finally {
       missing.close();
     }
-    const malformed = await open('/p/reading-club/_/03-user-flow', { search: '?d=bad', answers });
+    const malformed = await open('/p/reading-club/_/user-flow', { search: '?d=bad', answers });
     try {
       assert.deepEqual(texts(malformed, 'h1'), ['NEXUS에 없는 다이어그램이에요.']);
     } finally {
@@ -732,7 +732,7 @@ describe('the shell', () => {
   });
 
   test('the stale bar of a 409 says what changed, keeps typed text and reads again', async () => {
-    const page = await open('/p/reading-club/_/01-domain');
+    const page = await open('/p/reading-club/_/domain');
     try {
       const bar = page.shell.staleBar({ text: '문서가 바뀌었어요. 새 버전을 보세요.', kept: '쓰던 댓글은 남아 있어요.' });
       assert.equal(bar.getAttribute('role'), 'alert');
@@ -764,7 +764,7 @@ describe('the shell against the server', () => {
     const s = seed(db);
     agent = s.agent;
     const space = s.project('reading-club', { title: '독서 모임 앱' });
-    s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: '도메인 보드' });
+    s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: '도메인 보드' });
     const store = new Proxy(db, {
       get(target, name) {
         const value = Reflect.get(target, name, target);
@@ -847,7 +847,7 @@ describe('the shell against the server', () => {
   }
 
   test('the server\'s own page holds no project data, and its reads answer 401 without a sign-in (SPEC-048)', async () => {
-    for (const path of ['/', '/p', '/p/reading-club', '/p/reading-club/_/01-domain']) {
+    for (const path of ['/', '/p', '/p/reading-club', '/p/reading-club/_/domain']) {
       const answer = await good.send({ path });
       assert.equal(answer.status, 200);
       assert.equal(answer.text.includes('독서 모임 앱'), false);
@@ -855,7 +855,7 @@ describe('the shell against the server', () => {
     }
     const realFetch = globalThis.fetch;
     const answers = (read) => realFetch(`http://127.0.0.1:${good.port}${read}`, { headers: { accept: 'application/json' }, redirect: 'manual' });
-    const page = await open('/p/reading-club/_/01-domain', { answers, session: { [GATE_KEY]: String(Date.now()) } });
+    const page = await open('/p/reading-club/_/domain', { answers, session: { [GATE_KEY]: String(Date.now()) } });
     try {
       assert.deepEqual(texts(page, 'h1'), ['다시 로그인하세요.']);
       assert.equal(page.app.textContent.includes('독서 모임 앱'), false);

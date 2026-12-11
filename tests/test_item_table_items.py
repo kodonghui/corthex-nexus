@@ -51,8 +51,8 @@ def hub_items(hub):
     source = project.settings["stages"][STAGE]["source"]
     # As the hub's make_snapshot reads a project: every stage, with the project's trace ID formats, then the items in
     # the snapshot's order.
-    scan = hub.Scan(hub.IdFormat(project.settings.get("ids")))
-    hub.read_stages(project, scan, [])
+    scan = hub.Scan(hub.IdFormat(project.settings.get("ids")), hub.LEGACY_LAYOUT)
+    hub.read_stages(project, scan, [], hub.policy_source(project, hub.LEGACY_LAYOUT))
     items = [item for item in sorted(hub.build_items(scan).values(), key=hub.stage_order) if item["stage"] == STAGE]
     data = (ROOT / source).read_bytes()
     return {"about": ABOUT, "stage": STAGE, "source": source, "sha256": hashlib.sha256(data).hexdigest(), "items": items}

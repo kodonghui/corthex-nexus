@@ -802,3 +802,13 @@ button.domain-sticky{cursor:pointer;min-height:44px}
 .domain-map-type{margin-inline-start:8px;color:var(--text-secondary)}
 
 .domain-flow-help{margin:0 0 8px;word-break:keep-all;overflow-wrap:anywhere}
+
+/* Stage evidence is secondary to the drawing and wraps at the panel width. */
+.stage-evidence{display:grid;gap:8px;min-width:0;padding:12px 16px;border:1px solid var(--border-subtle-01);border-radius:var(--corthex-radius-box);word-break:keep-all;overflow-wrap:break-word}
+.stage-evidence summary{cursor:pointer;font-weight:600;min-height:24px}
+.stage-evidence ul{display:grid;gap:10px;list-style:none;padding:0;margin:10px 0 0}
+.stage-evidence li{display:grid;gap:4px;border-top:1px solid var(--border-subtle-01);padding-top:8px}
+.stage-evidence p,.stage-evidence dd{margin:0}
+.stage-evidence dd{overflow-wrap:anywhere}
+.integration-text{margin:0;padding:16px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;min-width:0;font:inherit;line-height:1.6}
+.review-stage-title,.review-stage-state{word-break:keep-all;overflow-wrap:break-word}

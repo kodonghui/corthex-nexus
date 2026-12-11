@@ -87,6 +87,8 @@ CREATE TABLE snapshot_files (
   path         TEXT    NOT NULL,
   stage        TEXT    NOT NULL,
   blob_sha256  TEXT    NOT NULL REFERENCES document_blobs (sha256) ON DELETE RESTRICT,
+  legacy_stage TEXT,
+  legacy_path TEXT,
   PRIMARY KEY (snapshot_id, path)
 );
 CREATE INDEX snapshot_files_by_blob ON snapshot_files (blob_sha256);
@@ -106,10 +108,12 @@ CREATE TABLE diagrams (
   project_id  INTEGER NOT NULL REFERENCES project_spaces (id) ON DELETE CASCADE,
   stage       TEXT    NOT NULL,
   source_key  TEXT    NOT NULL,
-  kind        TEXT    NOT NULL CHECK (kind IN ('ddd_board', 'erd', 'user_flow', 'sitemap', 'screen_states', 'mockup', 'item_table')),
+  kind        TEXT    NOT NULL CHECK (kind IN ('ddd_board', 'erd', 'user_flow', 'sitemap', 'screen_states', 'mockup', 'item_table', 'wireframe_page', 'integration_document')),
   name        TEXT    NOT NULL,
   created_at  TEXT    NOT NULL,
   removed_at  TEXT,
+  legacy_stage TEXT,
+  legacy_source_key TEXT,
   UNIQUE (project_id, stage, source_key),
   UNIQUE (id, project_id)
 );
@@ -330,7 +334,8 @@ CREATE TABLE stage_passes (
   project_id  INTEGER NOT NULL REFERENCES project_spaces (id) ON DELETE CASCADE,
   stage       TEXT    NOT NULL,
   passed_at   TEXT    NOT NULL,
-  changed_at  TEXT
+  changed_at  TEXT,
+  legacy_stage TEXT
 );
 CREATE INDEX stage_passes_by_stage ON stage_passes (project_id, stage);
 
@@ -495,7 +500,8 @@ CREATE TABLE tool_links (
   status          TEXT,
   status_read_at  TEXT,
   added_at        TEXT    NOT NULL,
-  removed_at      TEXT
+  removed_at      TEXT,
+  legacy_stage TEXT
 );
 CREATE UNIQUE INDEX tool_links_live ON tool_links (project_id, scope, url) WHERE removed_at IS NULL;
 CREATE INDEX tool_links_by_project ON tool_links (project_id);

@@ -15,8 +15,7 @@ import { STAGES, stageOf } from './stages.js';
 import { dayOf, sentWords } from './states.js';
 
 // The timeline uses the plain-language names in the selected timeline mockup.
-const STAGE_LABELS = ['무엇을 만드는지 정리','꼭 필요한 기능','사용하는 순서','기능 자세히','저장할 자료','주고받는 약속','화면 목록','화면별 상태','화면 시안','할 일 나누기','만들기','검사','발표'];
-const stageLabel = (id) => { const stage = stageOf(id); return stage ? STAGE_LABELS[Number(stage.number) - 1] : id; };
+const stageLabel = (id) => stageOf(id)?.timeline ?? '단계';
 
 // Each kind's tag, as the mockup draws it.
 const KINDS = Object.freeze({
@@ -136,7 +135,7 @@ function timeline(data, shell) {
   const positions = shell.timelinePositions ??= new Map();
   let interacted = false;
   let active = null;
-  const nav = h('nav', { class: 'tabs timeline', 'aria-label': '13단계 진행 상황', on: {
+  const nav = h('nav', { class: 'tabs timeline', 'aria-label': '14단계 진행 상황', on: {
     pointerdown: () => { interacted = true; }, wheel: () => { interacted = true; }, keydown: () => { interacted = true; },
     scroll: () => { if (interacted) { if (!positions.has(positionKey) && positions.size >= 100) positions.delete(positions.keys().next().value); positions.set(positionKey, nav.scrollLeft); } },
   } }, STAGES.map((stage) => {

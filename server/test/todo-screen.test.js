@@ -48,13 +48,13 @@ const PROJECTS = {
 };
 // API-263's order: the projects by their newest entry, and each one's entries newest first.
 const ENTRIES = [
-  entry('confirm', { project: 'reading-club', stage: '01-domain', diagram: D1, diagram_name: '도메인 보드', reason: 'invalidated', since: earlier(12) }),
-  entry('proposal', { project: 'reading-club', stage: '01-domain', diagram: D1, diagram_name: '도메인 보드', thread: T1, change_set: 'np_0000000000c1', since: earlier(180) }),
-  entry('proposal', { project: 'reading-club', stage: '01-domain', diagram: D1, diagram_name: '도메인 보드', change_set: 'np_0000000000c2', since: earlier(185) }),
-  entry('question', { project: 'reading-club', part: 'nexus', stage: '05-erd', diagram: D2, diagram_name: 'ERD', thread: T2, since: earlier(26 * 60) }),
-  entry('confirm', { project: 'demo', stage: '02-prd', diagram: D3, diagram_name: '요구사항 표', reason: 'new', since: earlier(2 * 24 * 60) }),
+  entry('confirm', { project: 'reading-club', stage: 'domain', diagram: D1, diagram_name: '도메인 보드', reason: 'invalidated', since: earlier(12) }),
+  entry('proposal', { project: 'reading-club', stage: 'domain', diagram: D1, diagram_name: '도메인 보드', thread: T1, change_set: 'np_0000000000c1', since: earlier(180) }),
+  entry('proposal', { project: 'reading-club', stage: 'domain', diagram: D1, diagram_name: '도메인 보드', change_set: 'np_0000000000c2', since: earlier(185) }),
+  entry('question', { project: 'reading-club', part: 'nexus', stage: 'erd', diagram: D2, diagram_name: 'ERD', thread: T2, since: earlier(26 * 60) }),
+  entry('confirm', { project: 'demo', stage: 'requirements', diagram: D3, diagram_name: '요구사항 표', reason: 'new', since: earlier(2 * 24 * 60) }),
   // A project API-262's list leaves out, such as one beyond its 1000: its name heads its group.
-  entry('confirm', { project: 'old-notes', stage: '03-user-flow', diagram: D4, diagram_name: 'FL-001', reason: 'cancelled', since: earlier(10 * 24 * 60) }),
+  entry('confirm', { project: 'old-notes', stage: 'user-flow', diagram: D4, diagram_name: 'FL-001', reason: 'cancelled', since: earlier(10 * 24 * 60) }),
 ];
 const TODO = { entries: ENTRIES, morning: ENTRIES.slice(0, 5), backup: null };
 const BACKUP = { failed_at: new Date(2026, 10, 22, 0, 20).toISOString(), last_succeeded_at: new Date(2026, 10, 20, 0, 5).toISOString() };
@@ -140,7 +140,7 @@ describe('SCR-142', () => {
     try {
       assert.deepEqual(texts(page, 'h1'), ['아침 보고']);
       assert.equal(rowsOf(page).length, 5);
-      assert.deepEqual(mainOf(page).all('span', 'timeline-label').map((label) => label.textContent), ['무엇을 만드는지 정리', '꼭 필요한 기능', '사용하는 순서', '기능 자세히', '저장할 자료', '주고받는 약속', '화면 목록', '화면별 상태', '화면 시안', '할 일 나누기', '만들기', '검사', '발표']);
+      assert.deepEqual(mainOf(page).all('span', 'timeline-label').map((label) => label.textContent), ['무엇을 만드는지 정리', '업무와 용어', '꼭 필요한 기능과 정책', '사용하는 순서', '화면 구조와 설계', '기능 자세히', '저장할 자료', '주고받는 약속', '기능과 화면 연결', '할 일 나누기', '화면 시안', '만들기', '테스트', '발표']);
       assert.match(mainOf(page).textContent, /오늘 할 일은 6가지예요/);
       assert.match(mainOf(page).textContent, /좋은 아침이에요/);
       assert.match(mainOf(page).textContent, /답변과 제안은 10초 안에 되돌릴 수 있어요/);
@@ -152,33 +152,33 @@ describe('SCR-142', () => {
   test('the chosen stage is marked current and technical names are secondary in cards', async () => {
     const question = { ...ENTRIES.find((entry) => entry.kind === 'question'), question_text: '답해 주세요.' };
     const progress = { name: 'reading-club', title: '독서 모임 앱', stages: [
-      { stage: '01-domain', part: 'nexus', state: 'passed' }, { stage: '05-erd', part: 'nexus', state: 'open' },
+      { stage: 'domain', part: 'nexus', state: 'passed' }, { stage: 'erd', part: 'nexus', state: 'open' },
     ] };
     const page = await openPage('/', { answers: { ...answersOf({ todo: { entries: [question], morning: [question], backup: null } }), '/api/projects/reading-club': json(200, progress) } });
     try {
       const nav = mainOf(page).all('nav', 'timeline')[0];
       const current = nav.all('a').filter((link) => link.getAttribute('aria-current') === 'step');
       assert.equal(current.length, 1);
-      assert.match(current[0].getAttribute('aria-label'), /05 저장할 자료: 진행 중, 현재 단계/);
-      assert.ok(nav.all('a')[0].className.includes('timeline-passed'));
+      assert.match(current[0].getAttribute('aria-label'), /07 저장할 자료: 진행 중, 현재 단계/);
+      assert.ok(nav.all('a')[1].className.includes('timeline-passed'));
       assert.equal(nav.textContent.includes('시작 전'), false);
       const card = mainOf(page).all('section', 'morning-card')[0];
       assert.equal(card.all('h3')[0].textContent, '독서 모임 앱 · 저장할 자료');
-      assert.equal(card.all('span', 'technical-name')[0].textContent, 'ERD');
+      assert.equal(card.all('span', 'technical-name')[0].textContent, '데이터 관계도');
       assert.equal(card.all('a', 'picture-link')[0].textContent, '그림에서 보기');
     } finally { page.close(); }
   });
 
   test('a question on a passed stage does not mark it current, and a fully passed project has no current step', async () => {
-    const question = { ...ENTRIES.find((entry) => entry.kind === 'question'), stage: '01-domain', question_text: '예전 질문' };
+    const question = { ...ENTRIES.find((entry) => entry.kind === 'question'), stage: 'domain', question_text: '예전 질문' };
     const makeProgress = (open) => ({ name: 'reading-club', title: '독서 모임 앱', stages: [
-      { stage: '01-domain', part: 'nexus', state: 'passed' }, { stage: '05-erd', part: 'nexus', state: open ? 'open' : 'passed' },
+      { stage: 'domain', part: 'nexus', state: 'passed' }, { stage: 'erd', part: 'nexus', state: open ? 'open' : 'passed' },
     ] });
     const answers = { ...answersOf({ todo: { entries: [question], morning: [question], backup: null } }), '/api/projects/reading-club': json(200, makeProgress(true)) };
     const page = await openPage('/', { answers });
     try {
       let current = mainOf(page).all('nav', 'timeline')[0].all('a').find((link) => link.getAttribute('aria-current') === 'step');
-      assert.match(current.getAttribute('aria-label'), /^05 /);
+      assert.match(current.getAttribute('aria-label'), /^07 /);
       answers['/api/projects/reading-club'] = json(200, makeProgress(false));
       await page.shell.reload(); await page.settle();
       current = mainOf(page).all('nav', 'timeline')[0].all('a').find((link) => link.getAttribute('aria-current') === 'step');
@@ -189,7 +189,7 @@ describe('SCR-142', () => {
   test('the next stage is labelled as next, not as the current in-progress stage', async () => {
     const entry = ENTRIES.find((each) => each.project === 'reading-club');
     const progress = { name: 'reading-club', title: '독서 모임 앱', stages: [
-      { stage: '01-domain', part: '', state: 'passed' }, { stage: '02-prd', part: '', state: 'not_sent' },
+      { stage: 'domain', part: '', state: 'passed' }, { stage: 'requirements', part: '', state: 'not_sent' },
     ] };
     const page = await openPage('/', { answers: { ...answersOf({ todo: { entries: [entry], morning: [entry], backup: null } }), '/api/projects/reading-club': json(200, progress) } });
     try {
@@ -216,7 +216,7 @@ describe('SCR-142', () => {
       assert.match(activity, /새 자료: 자료가 도착했어요/);
       assert.doesNotMatch(activity, /이전 자료|시간 모름/);
       const overview = side.all('ul', 'project-overview')[0];
-      assert.match(overview.textContent, /새 자료3\/13/);
+      assert.match(overview.textContent, /새 자료3\/14/);
       assert.match(overview.textContent, /시간 모름진행 정보 없음/);
       assert.equal(overview.all('progress').length, 2);
     } finally { page.close(); restore(); }
@@ -227,7 +227,7 @@ describe('SCR-142', () => {
       '/api/projects/reading-club': json(200, { name: 'reading-club', title: '독서 모임 앱', stages: notSentStages() }) };
     const page = await openPage('/', { answers });
     try {
-      assert.equal(mainOf(page).all('span', 'timeline-label').length, 13);
+      assert.equal(mainOf(page).all('span', 'timeline-label').length, 14);
       assert.match(mainOf(page).textContent, /기다리는 일이 없어요/);
     } finally { page.close(); }
   });
@@ -296,7 +296,7 @@ describe('SCR-142', () => {
       assert.match(mainOf(page).textContent, /예약 신청/);
       assert.match(mainOf(page).textContent, /처음 확정하는 그림이에요/);
       const steps = mainOf(page).all('div', 'confirmation-steps')[0].all('li').map((item) => item.textContent);
-      assert.deepEqual(steps, ['지금 그림을 맞다고 표시해요.', 'AI가 내용을 기록해요.', '모든 그림과 표가 기록되면 1단계가 끝나요.']);
+      assert.deepEqual(steps, ['지금 그림을 맞다고 표시해요.', 'AI가 내용을 기록해요.', '모든 그림과 표가 기록되면 2단계가 끝나요.']);
       click('취소'); click('이 그림 확정하기'); await page.settle();
       assert.equal(reads, 3);
     } finally { page.close(); }
@@ -761,9 +761,9 @@ describe('SCR-142', () => {
       const group = mainOf(page).all('section', 'group')[0];
       assert.equal(group.all('h2')[0].textContent, '프로젝트');
       assert.deepEqual(group.all('a', 'li').map((row) => [row.all('b')[0].textContent, row.all('span', 'sec')[0].textContent, row.getAttribute('href')]), [
-        ['독서 모임 앱', '13단계 중 7 통과 · 12분 전에 보냄', '/p/reading-club'],
-        ['demo', '13단계 중 1 통과 · 어제 보냄', '/p/demo'],
-        ['텃밭 계획표', '13단계 중 0 통과', '/p/garden'],
+        ['독서 모임 앱', '14단계 중 7 통과 · 12분 전에 보냄', '/p/reading-club'],
+        ['demo', '14단계 중 1 통과 · 어제 보냄', '/p/demo'],
+        ['텃밭 계획표', '14단계 중 0 통과', '/p/garden'],
       ]);
       assert.equal(headerOf(page).all('span', 'cnt')[0].textContent, '0');
     } finally {
@@ -937,11 +937,11 @@ describe('SCR-142 against the server', () => {
 
   test('the server\'s to-do shows each entry by its names, kind, reason and link, with the backup warning on top', async () => {
     const sync = (change, space, args, time) => change(db, { project: space.id, time, ...args });
-    const pictures = [{ part: 'nexus', stage: '03-user-flow', key: 'docs/03-user-flow/FL-001.md', commit: '' }];
+    const pictures = [{ part: 'nexus', stage: 'user-flow', key: 'docs/03-user-flow/FL-001.md', commit: '' }];
     const club = s.project('reading-club', { pictures });
-    const erd = s.diagram(club, { sourceKey: '/pictures/05-erd/nexus', kind: 'ddd_board' });
-    const flow = s.diagram(club, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'mockup', name: 'FL-001' });
-    const table = s.diagram(club, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'ddd_board', name: '02-prd' });
+    const erd = s.diagram(club, { sourceKey: '/pictures/erd/nexus', kind: 'ddd_board' });
+    const flow = s.diagram(club, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'mockup', name: 'FL-001' });
+    const table = s.diagram(club, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'ddd_board', name: 'requirements' });
     s.snapshot(club, { title: '독서 모임 앱', pictures, at: at(90) });
     sync(confirmationsChanged, club, { diagram: table.id }, at(10));
     const invalidated = s.confirm(club, erd);
@@ -983,7 +983,7 @@ describe('SCR-142 against the server', () => {
       assert.deepEqual(rowsOf(page).map((row) => row.time), entries.map((each) => ago(each.since, Date.now())));
       assert.ok(rowsOf(page).some((row) => row.text.includes('확정을 취소했어요')));
       assert.ok(rowsOf(page).some((row) => row.text.includes('지난 확정 뒤 확인할 내용이 생겼어요. 그림을 다시 확인해 주세요')));
-      assert.ok(rowsOf(page).some((row) => row.href.includes('/nexus/03-user-flow?d=dg_') && row.href.includes('&thread=nc_')));
+      assert.ok(rowsOf(page).some((row) => row.href.includes('/nexus/user-flow?d=dg_') && row.href.includes('&thread=nc_')));
       assert.deepEqual(texts(page, 'b').filter((text) => text.includes('백업')), [`${dayOf(answer.json.backup.failed_at)} 백업이 실패했어요.`]);
       assert.doesNotMatch(mainOf(page).textContent, /\b(?:dg|nc|np)_/);
       assert.equal(headerOf(page).all('span', 'cnt')[0].textContent, String(entries.length));

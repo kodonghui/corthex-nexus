@@ -1,6 +1,6 @@
 # Working on NEXUS
 
-NEXUS v3 is rebuilt from stage 01 in this repository, starting on 2026-11-22. v2 is archived at the tag `archive/nexus-v2-2026-11-22`, and the branch `legacy/v2` serves the running production instance until v3 replaces it. These rules hold for v3.
+NEXUS v3 was rebuilt from stage 01 in this repository, starting on 2026-11-22. The running instance uses v3. v2 is archived at the tag `archive/nexus-v2-2026-11-22`, and its branch `legacy/v2` is retained for legacy fixes only. These rules hold for v3.
 
 ## A public repository
 
@@ -17,7 +17,7 @@ NEXUS v3 is rebuilt from stage 01 in this repository, starting on 2026-11-22. v2
 
 ## Pull requests
 
-- Work through pull requests to `main`. `main` is protected and requires the `all-checks` status. `legacy/v2` takes only fixes to the running instance.
+- Work through pull requests to `main`. `main` is protected and requires the `all-checks` status. `legacy/v2` takes only legacy fixes.
 - Every pull request gets a Claude review: `/code-review`, plus `/security-review` when the change touches security, such as access, secrets, untrusted input, the network or the push job. Leave the findings and the outcome of each as a PR comment.
 - Just before merge, request a single Codex review with the PR comment `@codex review`, and do not request it again. Commits pushed after it are checked by the Claude review at the new head.
 - If the Codex review fails on a usage limit, ends in an error, loses its connector or gives no answer within one hour, do not wait for it: note in the PR that it failed, and decide on the Claude review.

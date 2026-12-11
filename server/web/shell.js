@@ -427,7 +427,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
       showPanelAt(next.panel ?? null);
       if (showStageRoute || busy) return;
     }
-    delete address.domainView; delete address.step; delete address.item;
+    delete address.domainView; delete address.step; delete address.item; delete address.source;
     Object.assign(address, next);
     arrivals += 1;
     via = how;
@@ -448,7 +448,7 @@ export function startShell(root, screen, address, { pendingOptions = {} } = {}) 
     if (other === null) return render({ gone });
     const { pathname, search } = partsOf(other.href);
     globalThis.history.replaceState(null, '', other.href);
-    for (const member of ['domainView', 'step', 'item']) delete address[member];
+    for (const member of ['domainView', 'step', 'item', 'source']) delete address[member];
     Object.assign(address, parseAddress(pathname, search, globalThis.location.hash));
     arrivals += 1;
     via = 'instead';
@@ -746,7 +746,7 @@ function titleOf(title, tag, description, tags = null, actions = null) {
     actions === null || actions.length === 0 ? null : h('div', { class: 'btns' }, actions));
 }
 
-// The stage tabs of the address's project and part, the current stage marked. They are the 13 stages whatever was
+// The stage tabs of the address's project and part, the current stage marked. They are the fourteen stages whatever was
 // sent: a stage with nothing sent opens to the workbench's empty state.
 function stageTabs(address) {
   return h('nav', { class: 'tabs', 'aria-label': '단계' }, STAGES.map((stage) => {

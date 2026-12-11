@@ -5,7 +5,7 @@
 // The answer is the contract's Project:
 // - the head, from the project space (TBL-147) and its held snapshot (TBL-148): the revision and the time it was
 //   received, and the title and parts its /snapshot document holds (TBL-150, TBL-149; see snapshot.js);
-// - stages: groups of the 13 stages, one group per part (stageGroups), each row with the diagrams of its stage and part
+// - stages: groups of the fourteen stages, one group per part (stageGroups), each row with the diagrams of its stage and part
 //   (TBL-151), a removed one only while something waits on it (KEEPS_REMOVED), and its state (stageState). A diagram
 //   tells whether it was drawn (TBL-152), its confirmation (TBL-160), its change sets waiting for reflection (TBL-158)
 //   and its open threads (TBL-155);
@@ -19,6 +19,7 @@ import { Problem } from './problem.js';
 import { STAGES } from './snapshot.js';
 import { diagramPart } from './todo.js';
 import { needsPictureReview } from './picture-review.js';
+import { stageRecord } from './stage-records.js';
 
 // The contract's limits: StageState.diagrams, Project.tool_links, Project.parts, the groups Project.stages holds
 // (663 rows, 13 per group), the length of Project.title and ToolLink.status, and the counts of a DiagramSummary.
@@ -66,13 +67,15 @@ function statementsOf(store) {
       project: store.prepare('SELECT id, name, repository, held_commit FROM project_spaces WHERE name = ?'),
       held: store.prepare(
         `SELECT s.revision, s.received_at, b.body AS rest FROM snapshots s
-         LEFT JOIN snapshot_files f ON f.snapshot_id = s.id AND f.path = '/snapshot'
+         LEFT JOIN snapshot_files f ON f.snapshot_id = s.id AND f.path = (
+           SELECT path FROM snapshot_files WHERE snapshot_id = s.id AND path IN ('/snapshot', '/snapshot/0.4') ORDER BY path DESC LIMIT 1
+         )
          LEFT JOIN document_blobs b ON b.sha256 = f.blob_sha256
          WHERE s.project_id = ? AND s.commit_sha = ?`,
       ),
       // Each diagram of the project, in DIAGRAM_ORDER.
       diagrams: store.prepare(
-        `SELECT d.id, d.stage, d.source_key, d.kind, d.name, d.removed_at,
+        `SELECT d.id, d.stage, d.source_key, d.kind, d.name, d.removed_at, d.legacy_stage,
                 EXISTS (SELECT 1 FROM drawings w WHERE w.diagram_id = d.id AND w.status = 'drawn') AS drawn,
                 (SELECT w.status FROM drawings w WHERE w.diagram_id = d.id ORDER BY w.id DESC LIMIT 1) AS current_drawing,
                 (SELECT count(*) FROM comment_threads h WHERE h.diagram_id = d.id AND h.state = 'open') AS open_threads,
@@ -86,7 +89,7 @@ function statementsOf(store) {
       ),
       // In the order they were written, so that the last row of each stage is its latest pass. A pass written later
       // can carry an earlier passed_at, the date of its last confirmation (passes.js), so passed_at does not order them.
-      passes: store.prepare('SELECT stage, passed_at, changed_at FROM stage_passes WHERE project_id = ? ORDER BY id'),
+      passes: store.prepare('SELECT stage, legacy_stage, passed_at, changed_at FROM stage_passes WHERE project_id = ? ORDER BY id'),
       links: store.prepare(
         `SELECT id, scope, tool, url, status, status_read_at, added_at FROM tool_links
          WHERE project_id = ? AND removed_at IS NULL ORDER BY added_at, id LIMIT ${LISTED_LINKS}`,
@@ -131,8 +134,10 @@ function declaredParts(parts) {
 export function projectHead(store, project) {
   const held = project.held_commit === null ? undefined : statementsOf(store).held.get(Number(project.id), project.held_commit);
   let rest = null;
+  let snapshot = null;
   if (held?.rest !== undefined && held.rest !== null) {
     const parsed = JSON.parse(held.rest);
+    snapshot = parsed;
     rest = typeof parsed?.project === 'object' && parsed.project !== null ? parsed.project : null;
   }
   return {
@@ -141,6 +146,7 @@ export function projectHead(store, project) {
     commit: project.held_commit,
     pushed_at: held === undefined ? null : held.received_at,
     parts: declaredParts(rest?.parts),
+    snapshot,
   };
 }
 
@@ -172,23 +178,43 @@ export function stageGroups(declared, diagramParts) {
 // time; the pass stays in the record. Without a
 // pass, a row is open while it holds a diagram that is not removed, and not_sent otherwise: a removed diagram is no
 // longer one of its stage's diagrams.
-export function stageState(pass, live) {
+export function stageState(pass, live, record = {}) {
   if (pass !== undefined) return { state: pass.changed_at === null ? 'passed' : 'changed_since_pass', passed_at: pass.passed_at };
+  // Repository checkpoints have calendar dates, not necessarily timestamps.
+  // Return those dates in checkpoints; do not manufacture a passed_at time.
+  if (record.record_state === 'done') return { state: 'passed', passed_at: null };
   return { state: live ? 'open' : 'not_sent', passed_at: null };
 }
 
 // The latest pass of each stage of the project (TBL-161), by stage: the last of its passes written.
 export function latestPasses(store, projectId) {
   const passes = new Map();
-  for (const pass of statementsOf(store).passes.all(projectId)) passes.set(pass.stage, pass);
+  const wireframe = new Map();
+  for (const pass of statementsOf(store).passes.all(projectId)) {
+    if (pass.stage === 'wireframe' && pass.legacy_stage) wireframe.set(pass.legacy_stage, pass);
+    else {
+      const { legacy_stage, ...value } = pass;
+      passes.set(pass.stage, { ...value, ...(legacy_stage ? { legacy_stage } : {}) });
+    }
+  }
+  // Only the two original approvals together cover an old wireframe. A true
+  // current-stage pass is separate, never derived from one of them.
+  if (!passes.has('wireframe') && wireframe.has('07-sitemap') && wireframe.has('08-screen-states')) {
+    const pair = [wireframe.get('07-sitemap'), wireframe.get('08-screen-states')];
+    passes.set('wireframe', {
+      passed_at: pair.map((pass) => pass.passed_at).sort().at(-1),
+      changed_at: pair.map((pass) => pass.changed_at).filter(Boolean).sort().at(-1) ?? null,
+    });
+  }
   return passes;
 }
 
-// How many of the 13 stages are passed (ProjectSummary.stages_passed for TASK-439, SCR-143's "N of 13 stages
+// How many of the fourteen stages are passed (ProjectSummary.stages_passed for TASK-439, SCR-143's "N of 14 stages
 // passed"): those whose rows stageState shows passed, so not changed since the pass, and the project list and the
 // project read cannot disagree. passes is latestPasses' answer.
-export function stagesPassed(passes) {
-  return STAGES.filter((stage) => stageState(passes.get(stage), false).state === 'passed').length;
+export function stagesPassed(passes, head = { parts: [], snapshot: null }) {
+  return STAGES.filter((stage) => (head.parts.length ? head.parts : [''])
+    .every((part) => stageState(passes.get(stage), false, stageRecord(head.snapshot, stage, part, head.parts)).state === 'passed')).length;
 }
 
 const count = (value) => Math.min(Number(value), COUNT);
@@ -220,6 +246,7 @@ export function readProject(store, name) {
         id: idOf('dg', Number(row.id)),
         kind: row.kind,
         name: row.name,
+        ...(row.legacy_stage ? { legacy_stage: row.legacy_stage } : {}),
         removed,
         drawn: Number(row.drawn) === 1,
         confirmation: confirmationOf(row.confirmation_state, row.recorded_at),
@@ -230,6 +257,7 @@ export function readProject(store, name) {
   }
 
   const passes = latestPasses(store, projectId);
+  const oldPasses = statements.passes.all(projectId).filter((pass) => pass.legacy_stage);
 
   // The listed diagrams of each row, by part and stage, in their order.
   const rows = new Map();
@@ -243,10 +271,15 @@ export function readProject(store, name) {
     for (const stage of STAGES) {
       const here = rows.get(`${part} ${stage}`) ?? [];
       const live = here.some((diagram) => !diagram.summary.removed);
+      const record = stageRecord(head.snapshot, stage, part, head.parts);
+      const legacyPasses = oldPasses.filter((pass) => pass.stage === stage)
+        .map((pass) => ({ legacy: pass.legacy_stage, passed_at: pass.passed_at, changed_at: pass.changed_at }));
       stages.push({
         stage,
         part,
-        ...stageState(passes.get(stage), live),
+        ...stageState(passes.get(stage), live, record),
+        ...record,
+        ...(legacyPasses.length ? { legacy_passes: legacyPasses } : {}),
         ...(here.some(({ review }) => review === 'paused') ? { review: 'paused' }
           : here.some(({ review }) => review === 'owner_turn') ? { review: 'owner_turn' } : {}),
         diagrams: here.slice(0, LISTED_DIAGRAMS).map((diagram) => diagram.summary),

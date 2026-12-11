@@ -1,0 +1,259 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { migrate, readMigrations } from '../src/store.js';
+import { readProject } from '../src/project.js';
+import { ROUTES } from '../src/routes.js';
+import { createPages } from '../src/pages.js';
+import { readSnapshot, STAGES, FORMATS } from '../src/snapshot.js';
+import { LEGACY_STAGES } from '../web/stage-keys.js';
+import { canonicalPageHref, parseAddress } from '../web/address.js';
+import { STAGES as WEB_STAGES } from '../web/stages.js';
+import { rollbackStageKeys, stageKeyConflicts } from '../../tools/stage_keys.mjs';
+import { seed } from './seed.js';
+import { localGate, startServer } from './support.js';
+import { contract, validate } from './contract.js';
+
+const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/hub04/${name}.json`, import.meta.url)));
+const currentKeys = ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api',
+  'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation'];
+const schema = { $ref: '#/components/schemas/Snapshot' };
+const migrations = readMigrations();
+const tables = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name <> 'sqlite_sequence' ORDER BY name").all()
+  .map(({ name }) => [name, db.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all()]));
+const row = (project, stage, part = '') => project.stages.find((item) => item.stage === stage && item.part === part);
+
+test('all fourteen server, browser and API keys have the same order', () => {
+  assert.deepEqual(STAGES, currentKeys);
+  assert.deepEqual(WEB_STAGES.map((stage) => stage.id), currentKeys);
+  assert.deepEqual(WEB_STAGES.map((stage) => Number(stage.number)), currentKeys.map((_, i) => i + 1));
+  assert.deepEqual(contract.components.schemas.Stage.enum, currentKeys);
+  assert.deepEqual(Object.values(LEGACY_STAGES), ['domain', 'requirements', 'user-flow', 'functional-spec',
+    'erd', 'api', 'wireframe', 'wireframe', 'mockup', 'wbs', 'development', 'qa', 'presentation']);
+});
+
+test('migration and rollback are atomic, repeatable and preserve related rows and both screen scopes', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    migrate(db, migrations.slice(0, 4));
+    const s = seed(db);
+    const p = s.project('library-migration');
+    for (const [stage, sourceKey, kind] of [
+      ['07-sitemap', '/pictures/07-sitemap', 'sitemap'],
+      ['08-screen-states', 'docs/SCR-001.md', 'screen_states'],
+      ['08-screen-states', '/items/08-screen-states', 'item_table'],
+      ['02-prd', '/items/02-prd', 'item_table'],
+    ]) {
+      const d = s.diagram(p, { stage, sourceKey, kind });
+      s.document(p, sourceKey, stage, 'Source ' + stage);
+      s.thread(d, { target: 'diagram' });
+      s.position(d.id, 'element', { x: 1, y: 2 });
+    }
+    const first = s.pass(p, '07-sitemap');
+    const second = s.pass(p, '08-screen-states');
+    s.pass(p, '02-prd');
+    s.toolLink(p, { scope: '07-sitemap' });
+    s.toolLink(p, { scope: '08-screen-states' });
+    // Keep gaps in AUTOINCREMENT as well as all rows.
+    const removed = s.diagram(p, { stage: '05-erd', sourceKey: '/pictures/05-erd' });
+    db.prepare('DELETE FROM diagrams WHERE id = ?').run(removed.id);
+    const sequence = db.prepare("SELECT seq FROM sqlite_sequence WHERE name='diagrams'").get().seq;
+    const before = tables(db);
+    assert.deepEqual({ ...stageKeyConflicts(db) }, { diagrams: 0, snapshot_files: 0, tool_links: 0 });
+    assert.deepEqual(migrate(db, migrations).applied, [5]);
+    assert.deepEqual(migrate(db, migrations).applied, []);
+    const migrated = readProject(db, p.name);
+    assert.equal(row(migrated, 'wireframe').state, 'passed');
+    assert.equal(row(migrated, 'brief').state, 'not_sent');
+    assert.equal(row(migrated, 'integration').state, 'not_sent');
+    assert.deepEqual(row(migrated, 'wireframe').legacy_passes.map((pass) => pass.legacy), ['07-sitemap', '08-screen-states']);
+    assert.deepEqual(db.prepare("SELECT source_key FROM diagrams WHERE stage='wireframe' ORDER BY id").all().map((d) => d.source_key),
+      ['/pictures/wireframe', 'docs/SCR-001.md', '/items/wireframe/screens']);
+    s.changePass(second);
+    assert.equal(row(readProject(db, p.name), 'wireframe').state, 'changed_since_pass');
+    db.prepare('UPDATE stage_passes SET changed_at=NULL WHERE id=?').run(second);
+    db.prepare('DELETE FROM stage_passes WHERE id=?').run(second);
+    assert.notEqual(row(readProject(db, p.name), 'wireframe').state, 'passed');
+    db.prepare('INSERT INTO stage_passes (id,project_id,stage,passed_at,legacy_stage) VALUES (?,?,?,?,?)')
+      .run(second, p.id, 'wireframe', before.stage_passes.find((pass) => pass.id === second).passed_at, '08-screen-states');
+    assert.ok(first);
+    assert.equal(rollbackStageKeys(db), true);
+    assert.equal(rollbackStageKeys(db), false);
+    assert.deepEqual(tables(db), before);
+    assert.equal(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='diagrams'").get().seq, sequence);
+    assert.equal(db.prepare('PRAGMA foreign_key_check').get(), undefined);
+  } finally { db.close(); }
+});
+
+test('projected uniqueness conflicts stop migration without changing rows or schema', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    migrate(db, migrations.slice(0, 4));
+    const s = seed(db);
+    const p = s.project('collision-demo');
+    s.diagram(p, { stage: '07-sitemap', sourceKey: 'docs/shared.md', kind: 'sitemap' });
+    s.diagram(p, { stage: '08-screen-states', sourceKey: 'docs/shared.md', kind: 'screen_states' });
+    const before = tables(db);
+    assert.equal(stageKeyConflicts(db).diagrams, 1);
+    assert.throws(() => migrate(db, migrations));
+    assert.deepEqual(tables(db), before);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 4);
+    assert.ok(!db.prepare("PRAGMA table_info(diagrams)").all().some((column) => column.name === 'legacy_stage'));
+  } finally { db.close(); }
+});
+
+test('pinned 0.2, 0.3 and 0.4 inputs actually reach the authenticated server and preserve approvals', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db, migrations);
+  const s = seed(db);
+  const gate = localGate();
+  const server = await startServer({ store: db, gate: gate.gate, routes: ROUTES, pages: createPages() });
+  t.after(async () => { await server.close(); db.close(); });
+  const headers = s.agent.headers;
+  const owner = { 'Cf-Access-Jwt-Assertion': gate.token() };
+  const push = async (value) => server.send({ method: 'POST', path: '/api/snapshots',
+    headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const first = await server.send({ path: '/api/snapshots/library-current/held', headers });
+  assert.deepEqual([first.status, first.json.code, first.json.formats], [404, 'project_not_found', FORMATS]);
+  const anonymous = await server.send({ path: '/api/snapshots/library-current/held' });
+  assert.equal(anonymous.status, 401);
+  assert.equal(anonymous.json.formats, undefined);
+  for (const [file, name] of [['legacy-0.2', 'library-02'], ['legacy-0.3', 'library-03'], ['current-0.4', 'library-current']]) {
+    const value = fixture(file);
+    value.project.name = name;
+    assert.deepEqual(validate(contract, value, schema), []);
+    const answer = await push(value);
+    assert.equal(answer.status, 201, JSON.stringify(answer.json));
+    const project = (await server.send({ path: '/api/projects/' + name, headers: owner })).json;
+    assert.deepEqual(project.stages.map((item) => item.stage), STAGES);
+    assert.equal(row(project, 'requirements').state, 'passed');
+    assert.equal(row(project, 'brief').checkpoints?.length ?? 0, 0);
+    assert.equal(row(project, 'integration').checkpoints?.length ?? 0, 0);
+    const wire = row(project, 'wireframe');
+    assert.equal(wire.state, 'passed');
+    assert.equal(wire.screen_source.source, wire.screens);
+    assert.deepEqual(wire.checkpoints.map((entry) => entry.legacy), ['07-sitemap', '08-screen-states']);
+    const expected = file === 'current-0.4' ? value.stages.wireframe.checkpoints : ['07-sitemap', '08-screen-states']
+      .flatMap((stage) => value.stages[stage].checkpoints.map((entry) => ({ ...entry, legacy: stage })));
+    assert.deepEqual(wire.checkpoints, expected);
+    assert.ok(wire.diagrams.some((diagram) => diagram.kind === 'sitemap'));
+    if (file !== 'legacy-0.2') assert.ok(wire.diagrams.some((diagram) => diagram.kind === 'screen_states'));
+    if (file === 'current-0.4') {
+      const page = wire.diagrams.find((diagram) => diagram.kind === 'wireframe_page');
+      assert.ok(page);
+      const html = await server.send({ path: `/api/projects/${name}/diagrams/${page.id}/page`, headers: owner });
+      assert.equal(html.status, 200);
+      assert.match(html.headers['content-security-policy'], /^sandbox /);
+      const doc = row(project, 'integration').diagrams.find((diagram) => diagram.kind === 'integration_document');
+      assert.ok(doc);
+      const diagram = (await server.send({ path: `/api/projects/${name}/diagrams/${doc.id}`, headers: owner })).json;
+      assert.match(diagram.elements.map((element) => element.detail.text).join(''), /SPEC-001 → API-001/);
+    } else assert.equal(row(project, 'integration').legacy_unsupplied, true);
+    assert.deepEqual((await server.send({ path: `/api/snapshots/${name}/held`, headers })).json.formats, FORMATS);
+  }
+  const bad = fixture('current-0.4');
+  bad.project.name = 'library-partial';
+  bad.stages.wireframe.checkpoints = bad.stages.wireframe.checkpoints.slice(0, 1);
+  assert.equal((await push(bad)).status, 201);
+  assert.notEqual(row(readProject(db, bad.project.name), 'wireframe').state, 'passed');
+  assert.throws(() => rollbackStageKeys(db)); // Current-format content is not disposable.
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 5);
+});
+
+test('0.4 rejects incorrect keys, orders, duplicate slots and missing file text; sitemap and screen files are distinct', () => {
+  for (const breakIt of [
+    (s) => { delete s.stages.brief; },
+    (s) => { s.stages.wireframe.order = 7; },
+    (s) => { s.items[0].stage = '01-domain'; },
+    (s) => { s.stages.brief.checkpoints = [{ approved: 'Old approval', date: '2026-01-01', legacy: '02-prd' }]; },
+    (s) => { s.pictures.push(structuredClone(s.pictures.find((p) => p.stage === 'wireframe' && !p.key))); },
+    (s) => { delete s.pictures.find((p) => p.stage === 'wireframe' && p.key).source.text; },
+    (s) => { s.pictures.find((p) => p.stage === 'erd').key = 'schema.sql'; },
+    (s) => { s.stages.wireframe.screens = []; },
+    (s) => { s.stages.wireframe.screen_source = 3; },
+    (s) => { s.stages.wireframe.screen_source.source = 'docs/other/'; },
+    (s) => { s.stages.wireframe.screen_source.files = -1; },
+  ]) {
+    const value = fixture('current-0.4');
+    breakIt(value);
+    assert.throws(() => readSnapshot(value), (error) => error.code === 'invalid_snapshot');
+  }
+  const read = readSnapshot(fixture('current-0.4'));
+  const paths = read.documents.filter((d) => d.stage === 'wireframe' && d.kind === 'picture').map((d) => d.path);
+  assert.deepEqual(paths, ['/pictures/wireframe', 'docs/screens/SCR-001.md', 'docs/screens/wireframes.html']);
+});
+
+test('format completion keeps history and independently adds the keyed wireframe and integration sources', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db, migrations);
+  const data = seed(db);
+  const server = await startServer({ store: db, gate: localGate().gate, routes: ROUTES });
+  t.after(async () => { await server.close(); db.close(); });
+  const push = (value) => server.send({ method: 'POST', path: '/api/snapshots',
+    headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const current = fixture('current-0.4');
+  current.project.name = 'library-completion';
+  // The common picture bytes are identical; the older format could not
+  // carry the HTML wireframe or integration file nor the current stage table.
+  const old = fixture('legacy-0.3');
+  old.project = current.project;
+  old.repos = current.repos;
+  old.pictures = current.pictures.filter((picture) => picture.stage !== 'integration' && !picture.key?.endsWith('wireframes.html'))
+    .map((picture) => ({ ...picture, stage: picture.stage === 'wireframe'
+      ? (picture.key ? '08-screen-states' : '07-sitemap') : Object.keys(LEGACY_STAGES).find((key) => LEGACY_STAGES[key] === picture.stage) }));
+  const created = await push(old);
+  assert.equal(created.status, 201);
+  assert.deepEqual(created.json.failures, []);
+  const history = db.prepare("SELECT d.id, d.source_key, g.id AS drawing FROM diagrams d JOIN drawings g ON g.diagram_id=d.id WHERE d.kind!='item_table'").all();
+  const original = db.prepare("SELECT f.blob_sha256 FROM snapshot_files f WHERE f.path='/snapshot'").get().blob_sha256;
+  const inconsistent = structuredClone(current);
+  inconsistent.pictures.find((picture) => picture.stage === 'user-flow').source.text += '\nChanged';
+  assert.equal((await push(inconsistent)).status, 400);
+  assert.equal(db.prepare('SELECT format_version FROM snapshots').get().format_version, 'corthex-hub/0.3');
+  const completed = await push(current);
+  assert.equal(completed.status, 200, JSON.stringify(completed.json));
+  assert.equal(completed.json.same_commit, true);
+  assert.deepEqual(completed.json.failures, []);
+  assert.equal(completed.json.revision, 1);
+  assert.equal(db.prepare("SELECT f.blob_sha256 FROM snapshot_files f WHERE f.path='/snapshot'").get().blob_sha256, original);
+  assert.ok(db.prepare("SELECT 1 FROM snapshot_files WHERE path='/snapshot/0.4'").get());
+  for (const drawing of history) {
+    assert.deepEqual(db.prepare('SELECT d.id, d.source_key, g.id AS drawing FROM diagrams d JOIN drawings g ON g.diagram_id=d.id WHERE d.id=? ORDER BY g.id DESC LIMIT 1').get(drawing.id), drawing);
+  }
+  const project = readProject(db, current.project.name);
+  assert.ok(row(project, 'wireframe').diagrams.some((item) => item.kind === 'wireframe_page'));
+  assert.ok(row(project, 'integration').diagrams.some((item) => item.kind === 'integration_document'));
+  assert.deepEqual(row(project, 'wireframe').checkpoints, current.stages.wireframe.checkpoints);
+  assert.equal((await push(current)).json.diagrams.drawn, 0);
+
+  // An older wire format may still arrive at a later revision during the
+  // transition. Absence of the newly carried files is not a removal.
+  const later = structuredClone(old);
+  const replaced = old.repos['.'].default.commit;
+  const next = 'b'.repeat(40);
+  later.repos['.'].default.commit = next;
+  later.replaces = replaced;
+  later.pictures = later.pictures.map((picture) => ({ ...picture, commit: next }));
+  const received = await push(later);
+  assert.equal(received.status, 200);
+  const stillThere = readProject(db, current.project.name);
+  assert.ok(row(stillThere, 'wireframe').diagrams.some((item) => item.kind === 'wireframe_page' && !item.removed));
+  assert.ok(row(stillThere, 'integration').diagrams.some((item) => item.kind === 'integration_document' && !item.removed));
+});
+
+test('old bookmarks, notification/comment links, changes and panel links retain their target', () => {
+  for (const [legacy, stage] of Object.entries(LEGACY_STAGES)) {
+    const path = '/p/library-demo/_/' + legacy;
+    const search = '?d=dg_000000000001&thread=nc_000000000001&view=picture';
+    const target = '/p/library-demo/_/' + stage + search;
+    assert.equal(canonicalPageHref(path, search), target);
+    assert.equal(canonicalPageHref(path + '/changes', search), '/p/library-demo/_/' + stage + '/changes' + search);
+    assert.equal(canonicalPageHref('/p/library-demo', '?panel=' + legacy + '&d=dg_000000000001'),
+      '/p/library-demo?panel=' + stage + '&d=dg_000000000001');
+    assert.equal(parseAddress(path, search).stage, stage);
+  }
+  assert.equal(canonicalPageHref('/p/library-demo/_/08-screen-states'), '/p/library-demo/_/wireframe?source=screens');
+  assert.equal(canonicalPageHref('/p/library-demo/_/07-sitemap'), '/p/library-demo/_/wireframe?source=sitemap');
+  assert.equal(canonicalPageHref('/p/library-demo/_/01-domain', '', '#item=CTX-001'), '/p/library-demo/_/domain#item=CTX-001');
+});
