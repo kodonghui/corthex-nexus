@@ -69,8 +69,11 @@ export function serviceModel(diagram) {
     if (!e.detail.action_lines && lines[0] === lanes[lane].name) lines.shift();
     const role = e.detail.role === undefined ? (roleClass(lines.at(-1)) ? lines.at(-1) : null) : e.detail.role;
     if (!e.detail.action_lines && role && lines.at(-1) === role) lines.pop();
-    // Do not guess at other markup/directives. The earlier drawing is still available.
-    if (!lines.length || lines.some(line => typeof line !== 'string' || /<\/?[a-z][^>]*>/iu.test(line)) || (role && !roleClass(role))) return null;
+    // Check the source lines, not the decoded action text: an escaped
+    // comparison or type name is ordinary text, not an unsupported tag.
+    if (!lines.length || lines.some(line => typeof line !== 'string') ||
+        e.detail.lines.some(line => typeof line !== 'string' || /<\/?[a-z][^>]*>/iu.test(line)) ||
+        (role && !roleClass(role))) return null;
     const readable = lines.map(line => reviewText(line)).filter(Boolean);
     steps.push({ slot, element: e, lane, lines: readable.length ? readable : ['이름 없는 항목'], role, ids: Array.isArray(e.detail.ids) ? e.detail.ids : [] });
   }

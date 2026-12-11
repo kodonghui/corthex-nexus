@@ -30,6 +30,15 @@ test('a role sticker before the trace ID preserves its spelling and comparison t
   assert.ok(serviceLayout(model));
 });
 
+test('literal angle-bracket text is not mistaken for unsupported markup', () => {
+  const text = '\x60\x60\x60mermaid\nflowchart LR\nsubgraph L\nA["List&lt;Item&gt; 반환"]\nend\n\x60\x60\x60';
+  assert.deepEqual(modelOf(text).steps[0].lines, ['List<Item> 반환']);
+  const raw = userFlow({ text, stage: 'service-flow', key: 'flow.md' });
+  const step = raw.elements.find(e => e.kind === 'step');
+  step.detail.lines = ['<b>unsupported</b>'];
+  assert.equal(serviceModel({ ...raw, stage: 'service-flow', kind: 'user_flow' }), null);
+});
+
 test('the three library examples have orthogonal routes with no connector crossings', () => {
   for (const [name, , text] of serviceExamples) {
     const layout = serviceLayout(modelOf(text));

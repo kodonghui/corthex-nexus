@@ -218,6 +218,7 @@ test('Service flows use readable actor lanes at the stage panel and a phone list
     }
     await resize(390);
     await page.waitFor('.service-phone-board');
+    assert.equal(await read("document.querySelector('.review-tools [role=status]').hidden"), true);
   }
   // A pin is attached to its stable element slot, not to the viewport
   // or the original horizontal layout. It remains attached in both views.

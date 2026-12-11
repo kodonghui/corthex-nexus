@@ -237,13 +237,17 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       if (available>0 && column!==laneColumn) {
         laneColumn=column;
         const old=view.box, left=old.scrollLeft, top=old.scrollTop;
-        const oldHeight=view.size.height;
+        const oldHeight=view.size.height, wasLanes=Boolean(view.service);
         lanesLayout=serviceLayout(service,available);
         if (!lanesLayout) fit=true;
         else if (!view.service) { fit=false; zoom=1; }
         drawPicture();
-        view.box.scrollLeft=left;
-        view.box.scrollTop=top*view.size.height/oldHeight;
+        // A lane projection and the original drawing have unrelated coordinates.
+        // Preserve the scroll only within the same non-fitted view.
+        if (!fit && wasLanes===Boolean(view.service)) {
+          view.box.scrollLeft=left;
+          view.box.scrollTop=top*view.size.height/oldHeight;
+        }
         drawSide();
         return;
       }
@@ -752,10 +756,15 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const onServiceViewport = () => {
     zoom = 1;
     fit = !lanesLayout;
+    fitNotice.hidden = true;
+    fitNotice.textContent = '';
     drawPicture();
     drawSide();
   };
-  if (service) servicePhone.addEventListener?.('change', onServiceViewport);
+  if (service) {
+    if (servicePhone.addEventListener) servicePhone.addEventListener('change', onServiceViewport);
+    else servicePhone.addListener?.(onServiceViewport);
+  }
   drawActions();
   drawPicture();
   drawControls();
@@ -775,7 +784,13 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
       drawActions();
       if (tab === 'history') drawSide();
     },
-    end() { ended = true; frame?.end(); sizeObserver?.disconnect(); if (service) servicePhone.removeEventListener?.('change', onServiceViewport); },
+    end() {
+      ended = true; frame?.end(); sizeObserver?.disconnect();
+      if (service) {
+        if (servicePhone.removeEventListener) servicePhone.removeEventListener('change', onServiceViewport);
+        else servicePhone.removeListener?.(onServiceViewport);
+      }
+    },
   };
 }
 
