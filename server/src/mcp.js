@@ -12,6 +12,7 @@ import { BodyAborted, readJson } from './body.js';
 import { Problem } from './problem.js';
 import { projectHref, stageHref } from '../web/address.js';
 import { STAGES } from './snapshot.js';
+import { canonicalStage, canonicalSourceKey, oldScreenScope } from '../web/stage-keys.js';
 
 class ToolError extends Error {}
 
@@ -99,7 +100,7 @@ export function createMcp({ store, settings, now, write, log }) {
     const row = store.prepare('SELECT id, name, held_commit FROM project_spaces WHERE name = ?').get(project);
     if (!row) throw new ToolError('project not found');
     const parts = projectHead(store, row).parts;
-    if (!STAGES.includes(stage)) return link(projectHref(project));
+    if (!STAGES.includes(canonicalStage(stage))) return link(projectHref(project));
     const partPath = path?.match(/^\/parts\/([^/]+)\//);
     if (partPath && parts.includes(partPath[1])) return link(stageHref(project, partPath[1], stage));
     if (path?.startsWith('/items/')) return link(stageHref(project, '', stage));
@@ -141,9 +142,14 @@ export function createMcp({ store, settings, now, write, log }) {
       const stage = value.stages[offset];
       const index = args.diagram_offset ?? 0;
       const diagrams = stage?.diagrams ?? [];
+      // This tool has a bounded response; a repository may have many
+      // checkpoints in one stage. Their original text is available through
+      // get_document (/snapshot or /snapshot/0.4), which pages the document.
+      const { checkpoints, legacy_passes, ...summary } = stage ?? {};
       return pageRows(diagrams, index, 20, (items, nextDiagram) => ({ url: link(projectHref(project)), name: value.name, title: value.title,
         revision: value.revision, commit: value.commit, parts: value.parts,
-        stages: stage ? [{ ...stage, diagrams: items }] : [],
+        stages: stage ? [{ ...summary, ...(checkpoints ? { checkpoints_total: checkpoints.length } : {}),
+          ...(legacy_passes ? { legacy_passes_total: legacy_passes.length } : {}), diagrams: items }] : [],
         next_offset: nextDiagram !== null ? offset : (offset + 1 < value.stages.length ? offset + 1 : null),
         next_diagram_offset: nextDiagram ?? (offset + 1 < value.stages.length ? 0 : null) }));
     }
@@ -158,13 +164,19 @@ export function createMcp({ store, settings, now, write, log }) {
     }
     if (name === 'get_document') {
       if (args.path === undefined) {
-        if (typeof args.stage !== 'string' || !STAGES.includes(args.stage)) throw new ToolError('invalid stage');
-        const found = store.prepare(`SELECT f.path FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id WHERE p.name = ? AND f.stage = ? ORDER BY f.path LIMIT 21 OFFSET ?`).all(project, args.stage, offset);
+        const stage = canonicalStage(args.stage);
+        if (!STAGES.includes(stage)) throw new ToolError('invalid stage');
+        const oldScope = oldScreenScope(args.stage);
+        const condition = oldScope === 'sitemap' ? "AND (f.path LIKE '/pictures/wireframe%' OR f.path = '/items/wireframe')"
+          : oldScope === 'screens' ? "AND (f.path NOT LIKE '/%' OR f.path = '/items/wireframe/screens')" : '';
+        const found = store.prepare(`SELECT f.path FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id WHERE p.name = ? AND f.stage = ? ${condition} ORDER BY f.path LIMIT 21 OFFSET ?`).all(project, stage, offset);
         return { url: documentLink(project, args.stage), paths: found.slice(0, 20).map(row => row.path), next_offset: found.length > 20 ? offset + 20 : null };
       }
       if (args.stage !== undefined) throw new ToolError('choose a stage or a path');
       if (typeof args.path !== 'string' || args.path.length === 0 || args.path.length > 1000) throw new ToolError('invalid document path');
-      const row = store.prepare(`SELECT b.body, f.stage FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE p.name = ? AND f.path = ?`).get(project, args.path);
+      const oldStage = /^\/(?:pictures|items)\/([^/]+)/.exec(args.path)?.[1];
+      const path = oldStage ? canonicalSourceKey(oldStage, args.path) : args.path;
+      const row = store.prepare(`SELECT b.body, f.stage FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE p.name = ? AND f.path = ?`).get(project, path);
       if (!row) throw new ToolError('document not found');
       const text = row.body;
       const high = code => code >= 0xD800 && code <= 0xDBFF;
@@ -172,7 +184,8 @@ export function createMcp({ store, settings, now, write, log }) {
       if (offset > 0 && low(text.charCodeAt(offset)) && high(text.charCodeAt(offset - 1))) throw new ToolError('invalid document offset');
       let end = Math.min(offset + 10_000, text.length);
       if (end < text.length && high(text.charCodeAt(end - 1)) && low(text.charCodeAt(end))) end -= 1;
-      return { url: documentLink(project, row.stage, args.path), text: text.slice(offset, end), next_offset: end < text.length ? end : null };
+      const stage = row.stage === 'wireframe' && oldScreenScope(oldStage) ? oldStage : row.stage;
+      return { url: documentLink(project, stage, path), text: text.slice(offset, end), next_offset: end < text.length ? end : null };
     }
     const route = PIN_ROUTES.find(r => r.action === (name === 'list_pins' ? 'listPicturePins' : 'changeAgentPin'));
     const params = { project, diagram };

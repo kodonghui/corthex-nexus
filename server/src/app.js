@@ -87,7 +87,7 @@ export function createApp({
     try {
       const pathname = pathOf(request.url);
       if (pages !== null && pathname !== null && request.method === 'GET' && !isApiPath(pathname)) {
-        send(response, pages(pathname), closesConnection(request, drainLimit), null);
+        send(response, pages(pathname, request.url.slice(pathname.length)), closesConnection(request, drainLimit), null);
         return;
       }
       const match = pathname === null ? null : find(request.method, pathname);

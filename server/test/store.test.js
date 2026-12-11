@@ -32,7 +32,8 @@ function shapeOf(db) {
   const plain = (rows) => rows.map((row) => ({ ...row }));
   const objects = plain(db.prepare(
     "SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE substr(name, 1, 7) <> 'sqlite_' ORDER BY name",
-  ).all()).map((row) => ({ ...row, sql: (row.sql ?? '').split(/\s+/).filter(Boolean).join(' ') }));
+  ).all()).map((row) => ({ ...row, sql: (row.sql ?? '').split(/\s+/).filter(Boolean).join(' ')
+    .replace(/^CREATE TABLE "(\w+)"/, 'CREATE TABLE $1').replace(/ +,/g, ',').replace(/ \)$/, ')') }));
   const tables = objects.filter((object) => object.type === 'table').map((object) => object.name);
   const each = (pragma) => Object.fromEntries(tables.map((table) => [table, plain(db.prepare(`PRAGMA ${pragma}("${table}")`).all())]));
   const indexes = Object.fromEntries(tables.map((table) => [table, plain(db.prepare(`PRAGMA index_list("${table}")`).all())

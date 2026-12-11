@@ -67,7 +67,7 @@ describe('the agent to-do', () => {
         total: 3,
         entries: [
           {
-            id: idOf('nc', full.threads.element), part: 'nexus', stage: '05-erd', diagram: erd, item: 'TBL-146', target: 'element',
+            id: idOf('nc', full.threads.element), part: 'nexus', stage: 'erd', diagram: erd, item: 'TBL-146', target: 'element',
             opened_at: '2026-11-23T00:10:00.000Z', last_at: '2026-11-23T00:15:00.000Z', last_author: 'owner', last_text: full.text,
             claim: {
               entry: idOf('nc', full.threads.element), session: SESSION, mine: true, claimed_at: '2026-11-23T01:30:00.000Z',
@@ -75,12 +75,12 @@ describe('the agent to-do', () => {
             },
           },
           {
-            id: idOf('nc', full.threads.flow), part: 'nexus', stage: '03-user-flow', diagram: flow, item: '', target: 'diagram',
+            id: idOf('nc', full.threads.flow), part: 'nexus', stage: 'user-flow', diagram: flow, item: '', target: 'diagram',
             opened_at: '2026-11-23T00:20:00.000Z', last_at: '2026-11-23T00:20:00.000Z', last_author: 'owner', last_text: 'Is this the whole flow?',
             claim: null,
           },
           {
-            id: idOf('nc', full.threads.row), part: '', stage: '02-prd', diagram: table, item: '', target: 'row',
+            id: idOf('nc', full.threads.row), part: '', stage: 'requirements', diagram: table, item: '', target: 'row',
             opened_at: '2026-11-23T00:30:00.000Z', last_at: '2026-11-23T00:30:00.000Z', last_author: 'owner', last_text: 'Which row is this?',
             claim: null,
           },
@@ -91,7 +91,7 @@ describe('the agent to-do', () => {
         total: 2,
         entries: [
           {
-            id: idOf('ne', full.reflections.open), part: 'nexus', stage: '05-erd', diagram: erd, task: 'reflect', made_at: TIME,
+            id: idOf('ne', full.reflections.open), part: 'nexus', stage: 'erd', diagram: erd, task: 'reflect', made_at: TIME,
             change_sets: full.changeSets.inPull.map((key) => idOf('np', key)), pull_request: `${REPOSITORY}/pull/12`,
             claim: {
               entry: idOf('ne', full.reflections.open), session: OTHER, mine: false, claimed_at: TIME, last_write_at: TIME,
@@ -99,7 +99,7 @@ describe('the agent to-do', () => {
             },
           },
           {
-            id: idOf('ne', full.reflections.waiting), part: 'nexus', stage: '05-erd', diagram: erd, task: 'reflect', made_at: TIME,
+            id: idOf('ne', full.reflections.waiting), part: 'nexus', stage: 'erd', diagram: erd, task: 'reflect', made_at: TIME,
             change_sets: [idOf('np', full.changeSets.waiting)], pull_request: null, claim: null,
           },
         ],
@@ -107,7 +107,7 @@ describe('the agent to-do', () => {
       checkpoints: {
         total: 1,
         entries: [{
-          id: idOf('nk', full.confirmation), part: 'nexus', stage: '05-erd', diagram: erd, version: full.space.commit, state: 'passed',
+          id: idOf('nk', full.confirmation), part: 'nexus', stage: 'erd', diagram: erd, version: full.space.commit, state: 'passed',
           passed_at: '2026-11-23T00:40:00.000Z', withdrawn_at: null, claim: null,
         }],
       },
@@ -283,13 +283,13 @@ describe('the agent to-do', () => {
 // is open. Returns what the test compares.
 function everyKind(s, db) {
   const space = s.project('demo', {
-    pictures: [{ part: 'nexus', stage: '03-user-flow', key: 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md', commit: '' }],
+    pictures: [{ part: 'nexus', stage: 'user-flow', key: 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md', commit: '' }],
   });
-  const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+  const erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
   const flow = s.diagram(space, {
-    stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md', kind: 'user_flow', name: 'FL-001',
+    stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md', kind: 'user_flow', name: 'FL-001',
   });
-  const table = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: '02-prd' });
+  const table = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'requirements' });
   const time = (minutes) => at(Date.parse('2026-11-23T00:00:00.000Z') + minutes * MINUTE);
   const sync = (sync, args) => sync(db, { project: space.id, time: TIME, ...args });
 

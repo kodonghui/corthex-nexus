@@ -4,5 +4,8 @@ COPY server/package.json /app/server/package.json
 COPY server/src/ /app/server/src/
 COPY server/web/ /app/server/web/
 COPY db/migrations/ /app/db/migrations/
+COPY db/checks/ /app/db/checks/
+COPY db/rollback/ /app/db/rollback/
+COPY tools/stage_keys.mjs /app/tools/stage_keys.mjs
 USER 1000:1000
 CMD ["sh", "-c", "umask 077; exec node src/main.js"]

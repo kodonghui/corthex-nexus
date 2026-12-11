@@ -116,6 +116,9 @@ import { screenStates } from './screen-states.js';
 import { sitemap } from './sitemap.js';
 import { diagramPart } from './todo.js';
 import { userFlow } from './user-flow.js';
+import { integrationDocument } from './integration-document.js';
+import { SCREEN_SLOT, WIREFRAME_PAGE_SLOT, USER_FLOW_MAP_SLOT } from './snapshot.js';
+import { canonicalSourceKey, canonicalStage, isFlowMapPath } from '../web/stage-keys.js';
 
 // A drawer's failure and the keys it works out are drawer.js's, which the drawers import in place of this file.
 export { elementKey, SourceFailure };
@@ -123,22 +126,36 @@ export { elementKey, SourceFailure };
 // The kind of diagram each picture stage draws. A stage that is not here shows its items as an item table, and so do
 // 03, 08 and 09 while they show no picture (SPEC-005; see the top of this file).
 const PICTURE_KINDS = Object.freeze({
-  '01-domain': 'ddd_board',
-  '03-user-flow': 'user_flow',
-  '05-erd': 'erd',
-  '07-sitemap': 'sitemap',
-  '08-screen-states': 'screen_states',
-  '09-mockup': 'mockup',
+  domain: 'ddd_board',
+  'user-flow': 'user_flow',
+  'service-flow': 'user_flow',
+  [USER_FLOW_MAP_SLOT]: 'user_flow',
+  erd: 'erd',
+  wireframe: 'sitemap',
+  [SCREEN_SLOT]: 'screen_states',
+  [WIREFRAME_PAGE_SLOT]: 'wireframe_page',
+  integration: 'integration_document',
+  mockup: 'mockup',
 });
-const FILE_STAGES = new Set(['03-user-flow', '08-screen-states', '09-mockup']);
+const FILE_STAGES = new Set(['user-flow', 'service-flow', USER_FLOW_MAP_SLOT, SCREEN_SLOT, WIREFRAME_PAGE_SLOT, 'integration', 'mockup']);
 const ITEM_TABLE = 'item_table';
 // TBL-151's kinds.
-export const KINDS = Object.freeze([...Object.values(PICTURE_KINDS), ITEM_TABLE]);
+export const KINDS = Object.freeze([...new Set(Object.values(PICTURE_KINDS)), ITEM_TABLE]);
+const diagramSlot = (diagram) => diagram.stage === 'user-flow' && diagram.kind === 'user_flow'
+  && !diagram.legacy_source_key && isFlowMapPath(diagram.source_key) ? USER_FLOW_MAP_SLOT : diagram.kind === 'wireframe_page' ? WIREFRAME_PAGE_SLOT : diagram.stage === 'wireframe' &&
+  (diagram.kind === 'screen_states' || diagram.source_key === '/items/wireframe/screens'
+    || diagram.source_key === 'wireframe:screens') ? SCREEN_SLOT : diagram.stage;
+const documentSlot = (document) => document.slot ?? document.stage;
+function pictureKind(document) {
+  const slot = documentSlot(document);
+  return PICTURE_KINDS[slot] ?? null;
+}
 
 // The drawers, by kind of diagram (see the top of this file). Each drawing task adds its own: ddd_board TASK-421, erd
 // TASK-422, item_table TASK-423, user_flow TASK-424, sitemap TASK-425, screen_states TASK-426 and mockup TASK-427.
 // A kind without a drawer is not drawn: its documents make no diagram.
-export const DRAWERS = Object.freeze({ ddd_board: dddBoard, erd, mockup, sitemap, item_table: itemTable, user_flow: userFlow, screen_states: screenStates });
+export const DRAWERS = Object.freeze({ ddd_board: dddBoard, erd, mockup, sitemap, item_table: itemTable, user_flow: userFlow,
+  screen_states: screenStates, wireframe_page: mockup, integration_document: integrationDocument });
 
 // The names a diagram has until its drawer names it, such as when its first drawing fails.
 const NAMES = Object.freeze({ ddd_board: 'DDD board', erd: 'ERD', sitemap: 'Sitemap', item_table: 'Item table' });
@@ -154,8 +171,10 @@ const LEADING_TRACE_ID = new RegExp(String.raw`^[\s*_\x60~[(]*(${TRACE_ID.source
 // starts with the same ID. The name is the one the page shows and what an agent reads, and the diagram row keeps it, so
 // no source is read again; a failed drawing leaves it as it was. A name with no ID at its start, such as the mockup's
 // "nexus-mockup.html", holds none.
-export function diagramTraceId({ stage, kind, name }) {
-  if (!FILE_STAGES.has(stage) || kind === ITEM_TABLE || typeof name !== 'string') return null;
+export function diagramTraceId({ stage, kind, name, source_key: sourceKey, legacy_source_key: legacySourceKey }) {
+  // Service flows and the overview map only refer to existing trace IDs.
+  if (stage === 'service-flow' || (stage === 'user-flow' && !legacySourceKey && isFlowMapPath(sourceKey))) return null;
+  if (!['user_flow', 'screen_states', 'mockup'].includes(kind) || typeof name !== 'string') return null;
   return LEADING_TRACE_ID.exec(name)?.[1] ?? null;
 }
 
@@ -208,17 +227,17 @@ function statementsOf(store) {
     statements = {
       // Each diagram of the project with its last drawing.
       diagrams: store.prepare(
-        `SELECT d.id, d.stage, d.source_key, d.kind, d.name, d.removed_at,
+        `SELECT d.id, d.stage, d.source_key, d.kind, d.name, d.removed_at, d.legacy_source_key,
                 w.id AS drawing, w.status, w.source_digest, w.failed_path, w.failed_line
          FROM diagrams d LEFT JOIN drawings w ON w.id = (SELECT max(id) FROM drawings WHERE diagram_id = d.id)
          WHERE d.project_id = ? ORDER BY d.id`,
       ),
       document: store.prepare(
-        `SELECT b.body, b.sha256 FROM snapshot_files f JOIN document_blobs b ON b.sha256 = f.blob_sha256
+        `SELECT b.body, b.sha256, f.legacy_path FROM snapshot_files f JOIN document_blobs b ON b.sha256 = f.blob_sha256
          WHERE f.snapshot_id = ? AND f.path = ?`,
       ),
       insertDiagram: store.prepare(
-        'INSERT INTO diagrams (project_id, stage, source_key, kind, name, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO diagrams (project_id, stage, source_key, kind, name, created_at, legacy_stage, legacy_source_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       ),
       rename: store.prepare('UPDATE diagrams SET name = ? WHERE id = ?'),
       restore: store.prepare('UPDATE diagrams SET removed_at = NULL WHERE id = ?'),
@@ -338,7 +357,8 @@ function warningOf(message) {
 export function pictureWarnings(checks, stage, part) {
   if (!Array.isArray(checks)) return NONE;
   return Object.freeze(checks
-    .filter((check) => isObject(check) && check.rule === 'picture-partial' && check.stage === stage && typeof check.message === 'string'
+    .filter((check) => isObject(check) && check.rule === 'picture-partial'
+      && canonicalStage(check.stage) === canonicalStage(stage) && check.stage !== '08-screen-states' && typeof check.message === 'string'
       && ((check.part ?? '') === '' || check.part === part))
     .slice(0, MAX_WARNINGS)
     .map((check) => warningOf(check.message)));
@@ -346,7 +366,7 @@ export function pictureWarnings(checks, stage, part) {
 
 // The checks a snapshot's rest keeps, a list.
 function checksOf(statements, snapshotId) {
-  const row = statements.document.get(snapshotId, REST);
+  const row = statements.document.get(snapshotId, '/snapshot/0.4') ?? statements.document.get(snapshotId, REST);
   const checks = row === undefined ? null : JSON.parse(row.body).checks;
   return Array.isArray(checks) ? checks : [];
 }
@@ -360,10 +380,12 @@ function checkResult(result) {
 // Runs a drawer on a document: { status, digest, name, rows, failure }. The digest covers each document it read, its
 // own included, by path and SHA-256 in the order of their paths, and the warnings when it read them and there are any,
 // so that a drawer that draws no warnings is not drawn again when only they change.
-function drawOne(statements, snapshotId, drawer, document, kind, warnings) {
+function drawOne(statements, snapshotId, drawer, document, kind, warnings, previous) {
   const reads = new Map();
   const read = (path) => {
     if (typeof path !== 'string') throw new TypeError('read takes a document\'s path');
+    const old = /^\/(?:items|pictures)\/([^/]+)/.exec(path)?.[1];
+    if (old) path = canonicalSourceKey(old, path);
     if (!reads.has(path)) reads.set(path, statements.document.get(snapshotId, path) ?? null);
     return reads.get(path)?.body ?? null;
   };
@@ -371,7 +393,12 @@ function drawOne(statements, snapshotId, drawer, document, kind, warnings) {
   if (text === null) throw new Error('a kept document is in its snapshot');
   let warned = false;
   const digest = () => {
-    const entries = [...reads].map(([path, row]) => [path, row?.sha256 ?? null]);
+    // Synthetic keys changed in migration 5; the old path is part of the
+    // historical digest. Retain that identity for an unchanged migrated source.
+    const entries = [...reads].map(([path, row]) => [
+      path === document.path ? previous?.legacy_source_key ?? row?.legacy_path ?? path : row?.legacy_path ?? path,
+      row?.sha256 ?? null,
+    ]);
     if (warned && warnings.length > 0) entries.push([WARNINGS, sha256(JSON.stringify(warnings))]);
     return sha256(JSON.stringify(entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
   };
@@ -463,18 +490,20 @@ function leftOutFinder(store, leftOut) {
     if (source.path !== null) {
       byPath.set(stageAndPath(source.stage, source.path), source);
     } else {
-      if (!byStage.has(source.stage)) byStage.set(source.stage, []);
-      byStage.get(source.stage).push(source);
+      const slot = documentSlot(source);
+      if (!byStage.has(slot)) byStage.set(slot, []);
+      byStage.get(slot).push(source);
     }
   }
   const parts = new Map();
   return (diagram) => {
-    const fallback = FILE_STAGES.has(diagram.stage) && diagram.kind !== ITEM_TABLE ? diagram.source_key : diagram.stage;
+    const slot = diagramSlot(diagram);
+    const fallback = FILE_STAGES.has(slot) && diagram.kind !== ITEM_TABLE ? diagram.source_key : diagram.stage;
     const document = byPath.get(stageAndPath(diagram.stage, diagram.source_key));
     if (document !== undefined) return { part: document.part, where: whereText(document.where) ?? fallback };
-    const entries = byStage.get(diagram.stage);
+    const entries = byStage.get(slot);
     if (entries === undefined || diagram.kind === ITEM_TABLE) return null;
-    const file = FILE_STAGES.has(diagram.stage);
+    const file = FILE_STAGES.has(slot);
     const keyed = file ? entries.find((each) => each.key === diagram.source_key) : undefined;
     if (keyed !== undefined) return { part: keyed.part, where: diagram.source_key };
     if (!entries.some((each) => each.key === null)) return null;
@@ -487,17 +516,21 @@ function leftOutFinder(store, leftOut) {
 // The outcome of a diagram whose source the push leaves out: a failed drawing at where, with no line, that read no
 // document, with leftOutDigest's digest (see drawer.js).
 function leftOutOutcome(diagram, where) {
-  return { status: 'failed', digest: leftOutDigest(diagram.source_key), name: null, rows: [], failure: { path: where, line: null } };
+  return { status: 'failed', digest: leftOutDigest(diagram.legacy_source_key ?? diagram.source_key), name: null, rows: [], failure: { path: where, line: null } };
 }
 
 // The kind of diagram a document is drawn as, or null when it draws none: a picture as its stage's picture, a stage's
 // items as an item table while the stage shows one (SPEC-005): a stage without pictures, or one of 03, 08 and 09 that
 // shows none (pictured, see the top of this file).
 function kindOf(document, pictured) {
-  if (document.kind === 'picture') return PICTURE_KINDS[document.stage] ?? null;
+  if (document.kind === 'picture') return pictureKind(document);
   if (document.kind !== 'items') return null;
-  if (!Object.hasOwn(PICTURE_KINDS, document.stage)) return ITEM_TABLE;
-  return FILE_STAGES.has(document.stage) && !pictured.has(document.stage) ? ITEM_TABLE : null;
+  const slot = documentSlot(document);
+  if (document.stage === 'wireframe' && !document.legacyStage) {
+    return pictured.has('wireframe') || pictured.has(SCREEN_SLOT) || pictured.has(WIREFRAME_PAGE_SLOT) ? null : ITEM_TABLE;
+  }
+  if (!Object.hasOwn(PICTURE_KINDS, slot)) return ITEM_TABLE;
+  return FILE_STAGES.has(slot) && !pictured.has(slot) && !(slot === 'user-flow' && pictured.has(USER_FLOW_MAP_SLOT)) ? ITEM_TABLE : null;
 }
 
 function defaultName(kind, document) {
@@ -535,19 +568,25 @@ export function drawSnapshot({ store, project, snapshot, completed, documents, e
   const statements = statementsOf(store);
   const carries = new Set(snapshot.carries);
   // A completed revision draws only the stages its newer format adds.
-  const scope = completed ? new Set(snapshot.carries.filter((stage) => !snapshot.carried.includes(stage))) : null;
-  const inScope = (stage) => scope === null || scope.has(stage);
+  const scope = completed ? new Set([
+    ...snapshot.carries.filter((slot) => !snapshot.carried.includes(slot)),
+    ...documents.filter((document) => document.kind === 'picture' || document.kind === 'items').map(documentSlot),
+  ]) : null;
+  // A map added to an old revision can replace the user-flow item table
+  // even when no new individual flow file was added.
+  if (scope?.has(USER_FLOW_MAP_SLOT)) scope.add('user-flow');
+  const inScope = (slot) => scope === null || scope.has(slot);
   const diagrams = statements.diagrams.all(project.id);
   const bySource = new Map(diagrams.map((diagram) => [stageAndPath(diagram.stage, diagram.source_key), diagram]));
   const sent = sentBy(earlier);
   const leftOutOf = leftOutFinder(store, leftOut);
-  const drawsPictures = (stage) => inScope(stage) && carries.has(stage);
+  const drawsPictures = (slot) => inScope(slot) && carries.has(slot);
   // The pictures this call keeps as left out, by diagram: those not removed of a stage it draws whose source the push
   // does not send and leaves out (see the top of this file).
   const sending = new Set(documents.map((document) => stageAndPath(document.stage, document.path)));
   const keptOut = new Map();
   for (const diagram of diagrams) {
-    if (diagram.kind === ITEM_TABLE || diagram.removed_at !== null || !drawsPictures(diagram.stage)) continue;
+    if (diagram.kind === ITEM_TABLE || diagram.removed_at !== null || !drawsPictures(diagramSlot(diagram))) continue;
     if (sending.has(stageAndPath(diagram.stage, diagram.source_key))) continue;
     const found = leftOutOf(diagram);
     if (found !== null) keptOut.set(diagram.id, found);
@@ -556,11 +595,12 @@ export function drawSnapshot({ store, project, snapshot, completed, documents, e
   // file): a stage this call draws under a format that carries its pictures, when it draws one of its files or keeps
   // one as left out; any other, when it has a picture diagram that is not removed, which this call keeps as last drawn.
   const pictured = new Set([
-    ...documents.filter((document) => document.kind === 'picture' && drawsPictures(document.stage)
-      && Object.hasOwn(drawers, PICTURE_KINDS[document.stage] ?? '')).map((document) => document.stage),
-    ...diagrams.filter((diagram) => keptOut.has(diagram.id)).map((diagram) => diagram.stage),
-    ...diagrams.filter((diagram) => diagram.kind !== ITEM_TABLE && diagram.removed_at === null && !drawsPictures(diagram.stage))
-      .map((diagram) => diagram.stage),
+    ...documents.filter((document) => document.kind === 'picture' && drawsPictures(documentSlot(document))
+      && Object.hasOwn(drawers, pictureKind(document) ?? '')).map(documentSlot),
+    ...diagrams.filter((diagram) => keptOut.has(diagram.id)).map(diagramSlot),
+    ...diagrams.filter((diagram) => diagram.kind !== ITEM_TABLE && diagram.removed_at === null &&
+      (!drawsPictures(diagramSlot(diagram)) || (completed && sent.has(stageAndPath(diagram.stage, diagram.source_key)))))
+      .map(diagramSlot),
   ]);
   const counts = { drawn: 0, unchanged: 0, failed: 0, removed: 0 };
   const failures = [];
@@ -579,20 +619,21 @@ export function drawSnapshot({ store, project, snapshot, completed, documents, e
   // have kept them, such as a stage its hub did not read.
   const kept = (document) => statements.keeps.get(snapshot.id, document.path) !== undefined;
   const toDraw = completed
-    ? [...documents, ...earlier.filter((document) => document.kind === 'items' && inScope(document.stage) && kept(document))]
+    ? [...documents, ...earlier.filter((document) => document.kind === 'items' && inScope(documentSlot(document)) && kept(document))]
     : documents;
   for (const document of toDraw) {
-    if (!inScope(document.stage)) continue;
+    if (!inScope(documentSlot(document))) continue;
     const kind = kindOf(document, pictured);
     const drawer = kind !== null && Object.hasOwn(drawers, kind) ? drawers[kind] : undefined;
     if (drawer === undefined) continue;
-    const outcome = drawOne(statements, snapshot.id, drawer, document, kind, warningsOf(document));
     let diagram = bySource.get(stageAndPath(document.stage, document.path));
+    const outcome = drawOne(statements, snapshot.id, drawer, document, kind, warningsOf(document), diagram);
     const created = diagram === undefined;
     const restored = !created && diagram.removed_at !== null;
     if (created) {
       const { lastInsertRowid } = statements.insertDiagram.run(
         project.id, document.stage, document.path, kind, outcome.name ?? defaultName(kind, document), time,
+        document.legacyStage ?? null, document.legacyPath ?? null,
       );
       diagram = { id: Number(lastInsertRowid), drawing: null, removed_at: null };
     } else {
@@ -617,13 +658,16 @@ export function drawSnapshot({ store, project, snapshot, completed, documents, e
   for (const diagram of diagrams) {
     if (held.has(diagram.id) || diagram.removed_at !== null) continue;
     // A diagram this call does not draw, or a picture the format does not carry, kept as last drawn (SPEC-005).
-    if (!inScope(diagram.stage) || (diagram.kind !== ITEM_TABLE && !carries.has(diagram.stage))) {
+    const slot = diagramSlot(diagram);
+    if (!inScope(slot) || (diagram.kind !== ITEM_TABLE && (!carries.has(slot) ||
+        (completed && sent.has(stageAndPath(diagram.stage, diagram.source_key)))))) {
       countNotDrawn(diagram, sent, leftOutOf, counts, failures);
       continue;
     }
     // An item table makes way when its stage shows a picture after this call (pictured); one removed otherwise, whose
     // stage no snapshot reads any more, did not, and SPEC-027 moves its threads.
-    const madeWay = diagram.kind === ITEM_TABLE && pictured.has(diagram.stage);
+    const madeWay = diagram.kind === ITEM_TABLE && (pictured.has(slot) || (slot === 'user-flow' && pictured.has(USER_FLOW_MAP_SLOT)) ||
+      (diagram.stage === 'wireframe' && slot === 'wireframe' && (pictured.has(SCREEN_SLOT) || pictured.has(WIREFRAME_PAGE_SLOT))));
     // A source the push leaves out keeps its diagram, with a failed drawing at its source (see the top of this file).
     const left = diagram.kind === ITEM_TABLE ? (madeWay ? null : leftOutOf(diagram)) : keptOut.get(diagram.id) ?? null;
     if (left !== null) {

@@ -44,7 +44,7 @@ import { coordinateOf } from './positions.js';
 import { invalidRequest, Problem } from './problem.js';
 
 // The stage whose checkpoints steps 1-b, 7 and 9 pass (REQ-043).
-const DOMAIN_STAGE = '01-domain';
+const DOMAIN_STAGE = 'domain';
 export const LIMITS = Object.freeze({
   // The contract's Note: text and kind.
   text: 200,

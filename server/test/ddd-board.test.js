@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // The DDD board drawer (TASK-421; SPEC-003; TBL-151, TBL-152, TBL-153): the stage-01 picture drawn as one board of its
 // timeline lanes, its contexts with their command tables, the dependencies and the hotspots, placed by layout.js. The
 // done condition:
@@ -505,7 +506,7 @@ describe('the DDD board through the push', () => {
 
   const diagramOf = (name) => db.prepare(
     'SELECT d.* FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.source_key = ?',
-  ).get(name, SOURCE);
+  ).get(name, canonicalSourceKey(STAGE, SOURCE));
   const drawings = (diagramId) => db.prepare('SELECT * FROM drawings WHERE diagram_id = ? ORDER BY id').all(diagramId).map((row) => ({ ...row }));
   const elements = (drawingId) => db.prepare(
     'SELECT element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ? ORDER BY id',
@@ -522,7 +523,7 @@ describe('the DDD board through the push', () => {
     assert.equal(answer.status, 201);
     assert.deepEqual([answer.json.diagrams, answer.json.failures], [counted({ drawn: 1 }), []]);
     const diagram = diagramOf('ddd-repository');
-    assert.deepEqual([diagram.kind, diagram.name, diagram.stage], ['ddd_board', 'DDD board', STAGE]);
+    assert.deepEqual([diagram.kind, diagram.name, diagram.stage], ['ddd_board', 'DDD board', canonicalStage(STAGE)]);
     const [drawing] = drawings(diagram.id);
     assert.equal(drawing.status, 'drawn');
     assert.deepEqual(elements(drawing.id), rowsOf(storedDrawing().elements));
@@ -558,7 +559,7 @@ describe('the DDD board through the push', () => {
     const answer = await push(snapshotWith(name, { format: 2, contexts: [] }, [], { commit: b, replaces: a }));
     const diagram = diagramOf(name);
     assert.deepEqual([answer.json.diagrams, answer.json.failures], [counted({ failed: 1 }),
-      [{ diagram: idOf('dg', Number(diagram.id)), part: 'nexus', stage: STAGE, where: 'docs/01-domain/' }]]);
+      [{ diagram: idOf('dg', Number(diagram.id)), part: 'nexus', stage: canonicalStage(STAGE), where: 'docs/01-domain/' }]]);
     const [good, failed] = drawings(diagram.id);
     assert.deepEqual([good.status, failed.status, failed.failed_path, failed.failed_line], ['drawn', 'failed', 'docs/01-domain/', null]);
     assert.deepEqual(elements(failed.id), []);

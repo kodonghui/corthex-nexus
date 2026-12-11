@@ -64,7 +64,7 @@ export function seed(db, { time = TIME } = {}) {
 
   // A diagram of the project with one drawing of the project's snapshot: { id, drawing }. status is the drawing's,
   // drawn or failed; removed sets removed_at.
-  function diagram(space, { stage = '05-erd', sourceKey = '/pictures/05-erd', kind = 'erd', name = 'ERD', status = 'drawn', removed = false } = {}) {
+  function diagram(space, { stage = 'erd', sourceKey = '/pictures/erd', kind = 'erd', name = 'ERD', status = 'drawn', removed = false } = {}) {
     const id = insert(
       'INSERT INTO diagrams (project_id, stage, source_key, kind, name, created_at, removed_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       space.id, stage, sourceKey, kind, name, time, removed ? time : null,

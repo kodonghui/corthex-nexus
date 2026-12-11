@@ -84,10 +84,13 @@ export function documentReferences(value) {
 
 export function reviewName(diagram, stage = diagram.stage, { stripReferences = true } = {}) {
   const name = reviewText(diagram.name);
-  const fileName = diagram.kind === 'mockup' && /^[\w.-]+\.html?$/i.test(name);
-  if (name && name !== stage && !GENERATED_NAMES.has(name) && !fileName) return stripReferences ? name : diagram.name;
+  const fileName = ['mockup', 'wireframe_page'].includes(diagram.kind) && /^[\w.-]+\.html?$/i.test(name);
+  if (name && name !== stage && stageOf(name)?.id !== stage && !GENERATED_NAMES.has(name) && !fileName) return stripReferences ? name : diagram.name;
   if (diagram.kind === 'ddd_board') return 'DDD 보드';
   if (diagram.kind === 'mockup') return '목업';
+  if (diagram.kind === 'wireframe_page') return '와이어프레임';
+  if (diagram.kind === 'sitemap') return '사이트맵';
+  if (diagram.kind === 'screen_states' && !name) return '화면 설계서';
   const heading = stageOf(stage);
   return heading?.title ?? heading?.name ?? '그림';
 }

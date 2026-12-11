@@ -26,6 +26,7 @@ import { idOf } from './ids.js';
 import { Problem } from './problem.js';
 import { openPins, pinBody } from './pins.js';
 import { REVIEW_KINDS_SQL } from './picture-review.js';
+import { canonicalStage } from '../web/stage-keys.js';
 
 // AgentTodo's maxItems, and TodoReflection.change_sets'.
 const LISTED = 5000;
@@ -105,7 +106,7 @@ function statementsOf(store) {
       // A diagram's last drawing, passing over one kept for a source left out (see drawing.js).
       lastDrawing: store.prepare('SELECT snapshot_id FROM drawings WHERE diagram_id = ? AND source_digest <> ? ORDER BY id DESC LIMIT 1'),
       rest: store.prepare(
-        "SELECT b.body FROM snapshot_files f JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE f.snapshot_id = ? AND f.path = '/snapshot'",
+        "SELECT b.body FROM snapshot_files f JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE f.snapshot_id = ? AND f.path IN ('/snapshot', '/snapshot/0.4') ORDER BY f.path",
       ),
     };
     prepared.set(store, statements);
@@ -136,12 +137,14 @@ export function diagramPart(store, diagram, parts = new Map()) {
   const snapshot = Number(drawing.snapshot_id);
   if (!parts.has(snapshot)) {
     const found = new Map();
-    const rest = statements.rest.get(snapshot);
-    const pictures = rest === undefined ? [] : JSON.parse(rest.body).pictures;
+    const pictures = statements.rest.all(snapshot).flatMap(({ body }) => {
+      const list = JSON.parse(body).pictures;
+      return Array.isArray(list) ? list : [];
+    });
     for (const picture of Array.isArray(pictures) ? pictures : []) {
       const part = picture?.part ?? '';
       if (typeof picture?.key === 'string' && typeof part === 'string' && part.length <= PART_LENGTH && PART.test(part)) {
-        found.set(`${picture.stage}\n${picture.key}`, part);
+        found.set(`${canonicalStage(picture.stage)}\n${picture.key}`, part);
       }
     }
     parts.set(snapshot, found);

@@ -11,6 +11,8 @@ import { pictureOf, refreshBoardFonts, scrollFlowStart, updateContextHeads } fro
 import { placement } from './relayout.js';
 import { cleanReviewTree, contextNamesOf, DDD_REFERENCE_KINDS, documentReferences, documentText, reviewContextText, reviewName, reviewText } from './review-text.js';
 import { stageOf, STAGES } from './stages.js';
+import { hasLegacyApproval, stageEvidence } from './stage-evidence.js';
+import { matchesScreenScope } from './stage-keys.js';
 import { boxMetrics, canvasFit, centerCanvas, clampZoom, dragCanvas, MAX_ZOOM, MIN_ZOOM, viewerZoomControls, wheelZoom, zoomScroll, zoomStep } from './zoom.js';
 
 // Stable DOM slots within one drawing; a viewport change does not change their order.
@@ -34,9 +36,12 @@ const FIT_TOO_LARGE = '그림이 너무 커서 전체를 한 화면에 담지 �
 const QA_STATUS = /^#[\da-z][\w-]*$/i;
 const API_ROUTE_NAME = /^(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|TRACE)\s+\//i;
 
-export function firstPicture(row) {
-  const active = (row?.diagrams ?? []).filter((diagram) => !diagram.removed);
-  return active.find((diagram) => reviewKind(diagram.kind)) ?? active[0] ?? row?.diagrams?.[0] ?? null;
+export function firstPicture(row, scope = null) {
+  const diagrams = (row?.diagrams ?? []).filter((diagram) => !scope || matchesScreenScope(diagram, scope));
+  const active = diagrams.filter((diagram) => !diagram.removed);
+  return active.find((diagram) => reviewKind(diagram.kind))
+    ?? (row?.stage === 'wireframe' ? active.find((diagram) => diagram.kind === 'sitemap') : null)
+    ?? active[0] ?? diagrams[0] ?? null;
 }
 
 export function reviewStatus(diagram) {
@@ -48,9 +53,12 @@ export function reviewStatus(diagram) {
 }
 
 export function stageReviewLabel(row) {
+  if (row.legacy_unsupplied && row.state === 'not_sent') return '이전 형식에는 없음';
   if (row.review === 'paused') return '확정 취소됨 · 봇 멈춤';
   if (row.review === 'owner_turn') return row.diagrams?.some((item) => reviewKind(item.kind) && item.confirmation === 'invalidated')
     ? '확정 후 바뀜 · 사용자님 차례' : '사용자님 차례';
+  if (hasLegacyApproval(row) && row.state === 'passed') return '통과 · 옛 단계 승인';
+  if (hasLegacyApproval(row) && row.state !== 'changed_since_pass') return '옛 단계 승인 · 미통과';
   const review = firstPicture(row);
   if (!review) return { passed: '통과', changed_since_pass: '통과 뒤 바뀜', open: '진행 중' }[row.state] ?? '아직 없어요';
   if (reviewKind(review.kind) && ['confirmed', 'recorded'].includes(review.confirmation)) return '확정됨';
@@ -151,7 +159,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const discussion = diagram?.threads?.find((thread) => thread.state === 'open');
   const hasChanges = diagram?.since_confirmation || diagram?.overlays?.some((change) => change.state === 'accepted');
   const reviewed = !comparison && diagram && reviewKind(diagram.kind) && !diagram.removed;
-  const visual = diagram && (SVG_KINDS.has(diagram.kind) || diagram.kind === 'screen_states' || diagram.kind === 'mockup');
+  const visual = diagram && (SVG_KINDS.has(diagram.kind) || ['screen_states', 'mockup', 'wireframe_page'].includes(diagram.kind));
   const drawable = diagram?.drawing?.status === 'drawn' && !diagram.removed;
   const shownDrawing = drawable ? diagram.drawing.id : diagram?.last_drawn?.id;
   const mayPin = reviewed && Boolean(shownDrawing);
@@ -168,17 +176,17 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   const comparisonDetail = comparison ? h('aside', { class: 'panel-col comparison-detail', id: 'comparison-detail', tabindex: '-1', 'aria-label': '확정 이후 변경 내역' }) : null;
   const comparisonMeta = comparison ? h('div', { class: 'comparison-meta' }) : null;
   const close = onClose ? button('닫기', onClose, { class: 'btn tertiary review-control review-close' }) : null;
-  const root = h('section', { class: 'picture-viewer', 'aria-label': title, 'data-picture-kind': diagram?.kind },
+  const root = h('section', { class: 'picture-viewer', 'aria-label': title, 'data-picture-kind': diagram?.kind, 'data-picture-stage': row.stage },
     viewerHeading(stage, title, [
         discussion ? h('a', { class: 'btn tertiary review-control',
           href: stageHref(project, row.part, row.stage, { diagram: diagram.id, thread: discussion.id }) }, '이 그림의 미해결 댓글과 답글 보기') : null,
         hasChanges && !comparison ? h('a', { class: 'btn tertiary review-control',
           href: changesHref(project, row.part, row.stage, { diagram: diagram.id }) },
         diagram.since_confirmation ? '그림 확정 이후 변경 내역 보기' : '반영 대기 변경 내역 보기') : null,
-        row.stage === '01-domain' && workshopOpen ? h('a', { class: 'btn tertiary review-control', href: stageHref(project, row.part, row.stage) }, '도메인 워크숍') : null,
+      row.stage === 'domain' && workshopOpen ? h('a', { class: 'btn tertiary review-control', href: stageHref(project, row.part, row.stage) }, '도메인 워크숍') : null,
         comparison ? h('a', { class: 'btn tertiary review-control', href: target }, '그림으로') : null,
         onClose ? h('a', { class: 'btn tertiary review-control', href: target, target: '_blank', rel: 'noopener', 'aria-label': '크게 보기 (새 탭)' }, '크게 보기') : null], 'h1', null, close),
-    controls, domainSwitch,
+    stageEvidence(row), controls, domainSwitch,
     comparisonMeta,
     row.diagrams?.length > 1 ? h('nav', { class: 'review-variants', 'aria-label': '이 단계의 그림' },
       row.diagrams.map((other) => h('a', {
@@ -195,7 +203,9 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     h('div', { class: reviewed || comparison ? 'review-content with-pins' : 'review-content' },
       h('div', { class: 'review-media' }, pictureSlot), reviewed ? side : comparisonDetail));
   if (!diagram) {
-    fill(pictureSlot, h('p', { class: 'empty' }, '아직 보낸 것이 없어요.'));
+    if (!(row.stage === 'service-flow' && row.legacy_unsupplied)) {
+      fill(pictureSlot, h('p', { class: 'empty' }, '아직 보낸 것이 없어요.'));
+    }
     return { element: root, end: noop };
   }
 
@@ -404,8 +414,13 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
   function drawPicture() {
     const initial = view === null;
     const viewReadBefore = Boolean(view?.svg);
-    if (!visual) { fill(pictureSlot, documentView(display, row.stage === '12-qa')); return; }
-    if (diagram.kind === 'mockup') {
+    if (!visual) {
+      fill(pictureSlot, diagram.kind === 'integration_document'
+        ? h('pre', { class: 'integration-text' }, (display.elements ?? []).map((element) => element.detail?.text ?? '').join(''))
+        : documentView(display, row.stage === 'qa'));
+      return;
+    }
+    if (diagram.kind === 'mockup' || diagram.kind === 'wireframe_page') {
       frame = mockupFrame({ diagram: display, shell, large, onEscape: onClose, review: reviewed ? {
         choosePoint, onReady(ready) { frameReady = ready; drawControls(); },
       } : null });

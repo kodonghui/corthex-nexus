@@ -142,10 +142,10 @@ paths:
                   value:
                     title: This snapshot format is not known
                     status: 400
-                    detail: NEXUS takes the snapshot formats corthex-hub/0.2 and corthex-hub/0.3
+                    detail: NEXUS takes the snapshot formats corthex-hub/0.2 and corthex-hub/0.3 and corthex-hub/0.4
                     code: unsupported_format
                     traceId: "169bc015ddfa3aab"
-                    versions: [corthex-hub/0.2, corthex-hub/0.3]
+                    versions: [corthex-hub/0.2, corthex-hub/0.3, corthex-hub/0.4]
         "401":
           description: "Refused: no valid credential or sign-in"
           content:
@@ -282,7 +282,7 @@ paths:
                     project: demo
                     default_commit: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
                     revision: 4
-                    formats: [corthex-hub/0.2, corthex-hub/0.3]
+                    formats: [corthex-hub/0.2, corthex-hub/0.3, corthex-hub/0.4]
                     format: corthex-hub/0.3
         "401":
           description: "Refused: no valid credential or sign-in"
@@ -326,6 +326,7 @@ paths:
                     detail: no project space has this name
                     code: project_not_found
                     traceId: b953e0413d07a1ac
+                    formats: [corthex-hub/0.2, corthex-hub/0.3, corthex-hub/0.4]
         default:
           description: Any other error
           content:
@@ -488,7 +489,7 @@ paths:
                       entries:
                         - id: nc_6t9w2z5c8f1j
                           part: ""
-                          stage: "05-erd"
+                          stage: "erd"
                           diagram: dg_2b4c6d8e0f1g
                           item: TBL-146
                           target: element
@@ -505,7 +506,7 @@ paths:
                       entries:
                         - id: ne_8h2j4k6m8n0p
                           part: ""
-                          stage: "05-erd"
+                          stage: "erd"
                           diagram: dg_2b4c6d8e0f1g
                           task: reflect
                           made_at: "2026-11-23T01:40:00.000Z"
@@ -524,7 +525,7 @@ paths:
                       entries:
                         - id: nk_5d7f9g1h3j5k
                           part: ""
-                          stage: "05-erd"
+                          stage: "erd"
                           diagram: dg_2b4c6d8e0f1g
                           version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
                           state: passed
@@ -666,7 +667,7 @@ paths:
                   value:
                     id: nc_6t9w2z5c8f1j
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     drawing: dw_7a9b1c3d5e7f
                     version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -785,7 +786,7 @@ paths:
                   value:
                     id: np_3k7m1q9r2s4t
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     drawing: dw_7a9b1c3d5e7f
                     version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -904,7 +905,7 @@ paths:
                   value:
                     id: ne_8h2j4k6m8n0p
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     task: reflect
                     state: waiting
@@ -1019,7 +1020,7 @@ paths:
                   value:
                     id: nk_5d7f9g1h3j5k
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     drawing: dw_7a9b1c3d5e7f
                     version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -1407,7 +1408,7 @@ paths:
                   value:
                     id: nc_6t9w2z5c8f1j
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     drawing: dw_7a9b1c3d5e7f
                     version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -2196,7 +2197,7 @@ paths:
                   value:
                     id: np_3k7m1q9r2s4t
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     drawing: dw_7a9b1c3d5e7f
                     version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -2475,7 +2476,7 @@ paths:
                     proposal:
                       id: np_3k7m1q9r2s4t
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       drawing: dw_7a9b1c3d5e7f
                       version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -2678,7 +2679,7 @@ paths:
                     edit:
                       id: ne_8h2j4k6m8n0p
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       task: reflect
                       state: in_review
@@ -2701,7 +2702,7 @@ paths:
                     edit:
                       id: ne_8h2j4k6m8n0p
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       task: reflect
                       state: reported
@@ -2915,7 +2916,7 @@ paths:
                     checkpoint:
                       id: nk_5d7f9g1h3j5k
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       drawing: dw_7a9b1c3d5e7f
                       version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -3603,7 +3604,7 @@ paths:
                       - kind: proposal
                         project: demo
                         part: ""
-                        stage: "05-erd"
+                        stage: "erd"
                         diagram: dg_2b4c6d8e0f1g
                         diagram_name: ERD
                         thread: nc_6t9w2z5c8f1j
@@ -3613,7 +3614,7 @@ paths:
                       - kind: confirm
                         project: demo
                         part: ""
-                        stage: "05-erd"
+                        stage: "erd"
                         diagram: dg_2b4c6d8e0f1g
                         diagram_name: ERD
                         thread: null
@@ -3714,7 +3715,7 @@ paths:
                     pushed_at: "2026-11-23T01:30:00.000Z"
                     parts: []
                     stages:
-                      - stage: "05-erd"
+                      - stage: "erd"
                         part: ""
                         state: open
                         passed_at: null
@@ -3729,7 +3730,7 @@ paths:
                             open_threads: 1
                     tool_links:
                       - id: tl_3d5f7h9k1m3n
-                        scope: "02-prd"
+                        scope: "requirements"
                         tool: notion
                         url: "https://www.notion.so/example-0123456789abcdef"
                         status: null
@@ -3832,7 +3833,7 @@ paths:
                     id: dg_2b4c6d8e0f1g
                     project: demo
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     kind: erd
                     name: ERD
                     removed: false
@@ -3862,7 +3863,7 @@ paths:
                     overlays:
                       - id: np_3k7m1q9r2s4t
                         part: ""
-                        stage: "05-erd"
+                        stage: "erd"
                         diagram: dg_2b4c6d8e0f1g
                         drawing: dw_7a9b1c3d5e7f
                         version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -3971,8 +3972,8 @@ paths:
   /api/projects/{project}/diagrams/{diagram}/page:
     get:
       operationId: getMockupPage
-      summary: Open a mockup page
-      description: "The HTML of a stage-09 mockup as the hub sent it, from the diagram's current drawing or, when that failed, its last good one (SPEC-009). It is served apart from NEXUS, as text/html; charset=utf-8: the Content-Security-Policy makes it a sandbox in which its scripts run but which has no NEXUS origin, so they reach neither NEXUS's cookies nor its API, and the page itself loads nothing from the network; only a NEXUS page may frame it. The diagram view first requests the page itself and reads only its status, stopping the transfer once the status arrives, because a page cannot read the status of a frame; it opens the page in an iframe with sandbox allow-scripts and nothing more only on 200, and lists the mockup's elements from API-265, its tokens, beside it. A page the mockup navigates its frame to is outside this policy, and text typed into the mockup can leave with that navigation, which no header stops; so a bar above the frame always marks it as a mockup page, NEXUS never asks for a sign-in inside it, and the view watches the frame: when it loads a second document, the view opens the mockup page again once and says that the mockup tried to open another page, and a second time it stops with \"The mockup keeps opening other pages\" and an Open again button. The Content-Security-Policy also sandboxes the page when it is opened in a tab of its own. Fonts the page loads from the network do not load."
+      summary: Open a mockup or wireframe page
+      description: "The HTML of a mockup or keyed wireframe page as the hub sent it, from the diagram's current drawing or, when that failed, its last good one (SPEC-009). It is served apart from NEXUS, as text/html; charset=utf-8: the Content-Security-Policy makes it a sandbox in which its scripts run but which has no NEXUS origin, so they reach neither NEXUS's cookies nor its API, and the page itself loads nothing from the network; only a NEXUS page may frame it. The diagram view first requests the page itself and reads only its status, stopping the transfer once the status arrives, because a page cannot read the status of a frame; it opens the page in an iframe with sandbox allow-scripts and nothing more only on 200, and lists the mockup's elements from API-265, its tokens, beside it. A page the mockup navigates its frame to is outside this policy, and text typed into the mockup can leave with that navigation, which no header stops; so a bar above the frame always identifies the preview, NEXUS never asks for a sign-in inside it, and the view watches the frame: when it loads a second document, the view opens the mockup page again once and says that the mockup tried to open another page, and a second time it stops with \"The mockup keeps opening other pages\" and an Open again button. The Content-Security-Policy also sandboxes the page when it is opened in a tab of its own. Fonts the page loads from the network do not load."
       tags: [owner]
       x-corthex:
         id: API-293
@@ -4193,7 +4194,7 @@ paths:
                   value:
                     id: nc_6t9w2z5c8f1j
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     drawing: dw_7a9b1c3d5e7f
                     version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -4321,7 +4322,7 @@ paths:
                   value:
                     id: nc_6t9w2z5c8f1j
                     part: ""
-                    stage: "05-erd"
+                    stage: "erd"
                     diagram: dg_2b4c6d8e0f1g
                     drawing: dw_7a9b1c3d5e7f
                     version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -5091,7 +5092,7 @@ paths:
                     change_set:
                       id: np_3k7m1q9r2s4t
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       drawing: dw_7a9b1c3d5e7f
                       version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -5304,7 +5305,7 @@ paths:
                     change_set:
                       id: np_3k7m1q9r2s4t
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       drawing: dw_7a9b1c3d5e7f
                       version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -5508,7 +5509,7 @@ paths:
                     change_set:
                       id: np_3k7m1q9r2s4t
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       drawing: dw_7a9b1c3d5e7f
                       version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -5748,7 +5749,7 @@ paths:
                     change_set:
                       id: np_3k7m1q9r2s4t
                       part: ""
-                      stage: "05-erd"
+                      stage: "erd"
                       diagram: dg_2b4c6d8e0f1g
                       drawing: dw_7a9b1c3d5e7f
                       version: "5f2c8a1e9b0d4c7a3e6f8b2d1c0a9e8f7b6d5c4a"
@@ -7274,7 +7275,7 @@ paths:
                 linked:
                   value:
                     id: tl_3d5f7h9k1m3n
-                    scope: "02-prd"
+                    scope: "requirements"
                     tool: notion
                     url: "https://www.notion.so/example-0123456789abcdef"
                     status: null
@@ -7290,7 +7291,7 @@ paths:
                 exists:
                   value:
                     id: tl_3d5f7h9k1m3n
-                    scope: "02-prd"
+                    scope: "requirements"
                     tool: notion
                     url: "https://www.notion.so/example-0123456789abcdef"
                     status: null
@@ -11025,16 +11026,23 @@ components:
       pattern: "^(?:[A-Z][A-Z0-9]*-[0-9]{1,6})?$"
     Stage:
       type: string
+      enum: ["brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
+      description: One of the fifteen CORTHEX stages, in display order.
+    LegacyStage:
+      type: string
       enum: ["01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
-      description: One of the thirteen CORTHEX stages.
+    StageInput:
+      type: string
+      enum: ["brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation", "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
+      description: A stage or a legacy alias; responses use the current key.
     PictureStage:
       type: string
-      enum: ["01-domain", "03-user-flow", "05-erd", "07-sitemap", "08-screen-states", "09-mockup"]
-      description: "A stage the hub sends a picture source for: 01, 05 and 07 in corthex-hub/0.2, and also 03, 08 and 09 in corthex-hub/0.3. A 0.2 snapshot with a picture of stage 03, 08 or 09 is invalid_snapshot."
+      enum: ["domain", "user-flow", "service-flow", "erd", "wireframe", "integration", "mockup", "01-domain", "03-user-flow", "05-erd", "07-sitemap", "08-screen-states", "09-mockup"]
+      description: A format-specific stage carrying an interpreted picture or a keyed file.
     ProposalStage:
       type: string
-      enum: ["01-domain", "03-user-flow", "05-erd", "07-sitemap", "08-screen-states"]
-      description: "A stage that takes AI proposals: a picture stage other than 09, whose mockup page takes no overlay and whose tokens have no trace ID; an agent comments on a mockup instead. A stage with no drawn picture, such as one shown as an item table, answers not_drawn."
+      enum: ["domain", "user-flow", "erd", "wireframe", "01-domain", "03-user-flow", "05-erd", "07-sitemap", "08-screen-states"]
+      description: "A stage that takes AI proposals on its domain, user flow, ERD, sitemap or screen-state drawing; other files take comments instead. A stage with no drawn picture, such as one shown as an item table, answers not_drawn."
     Part:
       type: string
       description: A part of the project, or the empty string for the project as a whole.
@@ -11215,6 +11223,14 @@ components:
           type: integer
           minimum: 1
           maximum: 1000000
+        formats:
+          description: Optional capability advertisement on an authenticated held lookup for a missing project.
+          type: array
+          items:
+            $ref: "#/components/schemas/FormatName"
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
         versions:
           type: array
           items:
@@ -11261,26 +11277,160 @@ components:
           $ref: "#/components/schemas/WorkshopId"
     Snapshot:
       type: object
-      description: The snapshot of the pinned corthex-hub, as it sends it. Only the fields NEXUS reads are listed; it keeps the others as they come.
+      description: The snapshot of the pinned corthex-hub. Legacy stage references are indexed under the current keys; original evidence and source bytes are preserved. 0.4 has all fifteen stages and their orders.
       required: [schema, generator, generated_at, project, repos, stages, items, checks, pictures]
       additionalProperties: true
       if:
         required: [schema]
         properties:
           schema:
-            const: corthex-hub/0.2
+            const: corthex-hub/0.4
       then:
+        properties:
+          stages:
+            required: ["brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
+            additionalProperties: false
+            properties:
+              brief:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 1
+              domain:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 2
+              requirements:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 3
+              user-flow:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 4
+              service-flow:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 5
+              wireframe:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 6
+                  screens:
+                    type: string
+                    minLength: 1
+                    maxLength: 300
+                  screen_source:
+                    $ref: "#/components/schemas/ScreenSource"
+              functional-spec:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 7
+              erd:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 8
+              api:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 9
+              integration:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 10
+              wbs:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 11
+              mockup:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 12
+              development:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 13
+              qa:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 14
+              presentation:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    const: 15
+          items:
+            items:
+              properties:
+                stage:
+                  $ref: "#/components/schemas/Stage"
+          checks:
+            items:
+              properties:
+                stage:
+                  $ref: "#/components/schemas/Stage"
+          pictures:
+            items:
+              properties:
+                stage:
+                  enum: ["domain", "user-flow", "service-flow", "erd", "wireframe", "integration", "mockup"]
+          left_out:
+            items:
+              required: [stage]
+              properties:
+                stage:
+                  $ref: "#/components/schemas/Stage"
+      else:
         properties:
           pictures:
             items:
               properties:
                 stage:
-                  enum: ["01-domain", "05-erd", "07-sitemap"]
+                  enum: ["01-domain", "03-user-flow", "05-erd", "07-sitemap", "08-screen-states", "09-mockup"]
+        if:
+          properties:
+            schema:
+              const: corthex-hub/0.2
+        then:
+          properties:
+            pictures:
+              items:
+                properties:
+                  stage:
+                    enum: ["01-domain", "05-erd", "07-sitemap"]
       properties:
         schema:
           type: string
-          enum: [corthex-hub/0.2, corthex-hub/0.3]
-          description: "The snapshot format. corthex-hub/0.3 adds the picture sources of stages 03, 08 and 09, one picture per file, each with key; a hub sends it only to a server whose held commit (API-243) lists it in formats. Another format gets unsupported_format."
+          enum: [corthex-hub/0.2, corthex-hub/0.3, corthex-hub/0.4]
+          description: "The snapshot format. 0.2 and 0.3 use the legacy keys; 0.4 uses fifteen current keys and the stage order. A current-layout hub sends 0.4 only when the authenticated held answer (including project_not_found) advertises it. A first send still requires the owner-authorized hub command."
         generator:
           type: string
           maxLength: 40
@@ -11360,12 +11510,12 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 300
-                description: "In corthex-hub/0.3, the repository path of the source file of a picture of stage 03, 08 or 09, which has one picture per file. NEXUS keeps it as the diagram's source_key (TBL-151); a picture of those stages without it is invalid_snapshot. Translation copies, such as a .ko.md beside its .md, are not sent."
+                description: "The repository path for a keyed picture. A 0.4 wireframe has two distinct slots: without key it is the interpreted sitemap, with key it is a screen definition or HTML wireframe. Translation copies such as .ko.md beside .md are not sent."
               commit:
                 $ref: "#/components/schemas/Commit"
               source:
                 type: object
-                description: "For stages 01, 05 and 07, the pinned hub's parsed picture. For stages 03, 08 and 09, text: the whole text of the file that key names, which NEXUS parses itself (the Mermaid flow of a user flow, the state table of a screen definition, the HTML of a mockup page)."
+                description: "For interpreted pictures, the hub's format-1 object; for keyed pictures, text is the whole file. HTML is previewed only in a sandbox."
                 additionalProperties: true
                 properties:
                   text:
@@ -11375,12 +11525,32 @@ components:
               required: [stage]
               properties:
                 stage:
-                  enum: ["03-user-flow", "08-screen-states", "09-mockup"]
+                  enum: ["03-user-flow", "08-screen-states", "09-mockup", "user-flow", "service-flow", "integration", "mockup"]
             then:
               required: [key]
               properties:
                 source:
                   required: [text]
+            else:
+              if:
+                required: [stage, key]
+                properties:
+                  stage:
+                    const: wireframe
+              then:
+                properties:
+                  source:
+                    required: [text]
+              else:
+                if:
+                  required: [stage]
+                  properties:
+                    stage:
+                      enum: ["domain", "erd"]
+                then:
+                  properties:
+                    key:
+                      maxLength: 0
           maxItems: 1000
         left_out:
           type: array
@@ -11492,7 +11662,7 @@ components:
           $ref: "#/components/schemas/ProjectName"
         formats:
           type: array
-          description: The snapshot formats this server takes. A hub sends corthex-hub/0.3 only when it is listed; the pinned hub 0.6.0 of the push job reads formats and format, and the published 0.5.x of sessions reads only default_commit and sends 0.2. A later server may list formats this contract does not name, so a hub picks the newest one it knows.
+          description: The snapshot formats this server takes. Old-layout projects negotiate 0.2 or 0.3; current-layout projects require an explicit 0.4 advertisement. A later server may list formats the hub does not know.
           items:
             $ref: "#/components/schemas/FormatName"
           minItems: 1
@@ -12399,7 +12569,7 @@ components:
         part:
           $ref: "#/components/schemas/Part"
         stage:
-          $ref: "#/components/schemas/Stage"
+          $ref: "#/components/schemas/StageInput"
         diagram:
           $ref: "#/components/schemas/DiagramId"
           description: "The diagram, for a stage with more than one (stages 03, 08 and 09 have one per file). Without it the item picks the one diagram of the stage that holds it, and a comment with no item goes on the stage's first diagram by name, the one the stage's address opens; an item that several diagrams hold gets diagram_ambiguous."
@@ -12516,7 +12686,7 @@ components:
           maxLength: 1000000
         source_path:
           type: string
-          description: "The repository path of the file that source_text is the whole proposed text of, as the hub's picture names its files, such as db/nexus.sql. NEXUS reads source_text as that file and keeps what the drawing read from its other files. A drawing read from several files needs it; where the drawing reads one file it may be left out, and when sent it names that file. A path that names no file the drawing reads is refused as invalid_request. It comes only with source_text and is not kept."
+          description: "The repository path of the file that source_text is the whole proposed text of, as the hub's picture names its files, such as db/nexus.sql. NEXUS reads source_text as that file and keeps what the drawing read from its other files. For a current wireframe proposal without diagram or comment, the path first selects the matching sitemap or Markdown screen definition within the requested part, then the items select its drawing. HTML wireframe previews take comments, not trace-item proposals. A drawing read from several files needs it; where the drawing reads one file it may be left out, and when sent it names that file. A path that names no file the drawing reads is refused as invalid_request. It comes only with source_text and is not kept."
           minLength: 1
           maxLength: 300
         comment:
@@ -12721,7 +12891,7 @@ components:
         stages_passed:
           type: integer
           minimum: 0
-          maximum: 13
+          maximum: 15
     ProjectList:
       type: object
       required: [projects, backup]
@@ -12814,9 +12984,11 @@ components:
       properties:
         id:
           $ref: "#/components/schemas/DiagramId"
+        legacy_stage:
+          $ref: "#/components/schemas/LegacyStage"
         kind:
           type: string
-          enum: [ddd_board, erd, user_flow, sitemap, screen_states, mockup, item_table]
+          enum: [ddd_board, erd, user_flow, sitemap, screen_states, mockup, item_table, wireframe_page, integration_document]
         name:
           type: string
           maxLength: 200
@@ -12857,11 +13029,93 @@ components:
           anyOf:
             - $ref: "#/components/schemas/Time"
             - type: "null"
+        source:
+          type: string
+          description: The primary repository source path; its text is not promised by this field.
+        screens:
+          type: string
+          description: The separate wireframe screen source path.
+        screen_source:
+          $ref: "#/components/schemas/ScreenSource"
+        legacy_unsupplied:
+          type: boolean
+          description: No corresponding stage existed in the legacy layout.
+        record_state:
+          type: string
+          enum: [unknown, not_started, in_progress, skipped, done]
+        checkpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/RepositoryCheckpoint"
+        legacy_passes:
+          type: array
+          items:
+            type: object
+            required: [legacy, passed_at, changed_at]
+            additionalProperties: false
+            properties:
+              legacy:
+                $ref: "#/components/schemas/LegacyStage"
+              passed_at:
+                $ref: "#/components/schemas/Time"
+              changed_at:
+                anyOf:
+                  - $ref: "#/components/schemas/Time"
+                  - type: "null"
         diagrams:
           type: array
           items:
             $ref: "#/components/schemas/DiagramSummary"
           maxItems: 500
+    RepositoryCheckpoint:
+      type: object
+      required: [approved, date]
+      additionalProperties: false
+      properties:
+        approved:
+          type: string
+        date:
+          type: string
+        by:
+          type: string
+        where:
+          type: string
+        nexus:
+          type: string
+        legacy:
+          $ref: "#/components/schemas/LegacyStage"
+    ScreenSource:
+      type: object
+      description: Source metadata of the screen definitions, separate from the sitemap. If source is present it names the same path as screens.
+      additionalProperties: true
+      properties:
+        source:
+          type: string
+          minLength: 1
+          maxLength: 300
+        source_state:
+          type: string
+          maxLength: 300
+        repo:
+          type: string
+          maxLength: 300
+        default_source:
+          type: boolean
+        skip:
+          type: boolean
+        read:
+          type: boolean
+        files:
+          type: integer
+          minimum: 0
+        items:
+          type: integer
+          minimum: 0
+        skipped:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
     ToolLink:
       type: object
       required: [id, scope, tool, url, status, status_read_at, added_at]
@@ -12871,7 +13125,7 @@ components:
           $ref: "#/components/schemas/ToolLinkId"
         scope:
           type: string
-          enum: [project, "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
+          enum: [project, "brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation"]
         tool:
           type: string
           enum: [notion, jira]
@@ -12925,7 +13179,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StageState"
-          maxItems: 663
+          maxItems: 765
         tool_links:
           type: array
           items:
@@ -13097,7 +13351,7 @@ components:
           $ref: "#/components/schemas/Stage"
         kind:
           type: string
-          enum: [ddd_board, erd, user_flow, sitemap, screen_states, mockup, item_table]
+          enum: [ddd_board, erd, user_flow, sitemap, screen_states, mockup, item_table, wireframe_page, integration_document]
         name:
           type: string
           maxLength: 200
@@ -13481,7 +13735,7 @@ components:
       properties:
         scope:
           type: string
-          enum: [project, "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
+          enum: [project, "brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd", "api", "integration", "wbs", "mockup", "development", "qa", "presentation", "01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd", "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs", "11-development", "12-qa", "13-presentation"]
         url:
           $ref: "#/components/schemas/Link"
     Removed:

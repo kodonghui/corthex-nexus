@@ -30,7 +30,7 @@ const TIME = '2026-11-24T01:00:00.000Z';
 const P = 'reading-club';
 const WS = 'ws_000000000001';
 const BOARD = 'dg_0000000000b1';
-const STAGE_IDS = ['01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap', '08-screen-states', '09-mockup', '10-wbs', '11-development', '12-qa', '13-presentation'];
+const STAGE_IDS = ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api', 'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation'];
 const HEADER = {
   '/api/projects': json(200, { projects: [], backup: null }),
   '/api/todo': json(200, { entries: [], backup: null }),
@@ -38,7 +38,7 @@ const HEADER = {
 const PROJECT_PATH = `/api/projects/${P}`;
 const WORKSHOP_PATH = `${PROJECT_PATH}/workshop`;
 const DIAGRAM_PATH = `${PROJECT_PATH}/diagrams/${BOARD}`;
-const STAGE_PATH = `/p/${P}/_/01-domain`;
+const STAGE_PATH = `/p/${P}/_/domain`;
 
 // A sticky note as API-285 lists it; id is its number.
 const noteOf = (id, step, kind, text, x, y, fields = {}) => ({
@@ -75,8 +75,8 @@ function projectOf({ workshop = { id: WS, state: 'open' }, diagrams = true } = {
   return {
     name: P, title: '독서 모임 앱', repository: 'https://github.com/example/demo', revision: 3, commit: 'a'.repeat(40), pushed_at: TIME, parts: [],
     stages: STAGE_IDS.map((stage) => ({
-      stage, part: '', state: stage === '01-domain' && diagrams ? 'open' : 'not_sent', passed_at: null,
-      diagrams: stage === '01-domain' && diagrams
+      stage, part: '', state: stage === 'domain' && diagrams ? 'open' : 'not_sent', passed_at: null,
+      diagrams: stage === 'domain' && diagrams
         ? [{ id: BOARD, kind: 'ddd_board', name: 'DDD board', removed: false, drawn: true, confirmation: 'none', waiting: 0, open_threads: 0 }]
         : [],
     })),
@@ -91,7 +91,7 @@ const BOARD_ELEMENTS = stored('ddd-board-expected.json').elements.map((element) 
   status: element.status ?? null, detail: element.detail ?? {}, position: null,
 }));
 const DIAGRAM = {
-  id: BOARD, project: P, part: '', stage: '01-domain', kind: 'ddd_board', name: 'DDD board', removed: false,
+  id: BOARD, project: P, part: '', stage: 'domain', kind: 'ddd_board', name: 'DDD board', removed: false,
   drawing: { id: 'dw_0000000000b1', revision: 3, version: 'a'.repeat(40), status: 'drawn', failed_at: null, drawn_at: TIME },
   last_drawn: null, elements: BOARD_ELEMENTS, overlays: [], since_confirmation: null, confirmation: null, threads: [],
 };
@@ -667,7 +667,7 @@ describe('SCR-145 workshop', () => {
     for (const workshop of [workshopOf({ state: 'closed' }), null]) {
       const page = await openBoard({ world: { workshop } });
       try {
-        assert.deepEqual(texts(page, 'h1'), ['도메인']);
+        assert.deepEqual(texts(page, 'h1'), ['도메인 탐색']);
         assert.ok(texts(page, 'b').includes(message('workshop_closed')));
         assert.ok(texts(page, 'button').includes('새로 고침'));
       } finally {
@@ -770,7 +770,7 @@ describe('SCR-145 workshop against the server', () => {
       responses.note(action, { status: response.status, headers: Object.fromEntries(response.headers), text, json: JSON.parse(text) });
       return new Response(text, { status: response.status, headers: response.headers });
     };
-    const page = await openPage(`/p/${name}/_/01-domain`, { search, answers, session });
+    const page = await openPage(`/p/${name}/_/domain`, { search, answers, session });
     page.asked = asked;
     return page;
   }

@@ -13,25 +13,25 @@ import { openStore } from '../src/store.js';
 import { dddBoard } from '../src/ddd-board.js';
 import { readDomainPicture } from '../src/domain-picture.js';
 import { seed } from '../test/seed.js';
-import { localGate } from '../test/support.js';
+import { localGate, newId } from '../test/support.js';
 
 export const project = '/p/interaction-demo';
-export const domain = project + '/_/01-domain';
-export const contextDemo = '/p/context-demo/_/01-domain';
-export const contextReview = '/p/context-map-review/_/01-domain';
-export const contextLegacy = '/p/context-legacy/_/01-domain';
-export const wideLegacy = '/p/wide-legacy/_/01-domain';
-export const looseFlow = '/p/loose-flow/_/01-domain';
-export const fallbackFlow = '/p/fallback-flow/_/01-domain';
-export const savedCrossFlow = '/p/saved-cross-flow/_/01-domain';
-export const sideBySideFlow = '/p/side-by-side-flow/_/01-domain';
-export const contextMove = '/p/context-move/_/01-domain';
-export const contextLegacyRemoved = '/p/context-legacy-removed/_/01-domain';
-export const document = project + '/_/02-prd';
-export const flow = project + '/_/03-user-flow';
-export const erd = project + '/_/05-erd';
-export const mockup = project + '/_/09-mockup';
-export const qa = project + '/_/12-qa';
+export const domain = project + '/_/domain';
+export const contextDemo = '/p/context-demo/_/domain';
+export const contextReview = '/p/context-map-review/_/domain';
+export const contextLegacy = '/p/context-legacy/_/domain';
+export const wideLegacy = '/p/wide-legacy/_/domain';
+export const looseFlow = '/p/loose-flow/_/domain';
+export const fallbackFlow = '/p/fallback-flow/_/domain';
+export const savedCrossFlow = '/p/saved-cross-flow/_/domain';
+export const sideBySideFlow = '/p/side-by-side-flow/_/domain';
+export const contextMove = '/p/context-move/_/domain';
+export const contextLegacyRemoved = '/p/context-legacy-removed/_/domain';
+export const document = project + '/_/requirements';
+export const flow = project + '/_/user-flow';
+export const erd = project + '/_/erd';
+export const mockup = project + '/_/mockup';
+export const qa = project + '/_/qa';
 export const question = '그림에서 사용자가 처음 누르는 곳은 어디인가요?';
 export const qaReference = 'REQ-071, SPEC-032·040·041·042';
 export const qaTitle = '읽기 전용 요청만';
@@ -74,9 +74,9 @@ function populate(db, contextReferences) {
   const data = seed(db);
   const space = data.project('interaction-demo', { title: projectTitle });
   for (const [stage, kind, node] of [
-    ['01-domain', 'ddd_board', 'event'], ['02-prd', 'item_table', 'row'],
-    ['03-user-flow', 'user_flow', 'step'], ['05-erd', 'erd', 'table'],
-    ['09-mockup', 'mockup', 'token'], ['12-qa', 'item_table', 'row'],
+    ['domain', 'ddd_board', 'event'], ['requirements', 'item_table', 'row'],
+    ['user-flow', 'user_flow', 'step'], ['erd', 'erd', 'table'],
+    ['mockup', 'mockup', 'token'], ['qa', 'item_table', 'row'],
   ]) {
     const sourceKey = '/pictures/' + stage;
     const name = contextReferences && kind === 'ddd_board' ? '예약 정책 CTX-001' : kind === 'item_table' ? 'Item table' : stage;
@@ -89,11 +89,11 @@ function populate(db, contextReferences) {
       data.elements(diagram.drawing, [{ key: 'reference-left-out', kind: 'policy', name: '실패됨이면 (CTX-999), REQ-012', status: 'left_out', detail: { where: 'docs/01-domain/example.md:2 REQ-012' } }]);
     } else data.elements(diagram.drawing, Array.from({ length: 40 }, (_, index) => ({
       key: 'node-' + index, kind: index === 39 && kind === 'ddd_board' ? 'hotspot' : node,
-      name: (stage === '12-qa' ? qaRows[index]?.name : undefined)
+      name: (stage === 'qa' ? qaRows[index]?.name : undefined)
         ?? (kind === 'ddd_board' || kind === 'item_table'
           ? 'A detailed description of a user action and its expected result '.repeat(4) + index
           : contextReferences && kind === 'user_flow' && index === 0 ? 'CTX-001 REQ-001 Sample step' : node + '_' + index),
-      detail: { links: stage === '12-qa' ? qaRows[index]?.links : undefined, box: {
+      detail: { links: stage === 'qa' ? qaRows[index]?.links : undefined, box: {
         // Leave background space where a reader can drag without moving an editable card.
         x: 30 + 220 * (index % 8) + (index % 8 && kind === 'ddd_board' ? 375 : 0),
         y: 30 + 230 * Math.floor(index / 8), width: 148, height: 80,
@@ -120,17 +120,17 @@ function populate(db, contextReferences) {
     if (kind === 'mockup') data.document(space, sourceKey, stage,
       '<!doctype html><meta name="viewport" content="width=device-width"><title>Mockup</title><main style="height:3000px">Preview</main>');
   }
-  data.document(space, '/items/04-functional-spec', '04-functional-spec', JSON.stringify([
+  data.document(space, '/items/functional-spec', 'functional-spec', JSON.stringify([
     { id: 'SPEC-001', title: '상태 요약' },
     { id: 'SPEC-002', title: '현재값 카드' },
     { id: 'SPEC-032', title: qaTitle },
     { id: 'SPEC-040', title: '차단 · REQ-012 · 검사 (SPEC-001 · SPEC-002)' },
   ]));
-  data.document(space, '/items/06-api', '06-api', JSON.stringify([{ id: 'API-001', title: 'GET /api/summary' }]));
-  data.document(space, '/items/07-sitemap', '07-sitemap', JSON.stringify([{ id: 'SCR-001', title: '서비스 현황 화면' }]));
-  data.document(space, '/items/12-qa', '12-qa', JSON.stringify([{ id: 'BUG-001', title: '예전 응답 혼입' }]));
+  data.document(space, '/items/api', 'api', JSON.stringify([{ id: 'API-001', title: 'GET /api/summary' }]));
+  data.document(space, '/items/wireframe', 'wireframe', JSON.stringify([{ id: 'SCR-001', title: '서비스 현황 화면' }]));
+  data.document(space, '/items/qa', 'qa', JSON.stringify([{ id: 'BUG-001', title: '예전 응답 혼입' }]));
   const library = data.project('context-demo', { title: '동네 도서관 예시' });
-  const board = data.diagram(library, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+  const board = data.diagram(library, { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: 'DDD board' });
   const { picture } = readDomainPicture([['docs/01-domain/domain.md', readFileSync(new URL('../test/context-view-domain.md', import.meta.url), 'utf8')]]);
   const drawing = dddBoard({ text: JSON.stringify(picture), warnings: [] });
   data.elements(board.drawing, drawing.elements);
@@ -139,7 +139,7 @@ function populate(db, contextReferences) {
   // wide, disconnected context frames. Stripping the row stickies must not leave the timeline
   // thousands of units to the right of the newly compact context map.
   const wide = data.project('wide-legacy', { title: '공원 관리 예시' });
-  const oldBoard = data.diagram(wide, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+  const oldBoard = data.diagram(wide, { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: 'DDD board' });
   for (const [i, name] of ['산책로', '시설', '정원', '분리수거', '안내', '조명', '청소', '점검'].entries()) {
     const y = i * 152;
     data.elements(oldBoard.drawing, [
@@ -164,7 +164,7 @@ function populate(db, contextReferences) {
   // A saved box straddling distinct offsets cannot safely be translated.
   for (const name of ['loose-flow', 'fallback-flow', 'saved-cross-flow']) {
     const space = data.project(name, { title: '이전 배치 예시' });
-    const diagram = data.diagram(space, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+    const diagram = data.diagram(space, { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: 'DDD board' });
     data.elements(diagram.drawing, [
       { key: 'lane', kind: 'lane', name: '예약', detail: { box: { x: 4828, y: 0, width: 600, height: 100 } } },
       { key: 'event', kind: 'event', parent: 'lane', name: '예약됨', detail: { box: { x: 4950, y: 10, width: 148, height: 80 } } },
@@ -184,7 +184,7 @@ function populate(db, contextReferences) {
 
   // A hand-placed current drawing without vertically separate bands.
   const side = data.project('side-by-side-flow', { title: '나란한 영역 예시' });
-  const sideBoard = data.diagram(side, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' });
+  const sideBoard = data.diagram(side, { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: 'DDD board' });
   data.elements(sideBoard.drawing, [
     { key: 'lane', kind: 'lane', name: '예약', detail: { box: { x: 4828, y: 0, width: 600, height: 100 } } },
     { key: 'event', kind: 'event', parent: 'lane', name: '예약됨', detail: { box: { x: 4950, y: 10, width: 148, height: 80 } } },
@@ -193,7 +193,7 @@ function populate(db, contextReferences) {
 
   // A compact historical frame with a long source purpose, a pending rename and an owner question.
   const review = data.project('context-map-review', { title: '컨텍스트 맵 검증 예시' });
-  const map = data.diagram(review, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'Context map' });
+  const map = data.diagram(review, { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: 'Context map' });
   data.elements(map.drawing, [{ key: 'context-review', kind: 'context', name: '대여 기록', detail: {
     type: 'core', purpose: '대여 기간과 반환 날짜를 기록하고 늦게 반환한 경우 확인이 필요한 이유를 보관한다. '.repeat(5),
     box: { x: 30, y: 30, width: 260, height: 132 },
@@ -207,7 +207,7 @@ function populate(db, contextReferences) {
   for (const [legacy, removed] of [[true,false], [false,false], [true,true]]) {
     const name = removed ? 'context-legacy-removed' : legacy ? 'context-legacy' : 'context-move';
     const space = data.project(name, { title: removed ? '지운 흐름 보드 예시' : legacy ? '이전 흐름 보드 예시' : '새 흐름 보드 예시' });
-    const diagram = data.diagram(space, { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: '이동 검증', removed });
+    const diagram = data.diagram(space, { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: '이동 검증', removed });
     data.elements(diagram.drawing, [
       { key: 'move-lane', kind: 'lane', name: '예약', detail: { box: { x: 30, y: 30, width: 400, height: 100 } } },
       { key: 'move-event', kind: 'event', parent: 'move-lane', name: '예약됨', detail: { box: { x: 150, y: 40, width: 148, height: 80 } } },
@@ -236,8 +236,9 @@ function populate(db, contextReferences) {
   }
 }
 
-export async function startFixture({ folder, port = 0, contextReferences = false } = {}) {
+export async function startFixture({ folder, port = 0, contextReferences = false, stageKeys = false } = {}) {
   const temporary = folder === undefined;
+  if (stageKeys && !temporary) throw new Error('stage key examples require a temporary store');
   folder ??= mkdtempSync(join(tmpdir(), 'nexus-interaction-'));
   const { db } = openStore(folder);
   if (temporary) populate(db, contextReferences);
@@ -255,8 +256,77 @@ export async function startFixture({ folder, port = 0, contextReferences = false
   });
   server.listen(port, settings.host);
   await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}`;
+  let stageExamples;
+  const close = async () => {
+    const closed = new Promise((resolve) => server.close(resolve));
+    server.closeAllConnections();
+    await closed;
+    db.close();
+    if (temporary) rmSync(folder, { force: true, recursive: true });
+  };
+  try {
+    if (stageKeys) {
+      const data = seed(db);
+      for (const [file, name, title] of [
+        ['legacy-0.2', 'library-legacy-02', '도서 열람 서비스'],
+        ['legacy-0.3', 'library-legacy', '도서 대여 서비스'],
+        ['current-0.4', 'library-current', '도서 예약 서비스'],
+        ['current-0.4', 'library-one-part', '도서 반납 서비스'],
+      ]) {
+        const snapshot = JSON.parse(readFileSync(new URL(`../test/fixtures/hub04/${file}.json`, import.meta.url)));
+        Object.assign(snapshot.project, { name, title });
+        if (file === 'current-0.4') {
+          // A second independent service-flow document exercises the chooser.
+          const copy = structuredClone(snapshot.pictures.find((picture) => picture.stage === 'service-flow'));
+          copy.key = 'docs/service-flow/return.md';
+          copy.source.text = copy.source.text.replace('# Borrow a book', '# Return a book')
+            .replace('Request loan', 'Request return').replace('Loan request', 'Return request');
+          snapshot.pictures.push(copy);
+        }
+        if (name === 'library-one-part') {
+          snapshot.project.parts = ['web'];
+          // The diagram belongs to the common source, but approval was
+          // recorded for the one declared part. This is a distinct scope.
+          for (const record of Object.values(snapshot.stages)) {
+            const entry = {};
+            for (const key of ['state', 'checkpoints', 'checkpoint', 'checkpoint_date', 'next', 'updated']) {
+              if (Object.hasOwn(record, key)) { entry[key] = record[key]; delete record[key]; }
+            }
+            record.state = 'unknown';
+            record.parts = { web: entry };
+          }
+          snapshot.stages.domain.parts.web = { state: 'done', checkpoints: [
+            { approved: '대여 업무 용어 승인', by: 'product owner', date: '2026-01-02', legacy: '01-domain' },
+          ] };
+        }
+        const pushed = await fetch(url + '/api/snapshots', {
+          method: 'POST', headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot),
+        });
+        if (pushed.status !== 201) throw new Error('stage key fixture was refused');
+      }
+      const screen = db.prepare(`SELECT d.id, g.id AS drawing FROM diagrams d
+        JOIN project_spaces p ON p.id=d.project_id JOIN drawings g ON g.diagram_id=d.id
+        WHERE p.name='library-legacy' AND d.kind='screen_states' ORDER BY d.id LIMIT 1`).get();
+      const picture = idOf('dg', screen.id);
+      const comment = await fetch(url + '/api/spaces/library-legacy/comments', {
+        method: 'POST', headers: { ...data.agent.headers, 'Content-Type': 'application/json',
+          'Idempotency-Key': `"${newId('nw')}"`, 'Nexus-Session': 'browser-check' },
+        body: JSON.stringify({ part: '', stage: '08-screen-states', diagram: picture, item: '',
+          text: '반납 확인을 먼저 보여 주세요.', asks: 'answer' }),
+      });
+      if (comment.status !== 201) throw new Error('old stage comment fixture was refused');
+      const thread = (await comment.json()).id;
+      const sitemap = db.prepare(`SELECT d.id FROM diagrams d JOIN project_spaces p ON p.id=d.project_id
+        WHERE p.name='library-legacy' AND d.kind='sitemap'`).get();
+      stageExamples = { diagram: picture, thread, sitemap: idOf('dg', sitemap.id) };
+    }
+  } catch (error) {
+    await close();
+    throw error;
+  }
   return {
-    url: `http://127.0.0.1:${server.address().port}`,
+    url, stageExamples,
     thread: idOf('nc', 1),
     diagram: idOf('dg', 1),
     views: () => currentViews(db, Date.now),
@@ -280,13 +350,7 @@ export async function startFixture({ folder, port = 0, contextReferences = false
     },
     closeWorkshop: () => db.prepare("UPDATE workshops SET state = 'closed', closed_at = ? WHERE state = 'open'").run(new Date().toISOString()),
     removeElement: (key) => db.prepare("DELETE FROM elements WHERE drawing_id = (SELECT max(id) FROM drawings WHERE diagram_id = 1 AND status = 'drawn') AND element_key = ?").run(key),
-    close: async () => {
-      const closed = new Promise((resolve) => server.close(resolve));
-      server.closeAllConnections();
-      await closed;
-      db.close();
-      if (temporary) rmSync(folder, { force: true, recursive: true });
-    },
+    close,
   };
 }
 

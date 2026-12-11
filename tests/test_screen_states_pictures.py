@@ -76,7 +76,7 @@ def hub_pictures():
     spec.loader.exec_module(hub)
     settings = json.loads((ROOT / ".corthex" / "project.json").read_text(encoding="utf-8"))
     # Only stage 08: the other stages of corthex-hub/0.3, 03 and 09, are skipped as a project's settings skip a stage.
-    stages = {key: {"skip": True} for key, *_ in hub.STAGES if key != STAGE}
+    stages = {key: {"skip": True} for key, *_ in hub.LEGACY_STAGES if key != STAGE}
     stages[STAGE] = settings["stages"][STAGE]
     hub.picture_ids = hub.IdFormat(settings.get("ids"))
     snapshot = {"pictures": [], "left_out": []}

@@ -40,7 +40,8 @@ class SourcePathWalk(HubRunFixture):
         direct_secret = direct['secret']
         diagrams = self.drawings('01-domain', '05-erd', '07-sitemap')
         expected = ({'docs/01-domain/nexus.md', 'docs/01-domain/nexus-left.md'},
-                    {'db/nexus.sql', 'db/nexus-left.sql'},
+                    {'db/nexus.sql', 'db/nexus-left.sql', 'db/migrations/0005_stage_keys.sql',
+                     'db/rollback/0005_stage_keys.sql'},
                     {'docs/07-sitemap/nexus.yaml', 'docs/07-sitemap/nexus-left.yaml'})
         for (diagram_id, _), wanted in zip(diagrams, expected):
             status, diagram = self.server.owner('GET', '/api/projects/' + PROJECT + '/diagrams/' + diagram_id)
@@ -118,6 +119,7 @@ class SourcePathWalk(HubRunFixture):
                              'the hub output includes the credential digest; value withheld')
 
     def test_status_builds_the_v3_link_offline(self):
+        self.migrate_fixture_layout()
         # A synthetic server record models a previous successful v3 observation; upstream tests cover that observation.
         home = Path(self.session['HOME'])
         settings = home / '.corthex'
@@ -134,10 +136,10 @@ class SourcePathWalk(HubRunFixture):
         self.stop_server()
         offline_env = dict(self.session)
         offline_env.pop('CORTHEX_NEXUS_URL', None)
-        result = self.read(offline_env, 'status', PROJECT, '07-sitemap', '--part', 'nexus', '--repository',
+        result = self.read(offline_env, 'status', PROJECT, 'domain', '--part', 'nexus', '--repository',
                            '--state', 'done', '--checkpoint', 'Synthetic approval', '--by', 'the maintainer',
                            '--date', '2026-11-27', '--nexus', 'nk_000000000000')
-        self.assertEqual(result['record']['checkpoints'][-1]['where'], url + '/p/' + PROJECT + '/nexus/07-sitemap')
+        self.assertEqual(result['record']['checkpoints'][-1]['where'], url + '/p/' + PROJECT + '/nexus/domain')
         self.assert_calls_and_log()
         for output in self.outputs:
             self.assertFalse(hashlib.sha256(self.secret.encode('ascii')).hexdigest() in output,

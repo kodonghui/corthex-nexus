@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { browser } from './chromium.js';
+import { LEGACY_STAGES, STAGE_KEYS } from '../web/stage-keys.js';
+import { STAGES } from '../web/stages.js';
 import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, fallbackFlow, flow, looseFlow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, savedCrossFlow, sideBySideFlow, startFixture, wideLegacy } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
@@ -9,6 +13,213 @@ const frame = 'iframe.mock';
 const panel = '.stage-panel';
 const viewer = (path) => path + '?view=picture';
 const stage = (path) => '.review-stage[data-stage="' + path.split('/').at(-1) + '"]';
+
+test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium', async (t) => {
+  const server = await startFixture({ stageKeys: true });
+  t.after(() => server.close());
+  const page = await browser(t);
+  const base = '/p/library-legacy';
+  const current = '/p/library-current';
+  const read = page.evaluate;
+  const figures = process.env.NEXUS_QA_SCREENSHOTS;
+  const selected = () => read("[...document.querySelectorAll('.review-stage[aria-current]')].map(a => a.dataset.stage)");
+  const capture = async (name) => {
+    if (!figures) return;
+    mkdirSync(figures, { recursive: true });
+    // The panel narrows the grid; the pointer's former click coordinates can
+    // now be over another card. Capture the selection, not an unrelated hover.
+    await page.mouse('mouseMoved', 1, 1);
+    await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
+    await delay(350); // Capture the settled panel, not its opening transition.
+    const shot = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    writeFileSync(join(figures, '15stage-' + name + '.png'), Buffer.from(shot.data, 'base64'));
+  };
+  const checkGrid = async (path, width) => {
+    await page.open(server.url + path, '.review-stage-grid', width, 900);
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.dataset.stage)"), STAGE_KEYS);
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage-number')].map(a => Number(a.textContent))"), STAGE_KEYS.map((_, i) => i + 1));
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage-title')].map(a => a.textContent)"),
+      STAGES.map(({ number, name }) => number + name));
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.title)"), STAGES.map(({ title }) => title));
+    assert.deepEqual(await selected(), []);
+    assert.equal(await read("getComputedStyle(document.querySelector('.review-stage-grid')).gridTemplateColumns.split(' ').length"), width === 1440 ? 4 : 2);
+    assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+  };
+  for (const [path, name] of [['/p/library-legacy-02', 'legacy-02'], [base, 'legacy-03'], [current, 'current']]) {
+    for (const width of [1440, 390]) {
+      await checkGrid(path, width);
+      const service = '.review-stage[data-stage="service-flow"]';
+      if (path !== current) {
+        assert.match(await read('document.querySelector(\'[data-stage="integration"]\').textContent'), /이전 형식에는 없음/);
+        assert.match(await read(`document.querySelector(${JSON.stringify(service)}).textContent`), /이전 형식에는 없음/);
+      }
+      else assert.doesNotMatch(await read(`document.querySelector(${JSON.stringify(service)}).textContent`), /이전 형식에는 없음/);
+      await capture(name + '-' + width);
+      await page.click(service);
+      if (path === current) {
+        await page.waitFor('.stage-panel .boardbox svg.pic');
+        assert.deepEqual(await read("[...document.querySelectorAll('.stage-panel .review-variants a')].map(a=>a.textContent)"), ['Borrow a book', 'Return a book']);
+        assert.match(await read("document.querySelector('.stage-panel .boardbox').textContent"), /Library staff/);
+        assert.doesNotMatch(await read("document.querySelector('.stage-panel .boardbox').textContent"), /<span style=/);
+        await capture(name + '-service-flow-' + width);
+        // The long LR source opens fitted; one click restores readable
+        // original-size labels and the picture itself scrolls.
+        await page.click('.stage-panel .review-tools button[aria-label="원래 크기"]');
+        await page.until("document.querySelector('.stage-panel .review-tools output')?.textContent === '100%'");
+        assert.ok(await read("document.querySelector('.stage-panel .boardbox').scrollWidth > document.querySelector('.stage-panel .boardbox').clientWidth"));
+        assert.ok(await read(`(() => {
+          const label = document.querySelector('.stage-panel .fbox.k-decision');
+          const box = label.getBoundingClientRect(), parent = label.parentElement.getBoundingClientRect();
+          return Math.abs(box.height - (parent.height - 12)) < 2;
+        })()`), 'read-only decision labels occupy the centred box at original size');
+        await capture(name + '-service-flow-original-' + width);
+        await page.click('.stage-panel .review-variants a:last-child');
+        await page.until("document.querySelector('.stage-panel h1')?.textContent === 'Return a book'");
+        await page.waitFor('.stage-panel .boardbox svg.pic');
+        assert.match(await read("document.querySelector('.stage-panel .boardbox').textContent"), /Request return/);
+      } else {
+        await page.waitFor('.stage-panel .stage-evidence');
+        assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /이전 형식에는 없음/);
+        await capture(name + '-service-flow-' + width);
+      }
+      assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+      await page.click('.stage-panel .review-close');
+      await page.until("!document.querySelector('.stage-panel[open]')");
+      if (path === current) {
+        await page.click('.review-stage[data-stage="user-flow"]');
+        await page.waitFor('.stage-panel .boardbox svg.pic');
+        assert.equal(await read("document.querySelector('.stage-panel .review-variants a:first-child').getAttribute('aria-current')"), 'page');
+        assert.match(await read("document.querySelector('.stage-panel .review-variants a:first-child').textContent"), /User flow map/);
+        await capture(name + '-user-flow-map-' + width);
+        await page.click('.stage-panel .review-close');
+        await page.until("!document.querySelector('.stage-panel[open]')");
+        await page.click('.review-stage[data-stage="functional-spec"]');
+        await page.waitFor('.stage-panel .review-document article');
+        assert.equal(await read("document.querySelectorAll('.stage-panel .review-document article').length"), 1);
+        assert.match(await read("document.querySelector('.stage-panel .review-document article').textContent"), /Borrow book/);
+        await capture(name + '-functional-spec-' + width);
+        await page.click('.stage-panel .review-close');
+        await page.until("!document.querySelector('.stage-panel[open]')");
+      }
+      await page.click('.review-stage[data-stage="wireframe"]');
+      await page.waitFor('.stage-panel[open] .stage-evidence');
+      assert.deepEqual(await selected(), ['wireframe']);
+      if (width === 1440) {
+        // Hover a different card after the four-column grid narrows to two.
+        // The opened stage must retain its distinct visual selection.
+        const other = '.review-stage[data-stage="requirements"]';
+        await page.mouse('mouseMoved', ...await page.point(other));
+        await page.until(`document.querySelector(${JSON.stringify(other)}).matches(':hover')`);
+        assert.deepEqual(await selected(), ['wireframe']);
+        assert.notEqual(await read("getComputedStyle(document.querySelector('.review-stage[aria-current]')).backgroundColor"),
+          await read(`getComputedStyle(document.querySelector(${JSON.stringify(other)})).backgroundColor`));
+      }
+      const evidence = await read("document.querySelector('.stage-panel .stage-evidence').textContent");
+      assert.match(evidence, /옛 단계 승인/);
+      assert.match(evidence, /사이트맵/);
+      assert.match(evidence, /화면 상태/);
+      assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+      await capture(name + '-wireframe-' + width);
+      await page.click('.stage-panel .review-close');
+      await page.until("!document.querySelector('.stage-panel[open]')");
+      assert.deepEqual(await selected(), []);
+    }
+  }
+  // Switching cards and going back or forward follow the panel address, not
+  // focus or hover. Only the active stage is selected.
+  await checkGrid(base, 1440);
+  await page.click('.review-stage[data-stage="wireframe"]');
+  await page.waitFor('.stage-panel[open] .stage-evidence');
+  await page.click('.review-stage[data-stage="requirements"]');
+  assert.deepEqual(await selected(), ['requirements']);
+  await page.evaluate('history.back()');
+  await page.until("document.querySelector('.review-stage[aria-current]')?.dataset.stage === 'wireframe'");
+  assert.deepEqual(await selected(), ['wireframe']);
+  await page.evaluate('history.forward()');
+  await page.until("document.querySelector('.review-stage[aria-current]')?.dataset.stage === 'requirements'");
+  assert.deepEqual(await selected(), ['requirements']);
+  await page.waitFor('.stage-panel .review-close');
+  await page.click('.stage-panel .review-close');
+  await page.until("!document.querySelector('.stage-panel[open]')");
+  assert.deepEqual(await selected(), []);
+  const navigate = async (from, to, selector = '.nx .view') => {
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await page.send('Page.navigate', { url: server.url + from });
+    await page.until('location.href === ' + JSON.stringify(server.url + to));
+    await page.waitFor(selector);
+  };
+  // All old bookmarks and old project-list panel links, including stages
+  // without a diagram. The two old screen scopes do not pick each other's file.
+  for (const [legacy, key] of Object.entries(LEGACY_STAGES)) {
+    const scope = legacy === '07-sitemap' ? 'sitemap' : legacy === '08-screen-states' ? 'screens' : null;
+    await navigate(base + '/_/' + legacy, base + '/_/' + key + (scope ? '?source=' + scope : ''));
+    await navigate(base + '?panel=' + legacy, base + '?panel=' + key + (scope ? '&source=' + scope : ''), '.stage-panel[open]');
+    assert.deepEqual(await selected(), [key]);
+  }
+  await navigate(base + '/_/service-flow', base + '/_/service-flow', '.stage-evidence');
+  assert.match(await read("document.querySelector('.stage-evidence').textContent"), /이전 형식에는 없음/);
+  assert.doesNotMatch(await read("document.querySelector('.view').textContent"), /지금 쓰는 AI 대화창/);
+  await navigate(base + '/_/01-domain#item=CTX-001', base + '/_/domain#item=CTX-001');
+  await navigate(base + '/_/07-sitemap', base + '/_/wireframe?source=sitemap', '.boardbox');
+  await navigate(base + '/_/08-screen-states', base + '/_/wireframe?source=screens', '.spanel');
+  const { diagram, thread, sitemap } = server.stageExamples;
+  const query = '?d=' + diagram + '&thread=' + thread;
+  const notification = base + '/_/08-screen-states' + query;
+  const target = base + '/_/wireframe' + query;
+
+  // Click the saved notification/comment URL as an anchor, not just a parse
+  // assertion. The original drawing and conversation must still be visible.
+  await page.open(server.url + base, '.review-stage-grid');
+  await read(`(() => {
+    const link = document.createElement('a');
+    link.id = 'saved-stage-link';
+    link.href = ${JSON.stringify(notification)};
+    link.textContent = '저장한 질문';
+    document.querySelector('.view').prepend(link);
+  })()`);
+  await page.click('#saved-stage-link');
+  await page.until('location.href === ' + JSON.stringify(server.url + target));
+  await page.waitFor('.discussion-detail .cmt .tx');
+  assert.match(await read("document.querySelector('.discussion-detail').textContent"), /반납 확인을 먼저 보여 주세요/);
+  await navigate(base + '/_/07-sitemap/changes?d=' + sitemap, base + '/_/wireframe/changes?d=' + sitemap, '.nx .view h1');
+  assert.doesNotMatch(await read("document.querySelector('.nx .view h1').textContent"), /없는 주소/);
+
+  // Newly rendered project-list and question links already use the new route.
+  const listedProject = 'table a[href="/p/library-legacy"]';
+  await page.open(server.url + '/p', listedProject);
+  await page.click(listedProject);
+  await page.waitFor('.review-stage-grid');
+  const questionLink = 'a[href="' + target + '"]';
+  await page.waitFor(questionLink);
+  await page.click(questionLink);
+  await page.waitFor('.discussion-detail .cmt .tx');
+  assert.equal(await read('location.pathname + location.search'), target);
+
+  // A common drawing in a single-part project uses that part's original
+  // approval. Confirming the picture triggers a fresh API read; the shared
+  // row must not lose the approval or pass label at reconciliation.
+  const single = '/p/library-one-part';
+  const domainCard = '.review-stage[data-stage="domain"]';
+  await page.open(server.url + single, domainCard);
+  await page.click(domainCard);
+  await page.waitFor('.stage-panel .stage-evidence');
+  assert.deepEqual(await selected(), ['domain']);
+  assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
+  await page.click('.stage-panel .review-actions button.primary');
+  await page.waitFor('.review-confirm-dialog[open]');
+  await page.click('.review-confirm-dialog .review-dialog-actions button:last-child');
+  await page.waitFor('.stage-panel .review-cancel');
+  await delay(500);
+  assert.match(await read(`document.querySelector(${JSON.stringify(domainCard)}).textContent`), /통과 · 옛 단계 승인/);
+  await page.click('.stage-panel .review-close');
+  await page.until("!document.querySelector('.stage-panel[open]')");
+  assert.deepEqual(await selected(), []);
+  await page.click(domainCard);
+  await page.waitFor('.stage-panel .stage-evidence');
+  assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
+  await page.open(server.url + single + '?panel=domain&part=web', '.stage-panel[open]');
+  assert.deepEqual(await selected(), ['domain']);
+});
 
 test('NEXUS interactions in Chromium', async (t) => {
   const server = await startFixture();
@@ -1004,7 +1215,7 @@ test('NEXUS interactions in Chromium', async (t) => {
   });
 
   await t.test('Final walk 1. QA uses named subjects for status-only titles and retains the status marker', async () => {
-    for (const path of [project + '?panel=12-qa', viewer(qa)]) {
+    for (const path of [project + '?panel=qa', viewer(qa)]) {
       await open(path, '.review-document article');
       const titles = await read(`[...document.querySelectorAll('.review-document article > p:first-child')]
         .slice(4, 11).map(p => p.textContent.trim())`);
@@ -1055,7 +1266,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.ok(view);
     assert.equal(view.screen, 'SCR-145');
     assert.equal(view.project, 'interaction-demo');
-    assert.equal(view.stage, '01-domain');
+    assert.equal(view.stage, 'domain');
     assert.equal(view.diagram, server.diagram);
     assert.match(view.drawing, /^dw_/);
     assert.equal(view.selection, 'node-0');

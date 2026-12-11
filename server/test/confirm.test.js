@@ -47,10 +47,10 @@ const TOKENS = [
   { key: 'space.04', trace_id: null, kind: 'token', name: 'space.04', parent: null, status: null, detail: { values: ['16px'] } },
 ];
 const DIAGRAMS = Object.freeze({
-  erd: ['05-erd', 'erd', 'ERD', ERD],
-  oldErd: ['05-erd', 'erd', 'Old ERD', ERD],
-  board: ['01-domain', 'ddd_board', 'DDD board', BOARD],
-  mockup: ['09-mockup', 'mockup', 'mockup.html', TOKENS],
+  erd: ['erd', 'erd', 'ERD', ERD],
+  oldErd: ['erd', 'erd', 'Old ERD', ERD],
+  board: ['domain', 'ddd_board', 'DDD board', BOARD],
+  mockup: ['mockup', 'mockup', 'mockup.html', TOKENS],
 });
 
 // API-265's Diagram of one of DIAGRAMS, drawn and never confirmed; fields replaces what it gives.
@@ -81,7 +81,7 @@ const confirmedWith = (which, state, since = SIX, fields = {}) => diagramOf(whic
 
 // A change set of the ERD as API-265 lists it.
 const setOf = (id, origin, changes, fields = {}) => ({
-  id, part: '', stage: '05-erd', diagram: ID.erd, drawing: DRAWING.erd, version: 'a'.repeat(40), origin,
+  id, part: '', stage: 'erd', diagram: ID.erd, drawing: DRAWING.erd, version: 'a'.repeat(40), origin,
   thread: origin === 'proposal' ? 'nc_0000000000t1' : null, state: 'accepted', items: [], adds: [], reason: null, change: null, source_text: false,
   changes, made_at: TIME, decided_at: TIME, reflection: null, pull_request: null, ...fields,
 });
@@ -91,14 +91,14 @@ const ACCEPTED = setOf('np_0000000000e2', 'proposal', [{ op: 'rename', element: 
 });
 const PROPOSED = { ...ACCEPTED, state: 'proposed', decided_at: null };
 
-const STAGE_IDS = ['01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap', '08-screen-states', '09-mockup', '10-wbs', '11-development', '12-qa', '13-presentation'];
+const STAGE_IDS = ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api', 'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation'];
 const summaryOf = (which) => {
   const [, kind, name] = DIAGRAMS[which];
   return { id: ID[which], kind, name, removed: which === 'oldErd', drawn: true, confirmation: 'none', waiting: 0, open_threads: which === 'oldErd' ? 1 : 0 };
 };
 // API-264's Project: the board on stage 01, the ERD with a removed one listed last on stage 05, the mockup on stage 09.
 function projectOf(repository = REPOSITORY) {
-  const listed = { '01-domain': ['board'], '05-erd': ['erd', 'oldErd'], '09-mockup': ['mockup'] };
+  const listed = { 'domain': ['board'], 'erd': ['erd', 'oldErd'], 'mockup': ['mockup'] };
   return {
     name: P, title: '독서 모임 앱', repository, revision: 3, commit: 'a'.repeat(40), pushed_at: TIME, parts: [],
     stages: STAGE_IDS.map((stage) => ({
@@ -220,7 +220,7 @@ describe('SCR-145 "이 그림"', () => {
       const rows = section.all('ul', 'chg')[0].all('li').map((li) => [li.all('span', 'tag')[0].textContent, li.all('span', 'grow')[0].textContent, li.all('span', 'sec')[0]?.textContent]);
       assert.deepEqual(rows, [['더함', A.name, kindOf(A)], ['더함', B.name, kindOf(B)], ['더함', C.name, kindOf(C)], ['바뀜', D.name, kindOf(D)]]);
       const more = section.all('a')[0];
-      assert.deepEqual([more.textContent, more.getAttribute('href')], [moreChanges(2), `/p/${P}/_/05-erd/changes?d=${ID.erd}`]);
+      assert.deepEqual([more.textContent, more.getAttribute('href')], [moreChanges(2), `/p/${P}/_/erd/changes?d=${ID.erd}`]);
       assert.equal(moreChanges(2), '+2개 더 · 바뀐 곳 모두 보기');
       assert.deepEqual(shownTexts(section, 'p', 'small'), []);
       assert.deepEqual(buttonsIn(section), ['바뀐 곳 둘러보기']);
@@ -508,12 +508,12 @@ describe('SCR-145 "이 그림"', () => {
     const { fakePage } = await import('./fake-dom.js');
     const { parseAddress } = await import('../web/address.js');
     for (const phone of [false, true]) {
-      const page = fakePage({ pathname: `/p/${P}/_/05-erd`, phone });
+      const page = fakePage({ pathname: `/p/${P}/_/erd`, phone });
       const restore = page.install();
       const realFetch = globalThis.fetch;
       globalThis.fetch = () => new Promise(() => {});
       try {
-        startShell(page.app, SCREENS['SCR-145'], parseAddress(`/p/${P}/_/05-erd`, ''));
+        startShell(page.app, SCREENS['SCR-145'], parseAddress(`/p/${P}/_/erd`, ''));
         const panel = page.app.all('aside')[0];
         assert.deepEqual(panel.all('h2').map((h2) => h2.textContent), phone ? ['고른 요소'] : ['이 그림', 'AI 제안', '고른 요소']);
         assert.ok(panel.all('span', 'sk').length >= (phone ? 2 : 7));
@@ -526,7 +526,7 @@ describe('SCR-145 "이 그림"', () => {
   });
 
   test('empty: with nothing sent, a PC\'s panel says there is nothing to confirm and no AI proposal; a phone\'s is empty', async () => {
-    const empty = async (phone) => openPage(`/p/${P}/_/02-prd`, {
+    const empty = async (phone) => openPage(`/p/${P}/_/requirements`, {
       phone,
       answers: {
         '/api/projects': json(200, { projects: [], backup: null }),
@@ -538,14 +538,14 @@ describe('SCR-145 "이 그림"', () => {
     try {
       assert.deepEqual(texts({ app: panelOf(page) }, 'h2'), ['이 그림', 'AI 제안']);
       assert.deepEqual(texts({ app: panelOf(page) }, 'p'), ['확정할 그림이 아직 없어요.', '모두 처리함']);
-      assert.match(page.app.textContent, /AI 대화창에 .*필요한 기능 내용을 정리해 NEXUS에 보내줘/);
+      assert.match(page.app.textContent, /AI 대화창에 .*요구사항·정책\(요구사항과 정책\) 내용을 정리해 NEXUS에 보내줘/);
     } finally {
       page.close();
     }
     const phone = await empty(true);
     try {
       assert.equal(panelOf(phone).children.length, 0);
-      assert.match(phone.app.textContent, /AI 대화창에 .*필요한 기능 내용을 정리해 NEXUS에 보내줘/);
+      assert.match(phone.app.textContent, /AI 대화창에 .*요구사항·정책\(요구사항과 정책\) 내용을 정리해 NEXUS에 보내줘/);
     } finally {
       phone.close();
     }
@@ -577,7 +577,7 @@ describe('SCR-146', () => {
     const page = await openAt('erd', { screen: 'changes', diagram: confirmedWith('erd', 'invalidated') });
     try {
       assert.deepEqual(texts(page, 'h1'), ['확정 뒤 바뀐 곳']);
-      assert.deepEqual(texts(page, 'nav', 'crumb'), ['독서 모임 앱/05 ERD/확정 뒤 바뀐 곳']);
+      assert.deepEqual(texts(page, 'nav', 'crumb'), ['독서 모임 앱/08 ERD/확정 뒤 바뀐 곳']);
       const title = page.app.all('div', 'title')[0];
       assert.deepEqual(title.all('span', 'tag').filter((tag) => tag.shown).map((tag) => [tag.textContent, tag.className]), [[countTag(6), 'tag purple']]);
       assert.deepEqual(shownTexts(title, 'p'), [CONFIRM_WORDS.description]);
@@ -596,7 +596,7 @@ describe('SCR-146', () => {
       assert.equal(group.all('div', 'li')[5].all('b')[0].all('span', 'mono').length, 1);
       const end = comparisonOf(page).children.at(-1).children.at(-1);
       assert.deepEqual([...end.all('button'), ...end.all('a')].map((each) => [each.textContent, each.className]), [['그림으로', 'btn ghost']]);
-      assert.equal(end.all('a')[0].getAttribute('href'), `/p/${P}/_/05-erd?d=${ID.erd}`);
+      assert.equal(end.all('a')[0].getAttribute('href'), `/p/${P}/_/erd?d=${ID.erd}`);
       assert.equal(page.document.title, '확정 뒤 바뀐 곳 · NEXUS');
     } finally {
       page.close();
@@ -731,7 +731,7 @@ describe('SCR-146', () => {
     } finally {
       page.close();
     }
-    const none = await openPage(`/p/${P}/_/02-prd/changes`, {
+    const none = await openPage(`/p/${P}/_/requirements/changes`, {
       answers: {
         '/api/projects': json(200, { projects: [], backup: null }),
         '/api/todo': json(200, { entries: [], backup: null }),
@@ -780,7 +780,7 @@ describe('SCR-146', () => {
       assert.ok(!shownTexts(comparisonOf(page), 'p').includes(CONFIRM_WORDS.beforeConfirm));
       const note = comparisonOf(page).all('div', 'err')[0];
       assert.deepEqual([shownTexts(note, 'b'), note.all('a').map((link) => [link.textContent, link.getAttribute('href')])], [
-        [CONFIRM_WORDS.fixFirst], [['그림에서 보기', `/p/${P}/_/05-erd?d=${ID.erd}`]],
+        [CONFIRM_WORDS.fixFirst], [['그림에서 보기', `/p/${P}/_/erd?d=${ID.erd}`]],
       ]);
       const confirm = comparisonOf(page).all('button').find((button) => button.textContent === '이 그림 확정하고 기록 요청');
       assert.equal(confirm, undefined);
@@ -805,12 +805,12 @@ describe('SCR-146', () => {
     const { fakePage } = await import('./fake-dom.js');
     const { parseAddress } = await import('../web/address.js');
     for (const phone of [false, true]) {
-      const page = fakePage({ pathname: `/p/${P}/_/05-erd/changes`, phone });
+      const page = fakePage({ pathname: `/p/${P}/_/erd/changes`, phone });
       const restore = page.install();
       const realFetch = globalThis.fetch;
       globalThis.fetch = () => new Promise(() => {});
       try {
-        startShell(page.app, SCREENS['SCR-146'], parseAddress(`/p/${P}/_/05-erd/changes`, ''));
+        startShell(page.app, SCREENS['SCR-146'], parseAddress(`/p/${P}/_/erd/changes`, ''));
         const main = comparisonOf(page);
         assert.deepEqual(texts(page, 'h1'), ['확정 뒤 바뀐 곳']);
         assert.equal(main.all('div', 'cards')[0].all('span', 'row').length, 3);
@@ -858,7 +858,7 @@ describe('SCR-145 and SCR-146 against the server', () => {
   // A project of its own with a drawn ERD of part nexus that holds A, B and C: { space, erd, diagram, drawing }.
   const fresh = (name) => {
     const space = s.project(name, { parts: ['nexus'] });
-    const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus', kind: 'ddd_board' });
+    const erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus', kind: 'ddd_board' });
     s.elements(erd.drawing, TABLE_ROWS);
     return { space, erd, diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing) };
   };
@@ -955,7 +955,7 @@ describe('SCR-145 and SCR-146 against the server', () => {
       responses.note(actionOf(read), { status: response.status, headers: Object.fromEntries(response.headers), text, json: JSON.parse(text) });
       return new Response(text, { status: response.status, headers: response.headers });
     };
-    const page = await openPage(`/p/${where.space.name}/nexus/05-erd${screen === 'changes' ? '/changes' : ''}`, { answers });
+    const page = await openPage(`/p/${where.space.name}/nexus/erd${screen === 'changes' ? '/changes' : ''}`, { answers });
     page.asked = asked;
     page.where = where;
     return page;

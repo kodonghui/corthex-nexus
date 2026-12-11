@@ -8,7 +8,7 @@ import { localGate, newId, startServer, testStore } from './support.js';
 import { checkTables, recordTables } from './tables.js';
 
 const TIME = '2026-11-29T12:00:00.000Z';
-const BOARD = { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' };
+const BOARD = { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: 'DDD board' };
 
 test('the picture review holds pinned notes, enforces actor transitions and makes cancellation durable', async (t) => {
   const db = testStore(t);
@@ -16,8 +16,8 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   const s = seed(db, { time: TIME });
   const project = s.project('review');
   const board = s.diagram(project, BOARD);
-  const table = s.diagram(project, { stage: BOARD.stage, kind: 'item_table', sourceKey: '/items/01-domain' });
-  const mockup = s.diagram(project, { stage: '09-mockup', kind: 'mockup', sourceKey: 'mockup.html' });
+  const table = s.diagram(project, { stage: BOARD.stage, kind: 'item_table', sourceKey: '/items/domain' });
+  const mockup = s.diagram(project, { stage: 'mockup', kind: 'mockup', sourceKey: 'mockup.html' });
   for (const picture of [board, table, mockup]) confirmationsChanged(db, { project: project.id, diagram: picture.id, time: TIME });
   const gate = localGate();
   const owner = { 'Cf-Access-Jwt-Assertion': gate.token(), 'Sec-Fetch-Site': 'same-origin' };
@@ -76,7 +76,7 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   s.snapshot(project);
   const failed = s.drawing(project, mockup.id, { status: 'failed' });
   confirmationsChanged(db, { project: project.id, diagram: mockup.id, time: TIME });
-  assert.equal((await get(ownerProject)).stages.find((row) => row.stage === '09-mockup')?.review, undefined);
+  assert.equal((await get(ownerProject)).stages.find((row) => row.stage === 'mockup')?.review, undefined);
   const fallbackPin = await post(`${diagram(ownerProject, mockup)}/pins`, {
     ...addBody, drawing: idOf('dw', mockup.drawing), note: 'Last visible drawing',
   });

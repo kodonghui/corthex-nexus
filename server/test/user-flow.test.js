@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // The user-flow drawer (TASK-424; SPEC-006; TBL-151, TBL-152, TBL-153): each flow file's Mermaid flowchart drawn as one
 // diagram of its boxes, decisions and labelled arrows, placed by layout.js, with a parser of the flowchart subset
 // written here. The done condition:
@@ -618,7 +619,7 @@ describe('user flows through the push', () => {
     `SELECT b.body FROM snapshot_files f JOIN document_blobs b ON b.sha256 = f.blob_sha256 JOIN snapshots s ON s.id = f.snapshot_id
      JOIN project_spaces p ON p.id = s.project_id WHERE p.name = ? AND f.path = ? ORDER BY s.id DESC LIMIT 1`,
   ).get(name, path)?.body;
-  const listed = (name) => readProject(db, name).stages.filter((row) => row.stage === STAGE)
+  const listed = (name) => readProject(db, name).stages.filter((row) => row.stage === canonicalStage(STAGE))
     .flatMap((row) => row.diagrams.map((summary) => [summary.kind, summary.name, summary.removed]));
   const flowOf = (snapshot, key) => snapshot.pictures.find((picture) => picture.key === key);
 
@@ -629,7 +630,7 @@ describe('user flows through the push', () => {
     const expected = storedDrawings();
     for (const { picture } of storedPictures().pictures) {
       const diagram = diagramOf(name, picture.key);
-      assert.deepEqual([diagram.kind, diagram.name, diagram.stage, diagram.removed_at], ['user_flow', expected[picture.key].name, STAGE, null]);
+      assert.deepEqual([diagram.kind, diagram.name, diagram.stage, diagram.removed_at], ['user_flow', expected[picture.key].name, canonicalStage(STAGE), null]);
       const [drawing, ...others] = drawings(diagram.id);
       assert.deepEqual([drawing.status, others], ['drawn', []]);
       assert.deepEqual(elements(drawing.id), rowsOf(expected[picture.key].elements));
@@ -640,11 +641,11 @@ describe('user flows through the push', () => {
     }
     // Stage 03 lists its 14 flows by name, and no item table: its files draw from the first push (SPEC-005).
     assert.deepEqual(listed(name), Object.values(expected).map((drawing) => ['user_flow', drawing.name, false]));
-    assert.equal(diagramOf(name, `/items/${STAGE}`), undefined);
+    assert.equal(diagramOf(name, `/items/${canonicalStage(STAGE)}`), undefined);
     // So is each screen of stage 08; the mockup page of 09 is named by its file's name and holds no trace ID.
     const others = db.prepare(
       `SELECT d.stage, d.kind, d.name, d.source_key FROM diagrams d JOIN project_spaces p ON p.id = d.project_id
-       WHERE p.name = ? AND d.stage IN ('08-screen-states', '09-mockup') ORDER BY d.source_key`,
+       WHERE p.name = ? AND d.kind IN ('screen_states', 'mockup') ORDER BY d.source_key`,
     ).all(name);
     assert.deepEqual(others.map((row) => [row.source_key, diagramTraceId(row)]), [
       ['design/mockup/nexus-mockup.html', null],
@@ -656,10 +657,10 @@ describe('user flows through the push', () => {
     const name = 'user-flow-made-way';
     const [a, b] = [newCommit(), newCommit()];
     await push(repositorySnapshot(FORMAT_02, { name, commit: a }));
-    assert.equal(diagramOf(name, `/items/${STAGE}`).removed_at, null);
+    assert.equal(diagramOf(name, `/items/${canonicalStage(STAGE)}`).removed_at, null);
     const answer = await push(repositorySnapshot(FORMAT_03, { name, commit: b, replaces: a }));
     assert.deepEqual([answer.failures, answer.threads_moved], [[], 0]);
-    assert.equal(diagramOf(name, `/items/${STAGE}`).removed_at, at(clock.now));
+    assert.equal(diagramOf(name, `/items/${canonicalStage(STAGE)}`).removed_at, at(clock.now));
     assert.equal(listed(name).filter(([kind, , removed]) => kind === 'user_flow' && !removed).length, 14);
   });
 
@@ -675,7 +676,7 @@ describe('user flows through the push', () => {
     const line = flow.source.text.split('\n').findIndex((text) => text.includes('--o')) + 1;
     assert.equal(line, 23);
     const answer = await push(broken);
-    assert.deepEqual(answer.failures, [{ diagram: idOf('dg', Number(diagram.id)), part: '', stage: STAGE, where: `${key}:${line}` }]);
+    assert.deepEqual(answer.failures, [{ diagram: idOf('dg', Number(diagram.id)), part: '', stage: canonicalStage(STAGE), where: `${key}:${line}` }]);
     const [good, failed] = drawings(diagram.id);
     assert.deepEqual([good.status, failed.status, failed.failed_path, failed.failed_line], ['drawn', 'failed', key, line]);
     assert.deepEqual(elements(failed.id), []);
@@ -690,7 +691,7 @@ describe('user flows through the push', () => {
     const again = await push(added);
     const fresh = diagramOf(name, extra);
     assert.deepEqual(again.failures.find((entry) => entry.diagram === idOf('dg', Number(fresh.id))), {
-      diagram: idOf('dg', Number(fresh.id)), part: '', stage: STAGE, where: extra,
+      diagram: idOf('dg', Number(fresh.id)), part: '', stage: canonicalStage(STAGE), where: extra,
     });
     assert.deepEqual([fresh.kind, fresh.name], ['user_flow', 'FL-014-a-new-flow.md']);
     assert.deepEqual(drawings(fresh.id).map((row) => [row.status, row.failed_path, row.failed_line]), [['failed', extra, null]]);

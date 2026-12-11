@@ -372,6 +372,7 @@ button.stk:is([data-legacy-position-fixed],[data-flow-position-fixed]){cursor:po
 [data-title-only] .ctx-head :is(.ctx-kind,.ctx-summary){display:none}
 .ctx-head .nm{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .fbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;background:none;border:0;border-radius:var(--corthex-radius-box);color:var(--text-primary);text-align:center;font:var(--corthex-type-body-compact-01);letter-spacing:var(--corthex-type-body-compact-01-letter-spacing);cursor:grab}
+.picture-viewer[data-picture-stage="service-flow"] .fo>.fbox{box-sizing:border-box;width:100%;height:100%;margin:0}
 .fbox.k-terminal{border-radius:var(--corthex-radius-pill)}
 .fbox .ln1{display:block;font-weight:600}
 .fbox .id{font:var(--corthex-type-code-01);letter-spacing:var(--corthex-type-code-01-letter-spacing);color:var(--text-secondary)}
@@ -564,6 +565,8 @@ html{scrollbar-gutter:stable}
 .review-stage-title{display:flex;gap:8px;font-weight:700}
 .review-stage-number{color:var(--text-secondary);font-variant-numeric:tabular-nums}
 .review-stage-state{color:var(--text-secondary)}
+.review-stage[aria-current="true"]{background:var(--tag-background-blue);border-color:var(--tag-color-blue);border-style:solid;color:var(--tag-color-blue);box-shadow:inset 3px 0 0 currentColor}
+.review-stage[aria-current="true"] :is(.review-stage-number,.review-stage-state){color:inherit}
 .nx[data-stage-open]:not([data-stage-modal]) > .view{margin-inline-end:var(--stage-panel-width)}
 .nx[data-stage-open]:not([data-stage-modal]) .review-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .stage-panel{position:fixed;z-index:9;inset:var(--shell-height) 0 0 auto;width:var(--stage-panel-width);height:calc(100dvh - var(--shell-height));max-width:none;max-height:none;padding:0;margin:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block-start:144px;background:var(--background);color:var(--text-primary);border:0;border-inline-start:1px solid var(--border-subtle-01);animation:review-in 240ms cubic-bezier(.2,0,0,1)}
@@ -802,3 +805,13 @@ button.domain-sticky{cursor:pointer;min-height:44px}
 .domain-map-type{margin-inline-start:8px;color:var(--text-secondary)}
 
 .domain-flow-help{margin:0 0 8px;word-break:keep-all;overflow-wrap:anywhere}
+
+/* Stage evidence is secondary to the drawing and wraps at the panel width. */
+.stage-evidence{display:grid;gap:8px;min-width:0;padding:12px 16px;border:1px solid var(--border-subtle-01);border-radius:var(--corthex-radius-box);word-break:keep-all;overflow-wrap:break-word}
+.stage-evidence summary{cursor:pointer;font-weight:600;min-height:24px}
+.stage-evidence ul{display:grid;gap:10px;list-style:none;padding:0;margin:10px 0 0}
+.stage-evidence li{display:grid;gap:4px;border-top:1px solid var(--border-subtle-01);padding-top:8px}
+.stage-evidence p,.stage-evidence dd{margin:0}
+.stage-evidence dd{overflow-wrap:anywhere}
+.integration-text{margin:0;padding:16px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;min-width:0;font:inherit;line-height:1.6}
+.review-stage-title,.review-stage-state{word-break:keep-all;overflow-wrap:break-word}

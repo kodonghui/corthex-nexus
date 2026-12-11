@@ -613,6 +613,16 @@ export function userFlow(given) {
 
   const boxes = nodes.filter((node) => !node.legend).map((node) => {
     const all = linesOf(node.label);
+    // The service-flow template uses subgraphs for actors and role stickers.
+    // The shared box layout does not draw subgraph bands: carry the actor
+    // into each action label instead, and display sticker text, not markup.
+    if (given.stage === 'service-flow') {
+      const actor = lanes.find((lane) => lane.id === node.lane)?.title;
+      for (let index = 0; index < all.length; index += 1) {
+        all[index] = all[index].replace(/^<span\b[^>]*>([^<>]*)<\/span>$/i, '$1');
+      }
+      if (actor) all.unshift(actor);
+    }
     const ids = [];
     const kept = [];
     for (const line of all) {

@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // Diagrams and drawings (TASK-419; SPEC-001, SPEC-005; TBL-151, TBL-152, TBL-153): what the hub's push (API-242)
 // draws from the documents it keeps, with the drawers of test/drawers.js, and others made here, in place of the
 // drawing tasks' (TASK-421 to TASK-427). The snapshots are this repository's, built by test/snapshots.js and changed
@@ -115,7 +116,7 @@ describe('drawing a snapshot', () => {
   const diagrams = (name) => db.prepare(
     'SELECT d.* FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? ORDER BY d.id',
   ).all(name).map((row) => ({ ...row }));
-  const diagram = (name, source) => diagrams(name).find((row) => row.source_key === source);
+  const diagram = (name, source) => diagrams(name).find((row) => row.source_key === source || row.legacy_source_key === source);
   const drawings = (diagramId) => db.prepare('SELECT * FROM drawings WHERE diagram_id = ? ORDER BY id').all(diagramId).map((row) => ({ ...row }));
   const elements = (drawingId) => db.prepare(
     'SELECT element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ? ORDER BY id',
@@ -124,7 +125,7 @@ describe('drawing a snapshot', () => {
   const lastDrawn = (diagramId) => drawings(diagramId).filter((row) => row.status === 'drawn').at(-1);
   const rows = () => Object.fromEntries(['project_spaces', 'snapshots', 'snapshot_files', 'diagrams', 'drawings', 'elements']
     .map((table) => [table, Number(db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n)]));
-  const failureOf = (name, source, part, stage, where) => ({ diagram: idOf('dg', diagram(name, source).id), part, stage, where });
+  const failureOf = (name, source, part, stage, where) => ({ diagram: idOf('dg', diagram(name, source).id), part, stage: canonicalStage(stage), where });
 
   test('a corthex-hub/0.3 send draws a diagram per stage and part of 01, 05 and 07, one per file of 03, 08 and 09, and an item table per other stage', async () => {
     const name = 'every-kind';
@@ -142,14 +143,14 @@ describe('drawing a snapshot', () => {
       ...['02-prd', '04-functional-spec', '06-api', '10-wbs', ...EMPTY_03].map((stage) => [stage, `/items/${stage}`, 'item_table']),
     ];
     const found = diagrams(name);
-    assert.deepEqual(found.map((row) => [row.stage, row.source_key, row.kind]).sort(), expected.sort());
+    assert.deepEqual(found.map((row) => [row.legacy_stage, row.legacy_source_key, row.kind]).sort(), expected.sort());
     // Stages 01, 05 and 07 have pictures in every format, so their items draw no table; nor do 03, 08 and 09, whose
     // files 0.3 draws. 11 has no source, so the hub did not read it: it has no table.
     for (const stage of ['01-domain', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states', '09-mockup', '11-development']) {
       assert.equal(diagram(name, `/items/${stage}`), undefined);
     }
 
-    const names = new Map(found.map((row) => [row.source_key, row.name]));
+    const names = new Map(found.map((row) => [row.legacy_source_key, row.name]));
     assert.deepEqual([names.get('/pictures/01-domain/nexus'), names.get('/pictures/05-erd/nexus'), names.get('/pictures/07-sitemap/nexus')],
       ['DDD board', 'ERD', 'Sitemap']);
     assert.equal(names.get(FLOW), 'FL-001 Put a project on NEXUS');
@@ -163,7 +164,7 @@ describe('drawing a snapshot', () => {
         [drawing.project_id, drawing.snapshot_id, drawing.document_version, drawing.status, drawing.failed_path, drawing.failed_line, drawing.drawn_at],
         [project(name).id, snapshotId(name, 1), commit, 'drawn', null, null, at(clock.now)],
       );
-      assert.equal(drawing.source_digest, digestOf([[row.source_key, sha256(sources.get(row.source_key))]]), row.source_key);
+      assert.equal(drawing.source_digest, digestOf([[row.legacy_source_key, sha256(sources.get(row.legacy_source_key))]]), row.source_key);
     }
     // The ERD's tables, keyed by their trace IDs; the mockup's tokens, keyed by their names.
     const erd = elements(drawings(diagram(name, '/pictures/05-erd/nexus').id)[0].id);
@@ -182,7 +183,7 @@ describe('drawing a snapshot', () => {
     const snapshot = repositorySnapshot(FORMAT_02, { name });
     const answer = await push(snapshot);
     assert.deepEqual(answer.json.diagrams, counted({ drawn: DIAGRAMS_02 }));
-    assert.deepEqual(diagrams(name).map((row) => [row.source_key, row.kind]).sort(), [
+    assert.deepEqual(diagrams(name).map((row) => [row.legacy_source_key, row.kind]).sort(), [
       ['/items/02-prd', 'item_table'], ['/items/03-user-flow', 'item_table'], ['/items/04-functional-spec', 'item_table'],
       ['/items/06-api', 'item_table'], ['/items/08-screen-states', 'item_table'], ['/items/09-mockup', 'item_table'],
       ['/items/10-wbs', 'item_table'], ['/items/12-qa', 'item_table'], ['/items/13-presentation', 'item_table'],
@@ -675,7 +676,7 @@ describe('drawing a snapshot', () => {
   });
 
   test('the drawers are checked when the push\'s routes are made', () => {
-    assert.deepEqual([...KINDS].sort(), ['ddd_board', 'erd', 'item_table', 'mockup', 'screen_states', 'sitemap', 'user_flow']);
+    assert.deepEqual([...KINDS].sort(), ['ddd_board', 'erd', 'integration_document', 'item_table', 'mockup', 'screen_states', 'sitemap', 'user_flow', 'wireframe_page']);
     // The drawing tasks add theirs to DRAWERS, which the push's routes take unless a test gives its own.
     assert.equal(checkDrawers(DRAWERS), DRAWERS);
     assert.equal(checkDrawers(testDrawers()) !== null, true);

@@ -35,7 +35,7 @@ const asElement = (element) => ({
 });
 const FLOWS = Object.values(stored('user-flow-expected.json'));
 const ID = Object.freeze({ erd: 'dg_0000000000b5', table: 'dg_0000000000b2', flow: 'dg_0000000000c1', old: 'dg_0000000000c3' });
-const STAGE = Object.freeze({ erd: '05-erd', table: '02-prd', flow: '03-user-flow', old: '03-user-flow' });
+const STAGE = Object.freeze({ erd: 'erd', table: 'requirements', flow: 'user-flow', old: 'user-flow' });
 const KIND = Object.freeze({ erd: 'erd', table: 'item_table', flow: 'user_flow', old: 'user_flow' });
 const NAME = Object.freeze({ erd: 'ERD', table: 'Item table', flow: FLOWS[0].name, old: FLOWS[2].name });
 const ELEMENTS = Object.freeze({
@@ -104,10 +104,10 @@ function threadOf(which, from, fields = {}, check = true) {
   return body;
 }
 
-const STAGE_IDS = ['01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap', '08-screen-states', '09-mockup', '10-wbs', '11-development', '12-qa', '13-presentation'];
+const STAGE_IDS = ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api', 'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation'];
 // API-264's Project; lists replaces the diagrams listed by stage. The removed flow is listed last (SPEC-027).
 function projectOf(lists = {}) {
-  const listed = { '02-prd': ['table'], '03-user-flow': ['flow', 'old'], '05-erd': ['erd'], ...lists };
+  const listed = { 'requirements': ['table'], 'user-flow': ['flow', 'old'], 'erd': ['erd'], ...lists };
   return {
     name: P, title: '독서 모임 앱', repository: 'https://github.com/example/demo', revision: 3, commit: 'a'.repeat(40), pushed_at: TIME, parts: [],
     stages: STAGE_IDS.map((stage) => ({
@@ -1229,7 +1229,7 @@ describe('SCR-145 threads', () => {
       try {
         const note = sectionOf(gone).all('div', 'warn')[0];
         assert.deepEqual(textsIn(note, 'b'), [message('thread_not_found')]);
-        assert.deepEqual([note.all('a')[0].textContent, note.all('a')[0].getAttribute('href')], ['새로 고침', stageHref(P, '', '05-erd', { diagram: ID.erd })]);
+        assert.deepEqual([note.all('a')[0].textContent, note.all('a')[0].getAttribute('href')], ['새로 고침', stageHref(P, '', 'erd', { diagram: ID.erd })]);
         assert.deepEqual(rowsOf(gone).length, 4);
       } finally {
         gone.close();
@@ -1239,7 +1239,7 @@ describe('SCR-145 threads', () => {
 
   test('a removed diagram takes no new comment; closing its last thread opens the stage\'s first diagram with NEXUS에 없는 다이어그램이에요', async () => {
     let closed = false;
-    const answers = (path) => (path === projectPath ? json(200, projectOf(closed ? { '03-user-flow': ['flow'] } : {})) : undefined);
+    const answers = (path) => (path === projectPath ? json(200, projectOf(closed ? { 'user-flow': ['flow'] } : {})) : undefined);
     const page = await openStage('old', { search: `?d=${ID.old}`, answers, posts: (path, body) => {
       closed = true;
       return written(path, body);
@@ -1263,7 +1263,7 @@ describe('SCR-145 threads', () => {
     // With no other diagram, the stage shows its empty state.
     let done = false;
     const alone = await openStage('old', {
-      answers: (path) => (path === projectPath ? json(200, projectOf({ '03-user-flow': done ? [] : ['old'] })) : undefined),
+      answers: (path) => (path === projectPath ? json(200, projectOf({ 'user-flow': done ? [] : ['old'] })) : undefined),
       posts: (path, body) => {
         done = true;
         return written(path, body);
@@ -1288,7 +1288,7 @@ describe('SCR-145 threads', () => {
       search: `?d=${ID.old}`,
       answers: (path) => {
         if (path !== projectPath) return undefined;
-        const answer = json(200, projectOf(shut ? { '03-user-flow': ['flow'] } : {}));
+        const answer = json(200, projectOf(shut ? { 'user-flow': ['flow'] } : {}));
         const waiting = hold;
         return waiting === null ? answer : async () => {
           await waiting;
@@ -1327,7 +1327,7 @@ describe('SCR-145 threads', () => {
     const rebuilt = await openStage('old', {
       search: `?d=${ID.old}`,
       answers: (path) => {
-        if (path === projectPath) return json(200, projectOf(gone ? { '03-user-flow': ['flow'] } : {}));
+        if (path === projectPath) return json(200, projectOf(gone ? { 'user-flow': ['flow'] } : {}));
         if (path === diagramPath('old') && refreshed) return json(200, diagramOf('old', { threads: [brief(T.old, 'diagram', null, 'open', 'owner', 1, 1)] }));
         return undefined;
       },
@@ -1578,7 +1578,7 @@ describe('SCR-145 threads against the server', () => {
     });
     assert.equal(pushed.status, 201);
     const project = (await good.send({ path: `/api/projects/${NAME_}`, headers: owner() })).json;
-    const row = project.stages.find((each) => each.stage === '05-erd' && each.diagrams.length > 0);
+    const row = project.stages.find((each) => each.stage === 'erd' && each.diagrams.length > 0);
     erd = (await good.send({ path: `/api/projects/${NAME_}/diagrams/${row.diagrams[0].id}`, headers: owner() })).json;
     erd.part = row.part;
     // An open thread to read, reply in and close, and one closed already.
@@ -1681,7 +1681,7 @@ describe('SCR-145 threads against the server', () => {
         shows: (page) => {
           const note = sectionOf(page).all('div', 'warn')[0];
           assert.deepEqual([textsIn(note, 'b'), note.all('a').map((a) => [a.textContent, a.getAttribute('href')])], [
-            [message('thread_not_found')], [['새로 고침', stageHref(NAME_, erd.part, '05-erd', { diagram: erd.id })]],
+            [message('thread_not_found')], [['새로 고침', stageHref(NAME_, erd.part, 'erd', { diagram: erd.id })]],
           ]);
         },
       },

@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // Moving an element (TASK-442; API-274, SPEC-012, SPEC-027, rule 5): every response API-274 lists, its answer against
 // the contract's MoveAnswer, the tables it touches (note 23) and its log lines; and what the push (API-242) keeps and
 // drops of the positions with the server's own drawers.
@@ -176,7 +177,7 @@ describe('moving an element', () => {
 
   test('an element without a place of its own is invalid_request on element, and nothing is kept', async () => {
     const space = s.project('charlie');
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'DDD board' });
+    const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: 'DDD board' });
     s.elements(board.drawing, [
       { key: 'lane:Owner', kind: 'lane', name: 'Owner', detail: { box: box(0) } },
       { key: 'lane:Owner/event:Snapshot accepted', kind: 'event', name: 'Snapshot accepted', parent: 'lane:Owner', detail: { place: 1, box: box(10) } },
@@ -188,9 +189,9 @@ describe('moving an element', () => {
       // A detail that holds no box: text, or a box that is not an object.
       { key: 'external:Git', kind: 'external', name: 'Git', detail: { box: [0, 0] } },
     ]);
-    const mockup = s.diagram(space, { stage: '09-mockup', sourceKey: 'design/mockup/nexus-mockup.html', kind: 'mockup', name: 'nexus-mockup.html' });
+    const mockup = s.diagram(space, { stage: 'mockup', sourceKey: 'design/mockup/nexus-mockup.html', kind: 'mockup', name: 'nexus-mockup.html' });
     s.elements(mockup.drawing, [{ key: 'token:--layer-01', kind: 'token', name: '--layer-01', detail: { value: '#fff' } }]);
-    const items = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Item table' });
+    const items = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'Item table' });
     s.elements(items.drawing, [{ key: 'REQ-001', trace_id: 'REQ-001', kind: 'row', name: 'Draw the stages', detail: { links: [] } }]);
 
     const refused = [
@@ -214,7 +215,7 @@ describe('moving an element', () => {
     for (const legacy of [true, false]) {
       const name = legacy ? 'legacy-flow-position' : 'current-flow-position';
       const space = s.project(name);
-      const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain', kind: 'ddd_board', name: 'Reservations' });
+      const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain', kind: 'ddd_board', name: 'Reservations' });
       s.elements(board.drawing, [
         { key: 'CTX-001', kind: 'context', name: 'Reservations', detail: { box: box(0,200) } },
         { key: 'command:Reserve', kind: 'command', parent: 'CTX-001', name: 'Reserve', detail: legacy ? { box: box(10,240) } : { card: true } },
@@ -254,7 +255,7 @@ describe('moving an element', () => {
     assert.deepEqual([unknown.status, unknown.json.code, unknown.json.element], [404, 'element_not_found', 'TBL-999']);
 
     // A diagram whose only drawing failed has no element.
-    const never = s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-009.md', kind: 'user_flow', name: 'FL-009', status: 'failed' });
+    const never = s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-009.md', kind: 'user_flow', name: 'FL-009', status: 'failed' });
     const none = await move('delta', never.id, { element: 'A', x: 1, y: 2 });
     assert.deepEqual([none.status, none.json.code, none.json.element], [404, 'element_not_found', 'A']);
     assert.deepEqual(positionsOf(never.id), []);
@@ -262,7 +263,7 @@ describe('moving an element', () => {
 
   test('a removed diagram takes no move, even while it opens for its threads (SPEC-027); nor does a diagram or project NEXUS does not have', async () => {
     const { space } = erdProject('echo');
-    const removed = s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'user_flow', name: 'FL-001', removed: true });
+    const removed = s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'user_flow', name: 'FL-001', removed: true });
     s.elements(removed.drawing, [{ key: 'A', kind: 'step', name: 'Start', detail: { box: box(0) } }]);
     s.thread(removed, { elementKey: 'A' });
     // It opens for its threads (API-265), and refuses the move as a direct edit is refused there.
@@ -513,7 +514,7 @@ describe('positions across drawings, with the server\'s own drawers', () => {
     space.diagram = (stage) => {
       const row = db.prepare(
         'SELECT d.id, d.removed_at FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.stage = ? AND d.kind <> ?',
-      ).get(name, stage, 'item_table');
+      ).get(name, canonicalStage(stage), 'item_table');
       return { id: Number(row.id), removed: row.removed_at !== null };
     };
     space.move = async (stage, element, x, y) => {

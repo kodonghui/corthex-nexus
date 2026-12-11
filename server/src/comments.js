@@ -42,6 +42,7 @@ import { invalidRequest, Problem } from './problem.js';
 import { decisionWaitingForRecord, resolveDecision } from './resolve-decision.js';
 import { DIAGRAM_ORDER, projectHead } from './project.js';
 import { STAGES } from './snapshot.js';
+import { canonicalStage, matchesScreenScope, oldScreenScope } from '../web/stage-keys.js';
 import { diagramTraceId } from './drawing.js';
 import { diagramPart, threadItem } from './todo.js';
 
@@ -83,10 +84,10 @@ function statementsOf(store) {
       held: store.prepare('SELECT revision FROM snapshots WHERE project_id = ? AND commit_sha = ?'),
       // The stage's diagrams that are not removed, in DIAGRAM_ORDER; their parts are found after (see todo.js).
       stage: store.prepare(
-        `SELECT d.id, d.stage, d.source_key, d.kind, d.name FROM diagrams d
+        `SELECT d.id, d.stage, d.source_key, d.legacy_source_key, d.kind, d.name FROM diagrams d
          WHERE d.project_id = ? AND d.stage = ? AND d.removed_at IS NULL ORDER BY ${DIAGRAM_ORDER}`,
       ),
-      diagram: store.prepare('SELECT id, stage, source_key, kind, name, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
+      diagram: store.prepare('SELECT id, stage, source_key, legacy_source_key, kind, name, removed_at FROM diagrams WHERE id = ? AND project_id = ?'),
       // The drawing a diagram shows: its last drawn one (SPEC-001). And the one it showed at a revision.
       current: store.prepare("SELECT id, document_version FROM drawings WHERE diagram_id = ? AND status = 'drawn' ORDER BY id DESC LIMIT 1"),
       shownAt: store.prepare(
@@ -195,11 +196,13 @@ function commentOf(body) {
   onlyFields(body, COMMENT_FIELDS);
   const part = formOf(body, 'part', { pattern: PART, length: PART_LENGTH, required: true });
   if (!Object.hasOwn(body, 'stage')) throw invalidRequest('stage', 'stage is required');
-  if (!STAGE_SET.has(body.stage)) throw invalidRequest('stage', 'stage is one of the thirteen CORTHEX stages');
+  const stage = canonicalStage(body.stage);
+  if (!STAGE_SET.has(stage)) throw invalidRequest('stage', 'stage is one of the fifteen CORTHEX stages or a legacy alias');
   const item = formOf(body, 'item', { pattern: ITEM, length: ITEM_LENGTH, required: true });
   const request = {
     part,
-    stage: body.stage,
+    stage,
+    screenScope: oldScreenScope(body.stage),
     item,
     diagram: formOf(body, 'diagram', { pattern: DIAGRAM, length: 15 }),
     commit: formOf(body, 'commit', { pattern: COMMIT, length: 64 }),
@@ -313,6 +316,7 @@ function placeOf(store, statements, project, request) {
   const revision = held === undefined ? null : Number(held.revision);
   const parts = new Map();
   const inPart = (row) => {
+    if (!matchesScreenScope(row, request.screenScope)) return false;
     const diagram = { id: Number(row.id), stage: row.stage, kind: row.kind, source_key: row.source_key };
     return diagramPart(store, diagram, parts) === request.part;
   };

@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // The screen-states drawer (TASK-426; SPEC-008; TBL-151, TBL-152, TBL-153): each stage-08 screen definition drawn as
 // one panel for each state of its state table, in a grid of three columns. The done condition:
 // - This repository's 5 screens draw 39 panels with name, description and responses. test/screen-states-pictures.json
@@ -342,7 +343,7 @@ describe('screen states through the push', () => {
 
   const diagramsOf = (name) => db.prepare(
     'SELECT d.* FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.stage = ? ORDER BY d.id',
-  ).all(name, STAGE);
+  ).all(name, canonicalStage(STAGE));
   const drawings = (diagramId) => db.prepare('SELECT * FROM drawings WHERE diagram_id = ? ORDER BY id').all(diagramId).map((row) => ({ ...row }));
   const elements = (drawingId) => db.prepare(
     'SELECT element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ? ORDER BY id',
@@ -409,7 +410,7 @@ describe('screen states through the push', () => {
     const answer = await push(snapshotWith(name, broken, { commit: b, replaces: a }));
     const diagram = diagramsOf(name)[0];
     assert.deepEqual([answer.json.diagrams, answer.json.failures], [counted({ failed: 1, unchanged: 4 }), [
-      { diagram: idOf('dg', Number(diagram.id)), part: '', stage: STAGE, where: `${FOLDER}SCR-142.md:${brokenLine}` },
+      { diagram: idOf('dg', Number(diagram.id)), part: '', stage: canonicalStage(STAGE), where: `${FOLDER}SCR-142.md:${brokenLine}` },
     ]]);
     const [good, failed] = drawings(diagram.id);
     assert.deepEqual([good.status, failed.status, failed.failed_path, failed.failed_line], ['drawn', 'failed', `${FOLDER}SCR-142.md`, brokenLine]);

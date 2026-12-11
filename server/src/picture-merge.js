@@ -36,6 +36,7 @@ import { readDomainPicture, recheckDomainBoard } from './domain-picture.js';
 import { casefold, oneLine } from './picture-text.js';
 import { readSitemapPicture } from './sitemap-picture.js';
 import { readSqlPicture } from './sql-picture.js';
+import { canonicalStage } from '../web/stage-keys.js';
 
 // The file of an entry's where, a repository path and its line, such as db/nexus.sql:41; null for none.
 const LINED = /^(.+):[0-9]+$/su;
@@ -99,9 +100,9 @@ const domainLimit = (key) => `${key} exceeds its picture limit`;
 
 // The details of the hub's checks of a whole list's limit, by stage. The merge checks each again on the merged list.
 export const LIST_LIMITS = new Map([
-  ['01-domain', new Set(DOMAIN_LISTS.map(([key]) => domainLimit(key)))],
-  ['05-erd', new Set([TOO_MANY_TABLES])],
-  ['07-sitemap', new Set([TOO_MANY_SCREENS])],
+  ['domain', new Set(DOMAIN_LISTS.map(([key]) => domainLimit(key)))],
+  ['erd', new Set([TOO_MANY_TABLES])],
+  ['wireframe', new Set([TOO_MANY_SCREENS])],
 ]);
 // The list each of those checks is of, by its detail.
 const LIST_OF = new Map([...DOMAIN_LISTS.map(([key]) => [domainLimit(key), key]), [TOO_MANY_TABLES, 'tables'], [TOO_MANY_SCREENS, 'screens']]);
@@ -215,17 +216,18 @@ function mergeSitemap(current, file, read, part, checks) {
 // See the top of this file. A text that does not read comes back with the reader's failure and no picture, so that it
 // is refused as the text alone would be.
 export function mergePicture(stage, current, file, text, { ids, part = '' } = {}) {
-  if (stage === '05-erd') {
+  stage = canonicalStage(stage);
+  if (stage === 'erd') {
     const { picture, checks } = mergeSql(current, file, text, { ids, part });
     return { picture, checks, failure: null, empty: picture.tables.length === 0 };
   }
-  if (stage === '07-sitemap') {
+  if (stage === 'wireframe') {
     const { picture: read, checks, failure } = readSitemapPicture([[file, text]], { ids, part });
     if (read === null) return { picture: null, checks, failure, empty: true };
     const { picture } = mergeSitemap(current, file, read, part, checks);
     return { picture, checks, failure, empty: picture.screens.length === 0 };
   }
-  if (stage === '01-domain') {
+  if (stage === 'domain') {
     const legacy = current !== null && current !== undefined && !Array.isArray(current.glossary);
     const knownAggregates = listOf(current, 'aggregates').filter((entry) => fileOf(entry?.where) !== file);
     const { picture: read, checks } = readDomainPicture([[file, text]], { ids, part, legacy, knownAggregates, deferBoardChecks: !legacy });

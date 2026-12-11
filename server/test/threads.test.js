@@ -24,12 +24,12 @@ const START = Date.parse('2026-11-23T02:00:00.000Z');
 const MINUTE = 60 * 1000;
 const MiB = 1024 * 1024;
 const ACTIONS = ['getThread', 'startThread', 'replyInThread', 'closeThread', 'reopenThread'];
-const ERD = '/pictures/05-erd/nexus';
+const ERD = '/pictures/erd/nexus';
 const FLOW = 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md';
 const GONE = 'docs/03-user-flow/FL-009-gone.md';
 const SCREEN = 'docs/08-screens/SCR-145.md';
 // The project's /snapshot document lists its file pictures with their part, so that a diagram's part is found.
-const PICTURES = [FLOW, GONE].map((key) => ({ stage: '03-user-flow', key, part: 'nexus' }));
+const PICTURES = [FLOW, GONE].map((key) => ({ stage: 'user-flow', key, part: 'nexus' }));
 const TEXT = 'Should agent credentials keep their last use?';
 const at = (ms) => new Date(ms).toISOString();
 
@@ -122,13 +122,13 @@ describe('the owner\'s threads', () => {
     element(erd.drawing, 'TBL-148', 'snapshots', { status: 'unreadable' });
     // An item table, whose elements are rows; a file diagram, whose element key is no trace ID; a removed file diagram;
     // and a screen that never drew, only failed.
-    items = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Requirements' });
+    items = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'Requirements' });
     element(items.drawing, 'REQ-020', 'Comment on a diagram');
-    flow = s.diagram(space, { stage: '03-user-flow', sourceKey: FLOW, kind: 'user_flow', name: 'FL-001 Put a project on NEXUS' });
+    flow = s.diagram(space, { stage: 'user-flow', sourceKey: FLOW, kind: 'user_flow', name: 'FL-001 Put a project on NEXUS' });
     element(flow.drawing, 'step:start', 'Start', { traceId: null });
-    gone = s.diagram(space, { stage: '03-user-flow', sourceKey: GONE, kind: 'user_flow', name: 'FL-009 Gone', removed: true });
+    gone = s.diagram(space, { stage: 'user-flow', sourceKey: GONE, kind: 'user_flow', name: 'FL-009 Gone', removed: true });
     element(gone.drawing, 'step:start', 'Start', { traceId: null });
-    never = s.diagram(space, { stage: '08-screen-states', sourceKey: SCREEN, kind: 'screen_states', name: 'SCR-145.md', status: 'failed' });
+    never = s.diagram(space, { stage: 'wireframe', sourceKey: SCREEN, kind: 'screen_states', name: 'SCR-145.md', status: 'failed' });
     other = s.project('other');
     otherErd = s.diagram(other);
   });
@@ -178,7 +178,7 @@ describe('the owner\'s threads', () => {
     assert.deepEqual(answer.json, {
       id,
       part: 'nexus',
-      stage: '05-erd',
+      stage: 'erd',
       diagram: dg(erd),
       drawing: dw(erd.drawing),
       version: space.commit,
@@ -206,7 +206,7 @@ describe('the owner\'s threads', () => {
     const whole = await start(dg(erd), { drawing: dw(erd.drawing), target: 'diagram', text: 'The whole ERD.' });
     assert.deepEqual([whole.json.target, whole.json.element, whole.json.item, whole.json.removed_name], ['diagram', null, '', null]);
     const row = await start(dg(items), { drawing: dw(items.drawing), target: 'row', element: 'REQ-020', text: 'This requirement.' });
-    assert.deepEqual([row.json.part, row.json.stage, row.json.target, row.json.element, row.json.item], ['', '02-prd', 'row', 'REQ-020', 'REQ-020']);
+    assert.deepEqual([row.json.part, row.json.stage, row.json.target, row.json.element, row.json.item], ['', 'requirements', 'row', 'REQ-020', 'REQ-020']);
     const step = await start(dg(flow), { drawing: dw(flow.drawing), target: 'element', element: 'step:start', text: 'This step.' });
     assert.deepEqual([step.json.part, step.json.target, step.json.element, step.json.item], ['nexus', 'element', 'step:start', '']);
     // A phone sends the same request and gets the same answer (SPEC-051); the page draws the rest (TASK-459).
