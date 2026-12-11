@@ -136,7 +136,7 @@ function statementsOf(store) {
       elements: store.prepare('SELECT element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ? ORDER BY id'),
       // A document of the snapshot a drawing was drawn from: its picture, or the snapshot's rest with its checks.
       document: store.prepare(
-        `SELECT b.body FROM drawings w JOIN snapshot_files f ON f.snapshot_id = w.snapshot_id AND f.path = ?
+        `SELECT b.body, f.legacy_stage FROM drawings w JOIN snapshot_files f ON f.snapshot_id = w.snapshot_id AND f.path = ?
          JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE w.id = ?`,
       ),
       insertChangeSet: store.prepare(
@@ -301,11 +301,15 @@ const nameOrNone = (name) => (name === '' ? null : name);
 const BYTE_ORDER_MARK = /^\uFEFF/u;
 // The snapshot's rest, which keeps its checks (snapshot.js), and as many warnings as a drawer gets (drawing.js).
 const REST = '/snapshot';
+const CURRENT_REST = '/snapshot/0.4';
 const MAX_WARNINGS = 500;
 
 // A JSON document of the snapshot the drawing was drawn from, or null when it holds none.
 function documentOf(statements, drawing, path) {
-  const row = statements.document.get(path, Number(drawing.id));
+  return parseDocument(statements.document.get(path, Number(drawing.id)));
+}
+
+function parseDocument(row) {
   if (row === undefined) return null;
   try {
     return JSON.parse(row.body);
@@ -340,8 +344,14 @@ function readProposed(statements, request, diagram, drawing, current) {
   // The merge checks a whole list's limit again, so the push's check of one stays only when the hub's cut may lie in a
   // file the text does not replace (picture-merge.js's keepsListLimit).
   const limits = LIST_LIMITS.get(diagram.stage);
-  const picture = files.size > 0 ? documentOf(statements, drawing, diagram.source_key) : null;
-  const kept = picture === null ? [] : pictureWarnings(documentOf(statements, drawing, REST)?.checks, diagram.stage, request.part)
+  const source = files.size > 0 ? statements.document.get(diagram.source_key, Number(drawing.id)) : undefined;
+  const picture = parseDocument(source);
+  // New pictures added to a completed revision use its current warnings.
+  // An interpreted picture retained from the earlier format still describes
+  // the original drawing, so its original checks must also stay with it.
+  const rest = source?.legacy_stage ? documentOf(statements, drawing, REST)
+    : documentOf(statements, drawing, CURRENT_REST) ?? documentOf(statements, drawing, REST);
+  const kept = picture === null ? [] : pictureWarnings(rest?.checks, diagram.stage, request.part)
     .filter((warning) => (limits.has(warning.detail) ? keepsListLimit(picture, file, warning) : warning.path !== file));
   // A push reads a file without its byte order mark: the hub decodes it as utf-8-sig.
   const text = request.sourceText.replace(BYTE_ORDER_MARK, '');

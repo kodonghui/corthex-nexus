@@ -213,8 +213,15 @@ export function latestPasses(store, projectId) {
 // passed"): those whose rows stageState shows passed, so not changed since the pass, and the project list and the
 // project read cannot disagree. passes is latestPasses' answer.
 export function stagesPassed(passes, head = { parts: [], snapshot: null }) {
-  return STAGES.filter((stage) => (head.parts.length ? head.parts : [''])
-    .every((part) => stageState(passes.get(stage), false, stageRecord(head.snapshot, stage, part, head.parts)).state === 'passed')).length;
+  return STAGES.filter((stage) => {
+    const pass = passes.get(stage);
+    if (pass !== undefined) return pass.changed_at === null;
+    const common = stageRecord(head.snapshot, stage, '', head.parts);
+    if (!head.parts.length) return common.record_state === 'done';
+    const scoped = head.parts.map((part) => stageRecord(head.snapshot, stage, part, head.parts));
+    return scoped.every((record) => record.record_state === 'done') ||
+      (common.record_state === 'done' && scoped.every((record) => record.record_state === 'unknown'));
+  }).length;
 }
 
 const count = (value) => Math.min(Number(value), COUNT);
@@ -267,7 +274,13 @@ export function readProject(store, name) {
     rows.get(row).push(diagram);
   }
   const stages = [];
-  for (const part of stageGroups(head.parts, listed.map((diagram) => diagram.part))) {
+  const diagramParts = listed.map((diagram) => diagram.part);
+  // Some earlier hubs sent only a device's project-wide status. Give its
+  // original approval a common row even when no diagram happens to use it.
+  if (head.parts.length && STAGES.some((stage) => stageRecord(head.snapshot, stage, '', head.parts).checkpoints?.length)) {
+    diagramParts.push('');
+  }
+  for (const part of stageGroups(head.parts, diagramParts)) {
     for (const stage of STAGES) {
       const here = rows.get(`${part} ${stage}`) ?? [];
       const live = here.some((diagram) => !diagram.summary.removed);

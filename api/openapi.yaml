@@ -3972,8 +3972,8 @@ paths:
   /api/projects/{project}/diagrams/{diagram}/page:
     get:
       operationId: getMockupPage
-      summary: Open a mockup page
-      description: "The HTML of a stage-09 mockup as the hub sent it, from the diagram's current drawing or, when that failed, its last good one (SPEC-009). It is served apart from NEXUS, as text/html; charset=utf-8: the Content-Security-Policy makes it a sandbox in which its scripts run but which has no NEXUS origin, so they reach neither NEXUS's cookies nor its API, and the page itself loads nothing from the network; only a NEXUS page may frame it. The diagram view first requests the page itself and reads only its status, stopping the transfer once the status arrives, because a page cannot read the status of a frame; it opens the page in an iframe with sandbox allow-scripts and nothing more only on 200, and lists the mockup's elements from API-265, its tokens, beside it. A page the mockup navigates its frame to is outside this policy, and text typed into the mockup can leave with that navigation, which no header stops; so a bar above the frame always marks it as a mockup page, NEXUS never asks for a sign-in inside it, and the view watches the frame: when it loads a second document, the view opens the mockup page again once and says that the mockup tried to open another page, and a second time it stops with \"The mockup keeps opening other pages\" and an Open again button. The Content-Security-Policy also sandboxes the page when it is opened in a tab of its own. Fonts the page loads from the network do not load."
+      summary: Open a mockup or wireframe page
+      description: "The HTML of a mockup or keyed wireframe page as the hub sent it, from the diagram's current drawing or, when that failed, its last good one (SPEC-009). It is served apart from NEXUS, as text/html; charset=utf-8: the Content-Security-Policy makes it a sandbox in which its scripts run but which has no NEXUS origin, so they reach neither NEXUS's cookies nor its API, and the page itself loads nothing from the network; only a NEXUS page may frame it. The diagram view first requests the page itself and reads only its status, stopping the transfer once the status arrives, because a page cannot read the status of a frame; it opens the page in an iframe with sandbox allow-scripts and nothing more only on 200, and lists the mockup's elements from API-265, its tokens, beside it. A page the mockup navigates its frame to is outside this policy, and text typed into the mockup can leave with that navigation, which no header stops; so a bar above the frame always identifies the preview, NEXUS never asks for a sign-in inside it, and the view watches the frame: when it loads a second document, the view opens the mockup page again once and says that the mockup tried to open another page, and a second time it stops with \"The mockup keeps opening other pages\" and an Open again button. The Content-Security-Policy also sandboxes the page when it is opened in a tab of its own. Fonts the page loads from the network do not load."
       tags: [owner]
       x-corthex:
         id: API-293
@@ -11396,6 +11396,12 @@ components:
               properties:
                 stage:
                   enum: ["domain", "user-flow", "erd", "wireframe", "integration", "mockup"]
+          left_out:
+            items:
+              required: [stage]
+              properties:
+                stage:
+                  $ref: "#/components/schemas/Stage"
       else:
         properties:
           pictures:
@@ -11530,9 +11536,15 @@ components:
                   source:
                     required: [text]
               else:
-                properties:
-                  key:
-                    maxLength: 0
+                if:
+                  required: [stage]
+                  properties:
+                    stage:
+                      enum: ["domain", "erd"]
+                then:
+                  properties:
+                    key:
+                      maxLength: 0
           maxItems: 1000
         left_out:
           type: array

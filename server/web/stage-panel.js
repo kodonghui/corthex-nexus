@@ -5,6 +5,21 @@ import { firstPicture, pictureViewer, plainClick, stageReviewLabel } from './rev
 import { reviewText } from './review-text.js';
 import { stageOf } from './stages.js';
 
+const evidenceFields = ['record_state', 'source', 'screens', 'screen_source', 'checkpoints', 'legacy_passes', 'legacy_unsupplied'];
+
+// One declared part and the common drawings share a single grid. The two
+// records still have their original scopes; neither empty record may erase
+// the other's evidence, including after a fresh API read.
+function carryEvidence(row, other) {
+  for (const field of ['source', 'screens', 'screen_source', 'legacy_passes', 'legacy_unsupplied']) {
+    if (row[field] === undefined && other[field] !== undefined) row[field] = other[field];
+  }
+  if (other.checkpoints?.length) row.checkpoints = [...(row.checkpoints ?? []), ...other.checkpoints];
+  if ((!row.record_state || row.record_state === 'unknown') && other.record_state !== undefined) row.record_state = other.record_state;
+  if (other.state === 'changed_since_pass') row.state = 'changed_since_pass';
+  else if (other.state === 'passed' && row.state !== 'changed_since_pass') row.state = 'passed';
+}
+
 export function stageGrid(project, shell) {
   const groups = new Map();
   for (const row of project.stages) {
@@ -15,6 +30,7 @@ export function stageGrid(project, shell) {
   const cells = new Map();
   const triggers = new Map();
   const updatedRows = new WeakMap();
+  const combinedWith = new Map();
   let opener = null;
   let active = null;
   let activeId = null;
@@ -149,9 +165,11 @@ export function stageGrid(project, shell) {
     if (!saved) return;
     row.review = saved.review;
     row.state = saved.state;
-    row.checkpoints = saved.checkpoints;
-    row.legacy_passes = saved.legacy_passes;
+    for (const field of evidenceFields) row[field] = saved[field];
     row.diagrams = saved.diagrams;
+    const otherPart = combinedWith.get(row);
+    const other = otherPart === undefined ? null : result.body.stages.find((item) => item.stage === row.stage && item.part === otherPart);
+    if (other) carryEvidence(row, other);
     refresh(row);
   }
 
@@ -162,17 +180,14 @@ export function stageGrid(project, shell) {
     const [part, primary] = mainGroups.entries().next().value;
     const common = groups.get('') ?? [];
     const combined = primary.map((row) => {
-      const shared = common.find((each) => each.stage === row.stage && each.diagrams.length);
-      if (shared && (!row.diagrams.length || reviewKind(firstPicture(shared)?.kind) && !reviewKind(firstPicture(row)?.kind))) {
-        // The document is project-wide, but a single declared part's approval
-        // still belongs to that part. Show its evidence alongside this document.
-        for (const field of ['record_state', 'source', 'screens', 'screen_source', 'checkpoints', 'legacy_unsupplied']) {
-          if (row[field] !== undefined) shared[field] = row[field];
-        }
-        if (row.record_state === 'done' && shared.state !== 'changed_since_pass') shared.state = 'passed';
-        return shared;
-      }
-      return row;
+      const shared = common.find((each) => each.stage === row.stage);
+      if (!shared) return row;
+      const useShared = shared.diagrams.length && (!row.diagrams.length ||
+        reviewKind(firstPicture(shared)?.kind) && !reviewKind(firstPicture(row)?.kind));
+      const [shown, other] = useShared ? [shared, row] : [row, shared];
+      combinedWith.set(shown, other.part);
+      carryEvidence(shown, other);
+      return shown;
     });
     mainGroups.set(part, combined);
     for (const [other, rows] of groups) {

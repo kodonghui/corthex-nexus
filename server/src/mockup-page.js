@@ -1,4 +1,4 @@
-// The mockup page (TASK-427; API-293, SPEC-009): the HTML of a stage-09 mockup as the hub sent it, served in a
+// The preview page (TASK-427; API-293, SPEC-009): the HTML of a mockup or wireframe as the hub sent it, served in a
 // sandbox. A read writes nothing and logs nothing; the page's text is in the answer only (rule 5).
 //
 // The page is the document of the diagram's last drawing that drew: its current drawing, or when that failed, its last

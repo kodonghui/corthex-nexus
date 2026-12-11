@@ -99,6 +99,27 @@ test('Fourteen stages, both snapshot layouts and old stage addresses in Chromium
   await page.click(questionLink);
   await page.waitFor('.discussion-detail .cmt .tx');
   assert.equal(await read('location.pathname + location.search'), target);
+
+  // A common drawing in a single-part project uses that part's original
+  // approval. Confirming the picture triggers a fresh API read; the shared
+  // row must not lose the approval or pass label at reconciliation.
+  const single = '/p/library-one-part';
+  const domainCard = '.review-stage[data-stage="domain"]';
+  await page.open(server.url + single, domainCard);
+  await page.click(domainCard);
+  await page.waitFor('.stage-panel .stage-evidence');
+  assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
+  await page.click('.stage-panel .review-actions button.primary');
+  await page.waitFor('.review-confirm-dialog[open]');
+  await page.click('.review-confirm-dialog .review-dialog-actions button:last-child');
+  await page.waitFor('.stage-panel .review-cancel');
+  await delay(500);
+  assert.match(await read(`document.querySelector(${JSON.stringify(domainCard)}).textContent`), /통과 · 옛 단계 승인/);
+  await page.click('.stage-panel .review-close');
+  await page.until("!document.querySelector('.stage-panel[open]')");
+  await page.click(domainCard);
+  await page.waitFor('.stage-panel .stage-evidence');
+  assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
 });
 
 test('NEXUS interactions in Chromium', async (t) => {

@@ -271,9 +271,26 @@ export async function startFixture({ folder, port = 0, contextReferences = false
       for (const [file, name, title] of [
         ['legacy-0.3', 'library-legacy', '도서 대여 서비스'],
         ['current-0.4', 'library-current', '도서 예약 서비스'],
+        ['current-0.4', 'library-one-part', '도서 반납 서비스'],
       ]) {
         const snapshot = JSON.parse(readFileSync(new URL(`../test/fixtures/hub04/${file}.json`, import.meta.url)));
         Object.assign(snapshot.project, { name, title });
+        if (name === 'library-one-part') {
+          snapshot.project.parts = ['web'];
+          // The diagram belongs to the common source, but approval was
+          // recorded for the one declared part. This is a distinct scope.
+          for (const record of Object.values(snapshot.stages)) {
+            const entry = {};
+            for (const key of ['state', 'checkpoints', 'checkpoint', 'checkpoint_date', 'next', 'updated']) {
+              if (Object.hasOwn(record, key)) { entry[key] = record[key]; delete record[key]; }
+            }
+            record.state = 'unknown';
+            record.parts = { web: entry };
+          }
+          snapshot.stages.domain.parts.web = { state: 'done', checkpoints: [
+            { approved: '대여 업무 용어 승인', by: 'product owner', date: '2026-01-02', legacy: '01-domain' },
+          ] };
+        }
         const pushed = await fetch(url + '/api/snapshots', {
           method: 'POST', headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot),
         });

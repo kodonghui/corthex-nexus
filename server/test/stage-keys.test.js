@@ -12,7 +12,7 @@ import { canonicalPageHref, parseAddress } from '../web/address.js';
 import { STAGES as WEB_STAGES } from '../web/stages.js';
 import { rollbackStageKeys, stageKeyConflicts } from '../../tools/stage_keys.mjs';
 import { seed } from './seed.js';
-import { localGate, startServer } from './support.js';
+import { localGate, newId, startServer } from './support.js';
 import { contract, validate } from './contract.js';
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/hub04/${name}.json`, import.meta.url)));
@@ -157,6 +157,11 @@ test('pinned 0.2, 0.3 and 0.4 inputs actually reach the authenticated server and
   bad.stages.wireframe.checkpoints = bad.stages.wireframe.checkpoints.slice(0, 1);
   assert.equal((await push(bad)).status, 201);
   assert.notEqual(row(readProject(db, bad.project.name), 'wireframe').state, 'passed');
+  const malformed = fixture('current-0.4');
+  malformed.project.name = 'library-malformed-evidence';
+  delete malformed.stages.wireframe.checkpoints[1].by;
+  assert.equal((await push(malformed)).status, 201);
+  assert.notEqual(row(readProject(db, malformed.project.name), 'wireframe').state, 'passed');
   assert.throws(() => rollbackStageKeys(db)); // Current-format content is not disposable.
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, 5);
 });
@@ -184,6 +189,58 @@ test('0.4 rejects incorrect keys, orders, duplicate slots and missing file text;
   assert.deepEqual(paths, ['/pictures/wireframe', 'docs/screens/SCR-001.md', 'docs/screens/wireframes.html']);
 });
 
+test('legacy interpreted pictures may retain their previously ignored key; current omissions use all current stage keys', () => {
+  for (const name of ['legacy-0.2', 'legacy-0.3']) {
+    const old = fixture(name);
+    old.pictures.find((picture) => picture.stage === '05-erd').key = 'db/schema.sql';
+    assert.deepEqual(validate(contract, old, schema), []);
+    const picture = readSnapshot(old).documents.find((document) => document.kind === 'picture' && document.stage === 'erd');
+    assert.equal(picture.path, '/pictures/erd');
+    assert.equal(picture.key, null);
+  }
+  const current = fixture('current-0.4');
+  (current.left_out ??= []).push({ stage: 'requirements', part: '', why: 'other-repository' });
+  assert.deepEqual(validate(contract, current, schema), []);
+  assert.ok(!readSnapshot(current).leftOut.some((entry) => entry.stage === 'requirements'));
+});
+
+test('a project-wide legacy checkpoint in a project with parts is shown and counted in its original scope', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  migrate(db, migrations);
+  const data = seed(db);
+  const gate = localGate();
+  const server = await startServer({ store: db, gate: gate.gate, routes: ROUTES });
+  t.after(async () => { await server.close(); db.close(); });
+  const value = fixture('legacy-0.2');
+  value.project.name = 'library-scoped-approvals';
+  value.project.parts = ['web', 'api'];
+  value.items = [];
+  value.pictures = [];
+  value.left_out = [];
+  for (const key of Object.keys(value.stages)) value.stages[key] = { state: 'unknown' };
+  const checkpoint = { approved: 'Shared scope agreed', by: 'product owner', date: '2026-01-02', where: 'https://example.invalid/approval' };
+  value.stages['01-domain'] = { state: 'done', checkpoints: [checkpoint] };
+  value.stages['07-sitemap'] = { state: 'done', checkpoints: [checkpoint] };
+  value.stages['08-screen-states'] = { parts: Object.fromEntries(value.project.parts.map((part) => [part, { state: 'done', checkpoints: [checkpoint] }])) };
+  const pushed = await server.send({ method: 'POST', path: '/api/snapshots',
+    headers: { ...data.agent.headers, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  assert.equal(pushed.status, 201);
+  const project = readProject(db, value.project.name);
+  assert.equal(project.stages.length, 42);
+  assert.equal(row(project, 'domain').state, 'passed');
+  assert.deepEqual(row(project, 'domain').checkpoints, [{ ...checkpoint, legacy: '01-domain' }]);
+  for (const part of value.project.parts) {
+    assert.notEqual(row(project, 'domain', part).state, 'passed');
+    assert.deepEqual(row(project, 'domain', part).checkpoints, []);
+    assert.notEqual(row(project, 'wireframe', part).state, 'passed');
+  }
+  // Approval of one original screen scope at the project level and the
+  // other at named parts does not create a merged-scope pass.
+  assert.notEqual(row(project, 'wireframe').state, 'passed');
+  const list = (await server.send({ path: '/api/projects', headers: { 'Cf-Access-Jwt-Assertion': gate.token() } })).json;
+  assert.equal(list.projects.find((item) => item.name === value.project.name).stages_passed, 1);
+});
+
 test('format completion keeps history and independently adds the keyed wireframe and integration sources', async (t) => {
   const db = new DatabaseSync(':memory:');
   migrate(db, migrations);
@@ -199,7 +256,8 @@ test('format completion keeps history and independently adds the keyed wireframe
   const old = fixture('legacy-0.3');
   old.project = current.project;
   old.repos = current.repos;
-  old.pictures = current.pictures.filter((picture) => picture.stage !== 'integration' && !picture.key?.endsWith('wireframes.html'))
+  old.checks = [];
+  old.pictures = structuredClone(current.pictures).filter((picture) => !['integration', 'erd'].includes(picture.stage) && !picture.key?.endsWith('wireframes.html'))
     .map((picture) => ({ ...picture, stage: picture.stage === 'wireframe'
       ? (picture.key ? '08-screen-states' : '07-sitemap') : Object.keys(LEGACY_STAGES).find((key) => LEGACY_STAGES[key] === picture.stage) }));
   const created = await push(old);
@@ -207,6 +265,15 @@ test('format completion keeps history and independently adds the keyed wireframe
   assert.deepEqual(created.json.failures, []);
   const history = db.prepare("SELECT d.id, d.source_key, g.id AS drawing FROM diagrams d JOIN drawings g ON g.diagram_id=d.id WHERE d.kind!='item_table'").all();
   const original = db.prepare("SELECT f.blob_sha256 FROM snapshot_files f WHERE f.path='/snapshot'").get().blob_sha256;
+  const originalSitemap = db.prepare("SELECT blob_sha256 FROM snapshot_files WHERE path='/pictures/wireframe'").get().blob_sha256;
+  // Parsed representations may change between scanner versions; the
+  // original parsed document must stay intact. New parsed documents use
+  // the current rest's warnings, retained drawings their original warnings.
+  current.pictures.find((picture) => picture.stage === 'wireframe' && !picture.key).source.scanner_note = 'new scanner metadata';
+  for (const [stage, path] of [['wireframe', 'docs/screens/omitted.yaml'], ['erd', 'db/omitted.sql']]) {
+    current.checks.push({ rule: 'picture-partial', level: 'warn', by: 'scan', stage,
+      message: path + ':1: first of 2 supported sources omitted after 500 files' });
+  }
   const inconsistent = structuredClone(current);
   inconsistent.pictures.find((picture) => picture.stage === 'user-flow').source.text += '\nChanged';
   assert.equal((await push(inconsistent)).status, 400);
@@ -217,6 +284,7 @@ test('format completion keeps history and independently adds the keyed wireframe
   assert.deepEqual(completed.json.failures, []);
   assert.equal(completed.json.revision, 1);
   assert.equal(db.prepare("SELECT f.blob_sha256 FROM snapshot_files f WHERE f.path='/snapshot'").get().blob_sha256, original);
+  assert.equal(db.prepare("SELECT blob_sha256 FROM snapshot_files WHERE path='/pictures/wireframe'").get().blob_sha256, originalSitemap);
   assert.ok(db.prepare("SELECT 1 FROM snapshot_files WHERE path='/snapshot/0.4'").get());
   for (const drawing of history) {
     assert.deepEqual(db.prepare('SELECT d.id, d.source_key, g.id AS drawing FROM diagrams d JOIN drawings g ON g.diagram_id=d.id WHERE d.id=? ORDER BY g.id DESC LIMIT 1').get(drawing.id), drawing);
@@ -226,6 +294,19 @@ test('format completion keeps history and independently adds the keyed wireframe
   assert.ok(row(project, 'integration').diagrams.some((item) => item.kind === 'integration_document'));
   assert.deepEqual(row(project, 'wireframe').checkpoints, current.stages.wireframe.checkpoints);
   assert.equal((await push(current)).json.diagrams.drawn, 0);
+  const propose = (stage, item, text, path) => server.send({
+    method: 'POST', path: '/api/spaces/' + current.project.name + '/proposals',
+    headers: { ...data.agent.headers, 'Content-Type': 'application/json',
+      'Nexus-Session': 'fixture-proposal', 'Idempotency-Key': `"${newId('nw')}"` },
+    body: JSON.stringify({ part: '', stage, items: [item], reason: 'Review the same source', change: 'Keep it',
+      source_text: text, source_path: path }),
+  });
+  const sitemap = await propose('07-sitemap', 'SCR-001', '- id: SCR-001\n  name: Books\n  path: /books\n  flows: [FL-001]\n  terms: none\n', 'docs/screens/sitemap.yaml');
+  assert.equal(sitemap.status, 201, JSON.stringify(sitemap.json));
+  assert.deepEqual(sitemap.json.changes, []);
+  const erd = await propose('erd', 'TBL-001', '-- TBL-001 original | CTX-001 | terms: TERM-001\nCREATE TABLE original (id INTEGER PRIMARY KEY);\n', 'db/schema.sql');
+  assert.equal(erd.status, 201, JSON.stringify(erd.json));
+  assert.deepEqual(erd.json.changes, []);
 
   // An older wire format may still arrive at a later revision during the
   // transition. Absence of the newly carried files is not a removal.

@@ -38,7 +38,11 @@ function checkpoints(record, stage, legacy = null) {
   }
   return result;
 }
-const partRecord = (record, part, parts) => parts.length && !part ? {} : part ? object(object(record.parts)[part]) : record;
+// A device-status record can be unpartitioned even when the project
+// declares parts. Keep that evidence at the common (project-wide) scope;
+// do not manufacture approval records for every declared part.
+const partRecord = (record, part, parts) => part ? object(object(record.parts)[part])
+  : parts.length && Object.hasOwn(record, 'parts') ? {} : record;
 const source = (record) => pathText(record.source) ? { source: record.source } : {};
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 // The source metadata is common to all parts. Project only the scalar source

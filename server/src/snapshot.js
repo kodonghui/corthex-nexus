@@ -232,9 +232,10 @@ function checkSchema(body, format) {
 
   if (Object.hasOwn(body, 'left_out')) checkArray(body.left_out, 'left_out', 1000, { objects: true });
   if (format === CURRENT) (body.left_out ?? []).forEach((entry, index) => {
-    if (!CARRIED[CURRENT].includes(entry.stage)) throw invalid(`left_out[${index}].stage`, '0.4 uses current picture stage keys');
+    if (!STAGE_SET.has(entry.stage)) throw invalid(`left_out[${index}].stage`, '0.4 uses current stage keys');
     if (Object.hasOwn(entry, 'key')) {
       checkText(entry.key, `left_out[${index}].key`, { min: 1, max: 300 });
+      checkUnicode(entry.key, `left_out[${index}].key`);
       checkRepositoryPath(entry.key, `left_out[${index}].key`);
       if (!keyedPicture(entry)) throw invalid(`left_out[${index}].key`, 'only file pictures have keys');
     }
@@ -273,7 +274,7 @@ function checkPicture(picture, at, format) {
   if (keyedPicture(picture)) {
     if (!Object.hasOwn(picture, 'key')) throw invalid(`${at}.key`, `a picture of this stage needs key, its file's path`);
     if (!Object.hasOwn(picture.source, 'text')) throw invalid(`${at}.source.text`, `a picture of this stage needs source.text, its file's text`);
-  } else if (Object.hasOwn(picture, 'key')) {
+  } else if (format === CURRENT && Object.hasOwn(picture, 'key')) {
     throw invalid(`${at}.key`, 'an interpreted picture has no key');
   }
 }

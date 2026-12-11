@@ -182,10 +182,13 @@ function again({ statements, store, project, held, snapshot, time, drawers, cred
     const added = snapshot.documents.filter(isAdded).map((document) => current && document.kind === 'snapshot'
       ? { ...document, path: '/snapshot/0.4' } : document);
     if (current) {
-      for (const document of sent.filter((document) => document.kind === 'picture' && !isAdded(document))) {
+      // The file's committed text must agree byte for byte. Interpreted
+      // pictures are scanner output, which may differ between hub versions;
+      // keep the original parsed document instead of rejecting a completion.
+      for (const document of sent.filter((document) => document.kind === 'picture' && document.key !== null && !isAdded(document))) {
         const old = statements.existingFile.get(held.id, document.path);
         if (old.blob_sha256 !== createHash('sha256').update(document.text, 'utf8').digest('hex')) {
-          throw invalidRequest('pictures', 'a newer format cannot change an existing picture of the same commit', 'invalid_snapshot');
+          throw invalidRequest('pictures', 'a newer format cannot change an existing file picture of the same commit', 'invalid_snapshot');
         }
       }
     }
