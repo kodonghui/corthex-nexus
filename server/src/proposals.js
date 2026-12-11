@@ -271,11 +271,33 @@ function placeOf(statements, project, request, thread, inPart) {
   }
 
   // The items pick the one drawn picture of the stage and part that holds them all.
-  const drawn = statements.stage.all(project.id, request.stage)
+  let drawn = statements.stage.all(project.id, request.stage)
     .filter((each) => PROPOSAL_KINDS.has(each.kind) && inPart(each))
     .map((each) => ({ row: each, drawing: statements.current.get(Number(each.id)) ?? null }))
     .filter(({ drawing }) => drawing !== null);
   if (drawn.length === 0) throw new Problem('not_drawn');
+  // Current wireframe merges two old scopes. The same SCR may appear in
+  // both the sitemap and its Markdown definition. The hub supplies the
+  // proposed repository path, not a diagram ID, so intersect by source
+  // before looking up the items. The path never overrides an explicit
+  // diagram, comment thread, part or old screen scope.
+  if (request.stage === 'wireframe' && request.screenScope === null && request.sourcePath !== undefined) {
+    const exact = drawn.filter(({ row }) => row.kind === 'screen_states' && row.source_key === request.sourcePath);
+    drawn = exact.length ? exact : drawn.filter(({ row, drawing }) => {
+      if (row.kind !== 'sitemap') return false;
+      try {
+        return readFiles(statements.elements.all(Number(drawing.id)).map((element) => ({
+          ...element, detail: parseDetail(element.detail),
+        }))).has(request.sourcePath);
+      } catch (error) {
+        // Corrupt historical detail cannot establish that a source belongs
+        // to this drawing. Do not route a proposal through that evidence.
+        if (!(error instanceof SyntaxError)) throw error;
+        return false;
+      }
+    });
+    if (!drawn.length) throw invalidRequest('source_path', PATH_UNKNOWN);
+  }
   const holders = new Map(request.items.map((item) => {
     const holding = drawn.filter(({ drawing }) => holds(drawing, item));
     return [item, holding.length > 0 ? holding : drawn.filter(({ row: each }) => diagramTraceId(each) === item)];
@@ -322,16 +344,25 @@ function parseDocument(row) {
 // file's warning is a left_out element of the drawing, but the drawing does not read the file.
 const NOT_READ = /^(?:first of [0-9]+ (?:supported sources omitted|files not read) after |source object is unreadable)/u;
 
+function parseDetail(text) {
+  const detail = text === null ? null : JSON.parse(text);
+  return detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {};
+}
+
+function readFiles(elements) {
+  return new Set(elements
+    .filter((element) => !(element.status === 'left_out' && NOT_READ.test(element.name)))
+    .map(({ detail }) => fileOf(detail.where))
+    .filter((file) => file !== null));
+}
+
 // The proposed drawing of a text on stage 01, 05 or 07 (see the top of this file), as drawProposed gives it, or
 // { failure: { line, says } } for a text that does not read, or that leaves the picture no context, table or screen.
 // Refuses source_path when the drawing's elements name several files and it is missing, and when it names none of
 // the files they name.
 function readProposed(statements, request, diagram, drawing, current) {
   const reader = READ_FROM_TEXT.get(diagram.stage);
-  const files = new Set(current
-    .filter((element) => !(element.status === 'left_out' && NOT_READ.test(element.name)))
-    .map(({ detail }) => fileOf(detail.where))
-    .filter((file) => file !== null));
+  const files = readFiles(current);
   if (request.sourcePath === undefined && files.size > 1) throw invalidRequest('source_path', PATH_NEEDED);
   if (request.sourcePath !== undefined && !files.has(request.sourcePath)) throw invalidRequest('source_path', PATH_UNKNOWN);
   const [named = diagram.source_key] = files;
@@ -373,10 +404,9 @@ function readProposed(statements, request, diagram, drawing, current) {
 function changesOf(statements, request, diagram, drawing) {
   if (request.sourceText === undefined) return [];
   if (!DRAWN_FROM_TEXT.has(diagram.kind) && !READ_FROM_TEXT.has(diagram.stage)) return [];
-  const current = statements.elements.all(Number(drawing.id)).map((element) => {
-    const detail = element.detail === null ? null : JSON.parse(element.detail);
-    return { ...element, detail: detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {} };
-  });
+  const current = statements.elements.all(Number(drawing.id)).map((element) => ({
+    ...element, detail: parseDetail(element.detail),
+  }));
   if (DRAWN_FROM_TEXT.has(diagram.kind) && request.sourcePath !== undefined && request.sourcePath !== diagram.source_key) {
     throw invalidRequest('source_path', PATH_UNKNOWN);
   }

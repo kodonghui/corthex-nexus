@@ -53,7 +53,10 @@ def hub_items(hub):
     # the snapshot's order.
     scan = hub.Scan(hub.IdFormat(project.settings.get("ids")), hub.LEGACY_LAYOUT)
     hub.read_stages(project, scan, [], hub.policy_source(project, hub.LEGACY_LAYOUT))
-    items = [item for item in sorted(hub.build_items(scan).values(), key=hub.stage_order) if item["stage"] == STAGE]
+    # The final hub orders the items with their selected layout in make_snapshot;
+    # within this one legacy stage the relative order is exactly id_key.
+    items = sorted((item for item in hub.build_items(scan).values() if item["stage"] == STAGE),
+                   key=lambda item: hub.id_key(item["id"]))
     data = (ROOT / source).read_bytes()
     return {"about": ABOUT, "stage": STAGE, "source": source, "sha256": hashlib.sha256(data).hexdigest(), "items": items}
 
