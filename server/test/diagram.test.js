@@ -78,7 +78,7 @@ describe('the diagram read', () => {
       id: idOf('dg', erd.id),
       project: space.name,
       part: '',
-      stage: '05-erd',
+      stage: 'erd',
       kind: 'erd',
       name: 'ERD',
       removed: false,
@@ -133,7 +133,7 @@ describe('the diagram read', () => {
     assert.deepEqual(answer.json.last_drawn, good);
 
     // A diagram that never drew has no elements and no last good drawing.
-    const never = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
+    const never = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
     answer = await read(space.name, never.id);
     assert.deepEqual([answer.json.drawing.status, answer.json.drawing.failed_at, answer.json.last_drawn, answer.json.elements],
       ['failed', 'db/nexus.sql', null, []]);
@@ -141,12 +141,12 @@ describe('the diagram read', () => {
 
   test('an item table names each link from the project\'s latest item documents, and one it cannot find by \'\' (SPEC-005, SPEC-010)', async () => {
     const space = s.project();
-    s.document(space, '/items/01-domain', '01-domain', JSON.stringify([
-      { id: 'CTX-037', kind: 'context', stage: '01-domain', title: 'Diagram' },
-      { id: 'CTX-038', kind: 'context', stage: '01-domain', title: '   ' },
+    s.document(space, '/items/domain', 'domain', JSON.stringify([
+      { id: 'CTX-037', kind: 'context', stage: 'domain', title: 'Diagram' },
+      { id: 'CTX-038', kind: 'context', stage: 'domain', title: '   ' },
     ]));
-    s.document(space, '/items/02-prd', '02-prd', JSON.stringify([{ id: 'REQ-001', kind: 'requirement', stage: '02-prd', title: 'Accept a snapshot', links: ['CTX-037'] }]));
-    const items = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Item table' });
+    s.document(space, '/items/requirements', 'requirements', JSON.stringify([{ id: 'REQ-001', kind: 'requirement', stage: 'requirements', title: 'Accept a snapshot', links: ['CTX-037'] }]));
+    const items = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'Item table' });
     const where = 'docs/02-prd/requirements.md:23';
     s.elements(items.drawing, [
       { key: 'REQ-001', trace_id: 'REQ-001', kind: 'row', name: 'Accept a snapshot', detail: { status: 'active', links: ['CTX-037', 'CTX-038', 'CTX-099', 'REQ-001'], where } },
@@ -171,7 +171,7 @@ describe('the diagram read', () => {
     // A newer snapshot renames CTX-037 in stage 01, and holds no stage-02 items: the link takes the new name without a
     // new drawing of the table (SPEC-033), and the names come from the snapshot the project holds only.
     s.snapshot(space);
-    s.document(space, '/items/01-domain', '01-domain', JSON.stringify([{ id: 'CTX-037', kind: 'context', stage: '01-domain', title: 'Picture' }]));
+    s.document(space, '/items/domain', 'domain', JSON.stringify([{ id: 'CTX-037', kind: 'context', stage: 'domain', title: 'Picture' }]));
     answer = await read(space.name, items.id);
     assert.equal(answer.json.drawing.id, idOf('dw', items.drawing));
     assert.deepEqual(answer.json.elements[0].detail.links.map((link) => link.name), ['Picture', '', '', '']);
@@ -208,7 +208,7 @@ describe('the diagram read', () => {
     const entryOf = (set) => idOf('ne', Number(entries.find((entry) => Number(entry.change_set_id) === set).id));
 
     const answer = await read(space.name, erd.id);
-    const common = { part: '', stage: '05-erd', diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing), version: space.commit };
+    const common = { part: '', stage: 'erd', diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing), version: space.commit };
     assert.deepEqual(answer.json.overlays, [
       {
         id: idOf('np', edit), ...common, origin: 'direct_edit', thread: null, state: 'accepted', items: [], adds: [], reason: null,
@@ -366,7 +366,7 @@ describe('the diagram read', () => {
     // Two diagrams of one project, confirmed, and one pull request reported for both records.
     const space = s.project();
     const first = s.diagram(space, { kind: 'ddd_board' });
-    const second = s.diagram(space, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2', kind: 'ddd_board' });
+    const second = s.diagram(space, { sourceKey: '/pictures/erd-second', name: 'ERD 2', kind: 'ddd_board' });
     const [one, two] = [await confirm(space, first), await confirm(space, second)];
     for (const confirmation of [one, two]) assert.equal((await report(space, confirmation, 'opened', 40)).status, 200);
     assert.deepEqual(await fieldsOf(space, first), ['confirmed', true, `${REPOSITORY}/pull/40`]);
@@ -382,7 +382,7 @@ describe('the diagram read', () => {
     // null until it is reported merged for that one too, which records it.
     const pair = s.project();
     const left = s.diagram(pair, { kind: 'ddd_board' });
-    const right = s.diagram(pair, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2', kind: 'ddd_board' });
+    const right = s.diagram(pair, { sourceKey: '/pictures/erd-second', name: 'ERD 2', kind: 'ddd_board' });
     const [l, r] = [await confirm(pair, left), await confirm(pair, right)];
     for (const confirmation of [l, r]) assert.equal((await report(pair, confirmation, 'opened', 41)).status, 200);
     assert.equal((await report(pair, r, 'merged', 41)).status, 200);
@@ -488,7 +488,7 @@ describe('the diagram read', () => {
     let made = 0;
     const removedErd = () => {
       made += 1;
-      const erd = s.diagram(space, { sourceKey: `/pictures/05-erd/gone-${made}`, removed: true });
+      const erd = s.diagram(space, { sourceKey: `/pictures/erd/gone-${made}`, removed: true });
       s.elements(erd.drawing, [table('TBL-146', 'agent_credentials', { box: box(0) })]);
       return erd;
     };
@@ -608,8 +608,8 @@ describe('the diagram read', () => {
 
   test('a file picture names the part its last drawing\'s snapshot gives it, as the project read does', async () => {
     const key = 'docs/08-screens/SCR-142.md';
-    const space = s.project(undefined, { parts: ['nexus'], pictures: [{ part: 'nexus', stage: '08-screen-states', key }] });
-    const screen = s.diagram(space, { stage: '08-screen-states', sourceKey: key, kind: 'screen_states', name: 'SCR-142 Owner to-do' });
+    const space = s.project(undefined, { parts: ['nexus'], pictures: [{ part: 'nexus', stage: 'wireframe', key }] });
+    const screen = s.diagram(space, { stage: 'wireframe', sourceKey: key, kind: 'screen_states', name: 'SCR-142 Owner to-do' });
     s.elements(screen.drawing, [{ key: 'SCR-142#normal', kind: 'state', name: 'SCR-142#normal', detail: { description: 'The list', responses: [], where: `${key}:31`, box: box(0) } }]);
     const answer = await read(space.name, screen.id);
     assert.deepEqual([answer.json.part, answer.json.kind, answer.json.name, answer.json.elements[0].position], ['nexus', 'screen_states', 'SCR-142 Owner to-do', { x: 0, y: 0 }]);

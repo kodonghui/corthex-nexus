@@ -35,7 +35,7 @@ const flow = (name) => `docs/03-user-flow/${name}.md`;
 const pull = (number) => `${REPOSITORY}/pull/${number}`;
 // The project's /snapshot document lists its file pictures with their part, so that a diagram's part is found.
 const FILES = ['comment', 'gone', 'proposal', 'edits', 'reflect', 'withdraw', 'meet', 'remove', 'record', 'early', 'invalid'];
-const PICTURES = FILES.map((name) => ({ stage: '03-user-flow', key: flow(name), part: 'nexus' }));
+const PICTURES = FILES.map((name) => ({ stage: 'user-flow', key: flow(name), part: 'nexus' }));
 const ACTIONS = ['getProjectData', 'getComment', 'getProposal', 'getEdit', 'getCheckpoint'];
 
 describe('agent reads', () => {
@@ -61,8 +61,8 @@ describe('agent reads', () => {
   const checkpoint = (id, name) => read('getCheckpoint', spacePath(`/checkpoints/${id}`, name));
 
   // A diagram of one file of stage 03, whose part only the /snapshot document names: { id, drawing }.
-  const fileDiagram = (name, options = {}) => s.diagram(space, { stage: '03-user-flow', sourceKey: flow(name), kind: 'user_flow', name, ...options });
-  const where = (diagram) => ({ part: 'nexus', stage: '03-user-flow', diagram: idOf('dg', diagram.id) });
+  const fileDiagram = (name, options = {}) => s.diagram(space, { stage: 'user-flow', sourceKey: flow(name), kind: 'user_flow', name, ...options });
+  const where = (diagram) => ({ part: 'nexus', stage: 'user-flow', diagram: idOf('dg', diagram.id) });
   // A comment with what TBL-156's detail keeps, as TASK-437 writes it.
   const entry = (thread, { author = 'agent', body, detail = {}, time = TIME }) => {
     const { seq } = db.prepare('SELECT coalesce(max(seq), 0) + 1 AS seq FROM comments WHERE thread_id = ?').get(thread);
@@ -101,7 +101,7 @@ describe('agent reads', () => {
   });
 
   test('API-244 answers what deleting the space removes, the same preview API-277 gives the owner (SPEC-013)', async () => {
-    const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+    const erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
     s.thread(erd);
     s.changeSet(space, erd);
     s.confirm(space, erd);
@@ -167,12 +167,12 @@ describe('agent reads', () => {
     assert.deepEqual([closed.json.state, closed.json.waits_on, closed.json.closed_by, closed.json.closed_at], ['closed', null, 'owner', TIME]);
 
     // A row of an item table has no part; a stage's picture names its part in its source.
-    const items = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Requirements' });
+    const items = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'Requirements' });
     const row = await comment(idOf('nc', s.thread(items, { target: 'row', elementKey: 'REQ-020' })));
-    assert.deepEqual([row.json.part, row.json.stage, row.json.item, row.json.target], ['', '02-prd', 'REQ-020', 'row']);
-    const picture = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap/nexus', kind: 'sitemap', name: 'Sitemap' });
+    assert.deepEqual([row.json.part, row.json.stage, row.json.item, row.json.target], ['', 'requirements', 'REQ-020', 'row']);
+    const picture = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe/nexus', kind: 'sitemap', name: 'Sitemap' });
     const onPicture = await comment(idOf('nc', s.thread(picture, { elementKey: 'SCR-145' })));
-    assert.deepEqual([onPicture.json.part, onPicture.json.stage], ['nexus', '07-sitemap']);
+    assert.deepEqual([onPicture.json.part, onPicture.json.stage], ['nexus', 'wireframe']);
 
     // The change sets that answer a thread: the first 200, oldest first.
     const many = s.thread(diagram, { target: 'diagram' });
@@ -197,7 +197,7 @@ describe('agent reads', () => {
     const sent = s.changeSet(space, diagram, { origin: 'proposal', threadId: thread });
     // TBL-158's detail keeps the proposal as the hub sends it, under ProposalRequest's names.
     const detail = {
-      part: 'nexus', stage: '03-user-flow', items: ['FL-001', 'FL-002'], adds: ['FL-010'], reason: 'The flow misses a step.',
+      part: 'nexus', stage: 'user-flow', items: ['FL-001', 'FL-002'], adds: ['FL-010'], reason: 'The flow misses a step.',
       change: 'Add the claim step after the push.', source_text: '# Push flow\n',
     };
     db.prepare('UPDATE change_sets SET detail = ? WHERE id = ?').run(JSON.stringify(detail), sent);
@@ -299,7 +299,7 @@ describe('agent reads', () => {
     assert.equal((await proposal(idOf('np', made))).json.reflection, idOf('ne', reflect));
 
     // A group of more than 200: an entry lists its first 200, so a change set past them names no entry.
-    const crowded = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/nexus', kind: 'ddd_board', name: 'DDD board' });
+    const crowded = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain/nexus', kind: 'ddd_board', name: 'DDD board' });
     const crowd = Array.from({ length: 201 }, () => s.changeSet(space, crowded));
     changed(crowded);
     const group = entryOf('reflect', crowded);

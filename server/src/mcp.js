@@ -1,7 +1,7 @@
 import { checkConnector, connectorIsActive } from './connector-credentials.js';
 import { currentViews } from './current-view.js';
 import { readDiagram } from './diagram.js';
-import { needsPictureReview } from './picture-review.js';
+import { takesPicturePins } from './picture-review.js';
 import { requestKeyOf } from './keys.js';
 import { keyOf } from './ids.js';
 import { diagramPart } from './todo.js';
@@ -12,6 +12,7 @@ import { BodyAborted, readJson } from './body.js';
 import { Problem } from './problem.js';
 import { projectHref, stageHref } from '../web/address.js';
 import { STAGES } from './snapshot.js';
+import { canonicalStage, canonicalSourceKey, oldScreenScope } from '../web/stage-keys.js';
 
 class ToolError extends Error {}
 
@@ -27,7 +28,7 @@ const tools = [
   ['get_picture', 'Read a picture', 'Read a picture and its elements and relationships. Use pin_drawing for add_pin; null means pins are unavailable. Follow next_offset; for a large element concatenate element_fragment using next_element_offset, then parse the joined JSON.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 }, element_offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
   ['get_document', 'Read a document', 'Give a stage to list its document paths, then give a path to read that document in chunks. Use the returned offset to continue.', { project: string, stage: string, path: string, offset: { type: 'integer', minimum: 0 } }, ['project']],
   ['list_pins', 'List pins', 'Read pins on a picture; use offset to continue.', { project: string, diagram: string, offset: { type: 'integer', minimum: 0 } }, ['project', 'diagram']],
-  ['add_pin', 'Add a pin', 'Leave a pin on a DDD board or mockup as Claude. For a DDD board use flow for drawing coordinates; a card pin uses screen contexts:<anchor slot> and x/y from 0 to 1 within that slot. Null is still accepted for original flow coordinates; those pins retain their notes. Create an idempotency_key starting nw_ followed by 12 random characters from 0123456789abcdefghjkmnpqrstvwxyz; reuse it for retries.', { project: string, diagram: string, drawing: string, x: { type: 'number' }, y: { type: 'number' }, screen: { type: ['string', 'null'] }, note: string, idempotency_key: { type: 'string', pattern: '^nw_[0-9a-hjkmnp-tv-z]{12}$' } }, ['project', 'diagram', 'drawing', 'x', 'y', 'note', 'idempotency_key']],
+  ['add_pin', 'Add a pin', 'Leave a pin on a DDD board, service flow or mockup as Claude. For a service flow, prefer screen service:<zero-based element slot> and relative x/y from 0 to 1. Null uses original drawing coordinates: pins away from an action or handoff remain in the notes list, without a marker in the lane view. For a DDD board use flow for drawing coordinates; a card pin uses screen contexts:<anchor slot> and x/y from 0 to 1 within that slot. Null is still accepted for original flow coordinates; those pins retain their notes. Create an idempotency_key starting nw_ followed by 12 random characters from 0123456789abcdefghjkmnpqrstvwxyz; reuse it for retries.', { project: string, diagram: string, drawing: string, x: { type: 'number' }, y: { type: 'number' }, screen: { type: ['string', 'null'] }, note: string, idempotency_key: { type: 'string', pattern: '^nw_[0-9a-hjkmnp-tv-z]{12}$' } }, ['project', 'diagram', 'drawing', 'x', 'y', 'note', 'idempotency_key']],
 ].map(([name, title, description, properties, required]) => ({
   name, title, description: dataWarning + guidance + description,
   inputSchema: { type: 'object', properties, required, additionalProperties: false },
@@ -99,7 +100,7 @@ export function createMcp({ store, settings, now, write, log }) {
     const row = store.prepare('SELECT id, name, held_commit FROM project_spaces WHERE name = ?').get(project);
     if (!row) throw new ToolError('project not found');
     const parts = projectHead(store, row).parts;
-    if (!STAGES.includes(stage)) return link(projectHref(project));
+    if (!STAGES.includes(canonicalStage(stage))) return link(projectHref(project));
     const partPath = path?.match(/^\/parts\/([^/]+)\//);
     if (partPath && parts.includes(partPath[1])) return link(stageHref(project, partPath[1], stage));
     if (path?.startsWith('/items/')) return link(stageHref(project, '', stage));
@@ -141,9 +142,14 @@ export function createMcp({ store, settings, now, write, log }) {
       const stage = value.stages[offset];
       const index = args.diagram_offset ?? 0;
       const diagrams = stage?.diagrams ?? [];
+      // This tool has a bounded response; a repository may have many
+      // checkpoints in one stage. Their original text is available through
+      // get_document (/snapshot or /snapshot/0.4), which pages the document.
+      const { checkpoints, legacy_passes, ...summary } = stage ?? {};
       return pageRows(diagrams, index, 20, (items, nextDiagram) => ({ url: link(projectHref(project)), name: value.name, title: value.title,
         revision: value.revision, commit: value.commit, parts: value.parts,
-        stages: stage ? [{ ...stage, diagrams: items }] : [],
+        stages: stage ? [{ ...summary, ...(checkpoints ? { checkpoints_total: checkpoints.length } : {}),
+          ...(legacy_passes ? { legacy_passes_total: legacy_passes.length } : {}), diagrams: items }] : [],
         next_offset: nextDiagram !== null ? offset : (offset + 1 < value.stages.length ? offset + 1 : null),
         next_diagram_offset: nextDiagram ?? (offset + 1 < value.stages.length ? 0 : null) }));
     }
@@ -153,18 +159,24 @@ export function createMcp({ store, settings, now, write, log }) {
       const elements = value.elements ?? [];
       return pageRows(elements, offset, 100, (items, next_offset) => ({ url: link(stageHref(project, value.part, value.stage, { diagram })), id: value.id, project: value.project, part: value.part,
         stage: value.stage, kind: value.kind, name: value.name, drawing: value.drawing, last_drawn: value.last_drawn,
-        pin_drawing: !value.removed && needsPictureReview(value.kind) ? (value.drawing?.status === 'drawn' ? value.drawing : value.last_drawn)?.id ?? null : null,
+        pin_drawing: !value.removed && takesPicturePins(value.kind, value.stage) ? (value.drawing?.status === 'drawn' ? value.drawing : value.last_drawn)?.id ?? null : null,
         elements: items, next_offset }), args.element_offset ?? 0);
     }
     if (name === 'get_document') {
       if (args.path === undefined) {
-        if (typeof args.stage !== 'string' || !STAGES.includes(args.stage)) throw new ToolError('invalid stage');
-        const found = store.prepare(`SELECT f.path FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id WHERE p.name = ? AND f.stage = ? ORDER BY f.path LIMIT 21 OFFSET ?`).all(project, args.stage, offset);
+        const stage = canonicalStage(args.stage);
+        if (!STAGES.includes(stage)) throw new ToolError('invalid stage');
+        const oldScope = oldScreenScope(args.stage);
+        const condition = oldScope === 'sitemap' ? "AND (f.path LIKE '/pictures/wireframe%' OR f.path = '/items/wireframe')"
+          : oldScope === 'screens' ? "AND (f.path NOT LIKE '/%' OR f.path = '/items/wireframe/screens')" : '';
+        const found = store.prepare(`SELECT f.path FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id WHERE p.name = ? AND f.stage = ? ${condition} ORDER BY f.path LIMIT 21 OFFSET ?`).all(project, stage, offset);
         return { url: documentLink(project, args.stage), paths: found.slice(0, 20).map(row => row.path), next_offset: found.length > 20 ? offset + 20 : null };
       }
       if (args.stage !== undefined) throw new ToolError('choose a stage or a path');
       if (typeof args.path !== 'string' || args.path.length === 0 || args.path.length > 1000) throw new ToolError('invalid document path');
-      const row = store.prepare(`SELECT b.body, f.stage FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE p.name = ? AND f.path = ?`).get(project, args.path);
+      const oldStage = /^\/(?:pictures|items)\/([^/]+)/.exec(args.path)?.[1];
+      const path = oldStage ? canonicalSourceKey(oldStage, args.path) : args.path;
+      const row = store.prepare(`SELECT b.body, f.stage FROM project_spaces p JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit JOIN snapshot_files f ON f.snapshot_id = s.id JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE p.name = ? AND f.path = ?`).get(project, path);
       if (!row) throw new ToolError('document not found');
       const text = row.body;
       const high = code => code >= 0xD800 && code <= 0xDBFF;
@@ -172,7 +184,8 @@ export function createMcp({ store, settings, now, write, log }) {
       if (offset > 0 && low(text.charCodeAt(offset)) && high(text.charCodeAt(offset - 1))) throw new ToolError('invalid document offset');
       let end = Math.min(offset + 10_000, text.length);
       if (end < text.length && high(text.charCodeAt(end - 1)) && low(text.charCodeAt(end))) end -= 1;
-      return { url: documentLink(project, row.stage, args.path), text: text.slice(offset, end), next_offset: end < text.length ? end : null };
+      const stage = row.stage === 'wireframe' && oldScreenScope(oldStage) ? oldStage : row.stage;
+      return { url: documentLink(project, stage, path), text: text.slice(offset, end), next_offset: end < text.length ? end : null };
     }
     const route = PIN_ROUTES.find(r => r.action === (name === 'list_pins' ? 'listPicturePins' : 'changeAgentPin'));
     const params = { project, diagram };

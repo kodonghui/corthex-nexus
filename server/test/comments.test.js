@@ -31,8 +31,8 @@ const flow = (name) => `docs/03-user-flow/${name}.md`;
 const screen = (name) => `docs/08-screen-states/${name}.md`;
 // The project's /snapshot document lists its file pictures with their part, so that a diagram's part is found.
 const PICTURES = [
-  ...['push', 'comment', 'approval'].map((name) => ({ stage: '03-user-flow', key: flow(name), part: 'nexus' })),
-  ...['a', 'b'].map((name) => ({ stage: '08-screen-states', key: screen(name), part: 'nexus' })),
+  ...['push', 'comment', 'approval'].map((name) => ({ stage: 'user-flow', key: flow(name), part: 'nexus' })),
+  ...['a', 'b'].map((name) => ({ stage: 'wireframe', key: screen(name), part: 'nexus' })),
 ];
 const ACTIONS = ['leaveComment', 'replyToComment', 'markAnswered', 'recordDecision'];
 
@@ -77,7 +77,7 @@ describe('agent comments', () => {
   const answered = (id, options = {}) => write('markAnswered', threadPath(id, 'answered', options.project), options.body ?? {}, options);
   const decide = (id, body, options = {}) => write('recordDecision', threadPath(id, 'decisions', options.project), body, options);
 
-  const erdComment = (extra = {}) => ({ part: 'nexus', stage: '05-erd', item: 'TBL-146', text: 'Is last_used_at needed?', ...extra });
+  const erdComment = (extra = {}) => ({ part: 'nexus', stage: 'erd', item: 'TBL-146', text: 'Is last_used_at needed?', ...extra });
 
   // An owner's thread on the ERD that waits on the agent, with its comment entry: { thread, id, entry }.
   const waiting = () => {
@@ -110,27 +110,27 @@ describe('agent comments', () => {
     s = seed(db);
     space = s.project('demo', { parts: ['nexus'], pictures: PICTURES });
     older = { commit: space.commit };
-    erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+    erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
     for (const [id, name] of [['TBL-146', 'agent_credentials'], ['TBL-147', 'project_spaces'], ['TBL-148', 'snapshots']]) {
       element(erd.drawing, id, name, 'table');
     }
     // Stage 03 has a diagram per file. Push flow is made first, but Comment flow is first by name, and Approval flow,
     // before both by name, is removed.
-    pushFlow = s.diagram(space, { stage: '03-user-flow', sourceKey: flow('push'), kind: 'user_flow', name: 'Push flow' });
+    pushFlow = s.diagram(space, { stage: 'user-flow', sourceKey: flow('push'), kind: 'user_flow', name: 'Push flow' });
     element(pushFlow.drawing, 'FL-001', 'Push a snapshot', 'flow');
     element(pushFlow.drawing, 'FL-002', 'Claim an entry', 'flow');
-    commentFlow = s.diagram(space, { stage: '03-user-flow', sourceKey: flow('comment'), kind: 'user_flow', name: 'Comment flow' });
+    commentFlow = s.diagram(space, { stage: 'user-flow', sourceKey: flow('comment'), kind: 'user_flow', name: 'Comment flow' });
     element(commentFlow.drawing, 'FL-001', 'Push a snapshot', 'flow');
-    removedFlow = s.diagram(space, { stage: '03-user-flow', sourceKey: flow('approval'), kind: 'user_flow', name: 'Approval flow', removed: true });
+    removedFlow = s.diagram(space, { stage: 'user-flow', sourceKey: flow('approval'), kind: 'user_flow', name: 'Approval flow', removed: true });
     element(removedFlow.drawing, 'FL-001', 'Push a snapshot', 'flow');
-    items = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Requirements' });
+    items = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'Requirements' });
     element(items.drawing, 'REQ-020', 'Comment on a diagram', 'row');
     // Stage 08: its first diagram by name never drew; the second did.
-    failedScreen = s.diagram(space, { stage: '08-screen-states', sourceKey: screen('a'), kind: 'screen_states', name: 'A screen', status: 'failed' });
-    drawnScreen = s.diagram(space, { stage: '08-screen-states', sourceKey: screen('b'), kind: 'screen_states', name: 'B screen' });
+    failedScreen = s.diagram(space, { stage: 'wireframe', sourceKey: screen('a'), kind: 'screen_states', name: 'A screen', status: 'failed' });
+    drawnScreen = s.diagram(space, { stage: 'wireframe', sourceKey: screen('b'), kind: 'screen_states', name: 'B screen' });
     element(drawnScreen.drawing, 'SCR-145', 'Diagram', 'screen');
     // Stage 01's only diagram is removed.
-    s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/nexus', kind: 'ddd_board', name: 'DDD board', removed: true });
+    s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain/nexus', kind: 'ddd_board', name: 'DDD board', removed: true });
     // The next snapshot draws the ERD again without TBL-148.
     s.snapshot(space, { parts: ['nexus'], pictures: PICTURES });
     erdNow = { id: erd.id, drawing: s.drawing(space, erd.id) };
@@ -147,14 +147,14 @@ describe('agent comments', () => {
   test('a comment without item or diagram goes on the stage\'s first diagram, the one the project read lists first (SPEC-016)', async () => {
     clock = START;
     const text = 'Is stage 03 ready for its checkpoint?';
-    const body = { part: 'nexus', stage: '03-user-flow', item: '', text, asks: 'checkpoint', look_first: 'FL-001' };
+    const body = { part: 'nexus', stage: 'user-flow', item: '', text, asks: 'checkpoint', look_first: 'FL-001' };
     const answer = await comment(body);
     assert.equal(answer.status, 201);
     const { id } = answer.json;
     assert.deepEqual(answer.json, {
       id,
       part: 'nexus',
-      stage: '03-user-flow',
+      stage: 'user-flow',
       diagram: idOf('dg', commentFlow.id),
       drawing: idOf('dw', commentFlow.drawing),
       version: older.commit,
@@ -172,7 +172,7 @@ describe('agent comments', () => {
       change_sets: [],
     });
     // The stage's address opens the first diagram the project read lists for its row.
-    const row = readProject(db, space.name).stages.find((each) => each.part === 'nexus' && each.stage === '03-user-flow');
+    const row = readProject(db, space.name).stages.find((each) => each.part === 'nexus' && each.stage === 'user-flow');
     assert.equal(row.diagrams[0].id, answer.json.diagram);
     // An agent's comment is a question of the owner's to-do, and not in the agent to-do (SPEC-016).
     const key = Number(db.prepare('SELECT id FROM comment_threads ORDER BY id DESC LIMIT 1').get().id);
@@ -186,17 +186,17 @@ describe('agent comments', () => {
 
   test('an item that several diagrams hold, sent without diagram, gets diagram_ambiguous, naming them (SPEC-016)', async () => {
     const threads = count('comment_threads');
-    const refused = await comment({ part: 'nexus', stage: '03-user-flow', item: 'FL-001', text: 'Which push is this?' });
+    const refused = await comment({ part: 'nexus', stage: 'user-flow', item: 'FL-001', text: 'Which push is this?' });
     assert.equal(refused.status, 409);
     assert.equal(refused.json.code, 'diagram_ambiguous');
     // In the order of the stage's diagrams; the removed one is none of them (SPEC-027).
     assert.deepEqual(refused.json.diagrams, [idOf('dg', commentFlow.id), idOf('dg', pushFlow.id)]);
     assert.equal(count('comment_threads'), threads);
     // Named, the diagram takes it; an item that one diagram holds picks that one.
-    const named = await comment({ part: 'nexus', stage: '03-user-flow', diagram: idOf('dg', pushFlow.id), item: 'FL-001', text: 'This push.' });
+    const named = await comment({ part: 'nexus', stage: 'user-flow', diagram: idOf('dg', pushFlow.id), item: 'FL-001', text: 'This push.' });
     assert.equal(named.status, 201);
     assert.deepEqual([named.json.diagram, named.json.target, named.json.element, named.json.item], [idOf('dg', pushFlow.id), 'element', 'FL-001', 'FL-001']);
-    const picked = await comment({ part: 'nexus', stage: '03-user-flow', item: 'FL-002', text: 'And the claim.' });
+    const picked = await comment({ part: 'nexus', stage: 'user-flow', item: 'FL-002', text: 'And the claim.' });
     assert.deepEqual([picked.status, picked.json.diagram, picked.json.element], [201, idOf('dg', pushFlow.id), 'FL-002']);
   });
 
@@ -305,21 +305,21 @@ describe('agent comments', () => {
 
   test('a decision resolves only after its text is verified in the reported merged snapshot', async () => {
     const example = s.project('decision-proof');
-    const path = '/pictures/01-domain/nexus';
-    const board = s.diagram(example, { stage: '01-domain', sourceKey: path, kind: 'ddd_board' });
+    const path = '/pictures/domain/nexus';
+    const board = s.diagram(example, { stage: 'domain', sourceKey: path, kind: 'ddd_board' });
     const text = 'Use the agreed option.';
-    s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ answer: '' }] }));
+    s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ answer: '' }] }));
     const thread = s.thread(board, { target: 'diagram', body: text });
     const otherDiagram = s.diagram(example);
-    s.document(example, '/pictures/05-erd', '05-erd', 'The earlier ERD.');
+    s.document(example, '/pictures/erd', 'erd', 'The earlier ERD.');
     s.elements(otherDiagram.drawing, [
       { key: 'TBL-146', trace_id: 'TBL-146', name: 'Earlier name' },
       { key: 'TBL-147', trace_id: 'TBL-147', name: 'Another item' },
     ]);
     s.snapshot(example, { at: '2026-11-23T01:01:00.000Z' });
-    s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }] }));
+    s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }] }));
     s.drawing(example, board.id);
-    s.document(example, '/pictures/05-erd', '05-erd', 'The recorded ERD.');
+    s.document(example, '/pictures/erd', 'erd', 'The recorded ERD.');
     const otherDrawing = s.drawing(example, otherDiagram.id);
     s.elements(otherDrawing, [
       { key: 'TBL-146', trace_id: 'TBL-146', name: text },
@@ -332,7 +332,7 @@ describe('agent comments', () => {
     const externalThread = s.thread(board, { target: 'diagram', author: 'agent', body: 'Which option?', at: '2026-11-23T00:20:00.000Z' });
     const evidence = { source_kind: 'conversation', location: 'example-123', text: 'Use the agreed option.\n', at: '2026-11-23T00:30:00.000Z' };
     s.confirm(example, board);
-    s.pass(example, '01-domain');
+    s.pass(example, 'domain');
     s.changeSet(example, board, { origin: 'proposal', state: 'rejected', threadId: externalThread, decidedAt: TIME });
     const approvalState = () => ['confirmations', 'change_sets', 'stage_passes'].map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY id`).all());
     const beforeResolution = approvalState();
@@ -485,21 +485,21 @@ describe('agent comments', () => {
   test('a decision resolves when the merge snapshot is held even after an unchanged or later drawing', async () => {
     for (const redraw of [false, true]) {
       const example = s.project(`record-timing-${redraw}`);
-      const path = '/pictures/01-domain/nexus';
-      const board = s.diagram(example, { stage: '01-domain', sourceKey: path, kind: 'ddd_board' });
+      const path = '/pictures/domain/nexus';
+      const board = s.diagram(example, { stage: 'domain', sourceKey: path, kind: 'ddd_board' });
       const text = 'The selected answer.';
       const source = JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: text }] });
-      s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: '' }] }));
+      s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: '' }] }));
       const thread = s.thread(board, { target: 'diagram', body: text });
       s.snapshot(example, { at: '2026-11-23T01:01:00.000Z' });
-      s.document(example, path, '01-domain', source);
+      s.document(example, path, 'domain', source);
       s.drawing(example, board.id);
       const merge = example.commit;
       const pull = s.pullRequest(example, { number: 43, state: 'merged' });
       db.prepare('UPDATE pull_requests SET merge_commit = ? WHERE id = ?').run(merge, pull);
       if (redraw) {
         s.snapshot(example);
-        s.document(example, path, '01-domain', source);
+        s.document(example, path, 'domain', source);
         s.drawing(example, board.id);
       }
       const repository = db.prepare('SELECT repository FROM project_spaces WHERE id = ?').get(example.id).repository;
@@ -510,10 +510,10 @@ describe('agent comments', () => {
 
   test('the pinned decision request alone cannot prove which commit merged', async () => {
     const example = s.project('legacy-record');
-    const path = '/pictures/01-domain/nexus';
-    const board = s.diagram(example, { stage: '01-domain', sourceKey: path, kind: 'ddd_board' });
+    const path = '/pictures/domain/nexus';
+    const board = s.diagram(example, { stage: 'domain', sourceKey: path, kind: 'ddd_board' });
     const text = 'The selected answer.';
-    s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: text }] }));
+    s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: text }] }));
     const thread = s.thread(board, { target: 'diagram', body: text });
     const repository = db.prepare('SELECT repository FROM project_spaces WHERE id = ?').get(example.id).repository;
     const result = await decide(idOf('nc', thread), { link: `${repository}/pull/44`, text }, { project: example.name });
@@ -527,16 +527,16 @@ describe('agent comments', () => {
       const board = s.diagram(example);
       const text = 'The selected name.';
       s.elements(board.drawing, [{ key: 'TBL-146', trace_id: 'TBL-146', name: mode === 'already' ? text : 'Old name.' }]);
-      s.document(example, '/pictures/05-erd', '05-erd', 'The old ERD.');
+      s.document(example, '/pictures/erd', 'erd', 'The old ERD.');
       const thread = s.thread(board, { elementKey: 'TBL-146', body: text });
       s.snapshot(example, { at: mode === 'before' ? '2026-11-23T00:59:00.000Z' : '2026-11-23T01:01:00.000Z' });
-      s.document(example, '/pictures/05-erd', '05-erd', 'The ERD.');
+      s.document(example, '/pictures/erd', 'erd', 'The ERD.');
       const recordedDrawing = s.drawing(example, board.id);
       s.elements(recordedDrawing, [{ key: 'TBL-146', trace_id: 'TBL-146', name: text }]);
       const recorded = example.commit;
       if (mode === 'redrawn' || mode === 'changed') {
         s.snapshot(example);
-        s.document(example, '/pictures/05-erd', '05-erd', 'The later ERD.');
+        s.document(example, '/pictures/erd', 'erd', 'The later ERD.');
         const drawing = s.drawing(example, board.id);
         s.elements(drawing, [{ key: 'TBL-146', trace_id: 'TBL-146', name: mode === 'changed' ? 'Another name.' : text }]);
       }
@@ -548,12 +548,12 @@ describe('agent comments', () => {
 
   test('the pinned decision request can identify a verified held commit without a new hub field', async () => {
     const example = s.project('commit-record');
-    const path = '/pictures/01-domain/nexus';
-    const board = s.diagram(example, { stage: '01-domain', sourceKey: path, kind: 'ddd_board' });
+    const path = '/pictures/domain/nexus';
+    const board = s.diagram(example, { stage: 'domain', sourceKey: path, kind: 'ddd_board' });
     const text = 'The selected answer.';
-    s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: '' }] }));
+    s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: '' }] }));
     s.snapshot(example, { at: '2026-11-23T01:01:00.000Z' });
-    s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: text }] }));
+    s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ number: 1, answer: text }] }));
     s.drawing(example, board.id);
     const repository = db.prepare('SELECT repository FROM project_spaces WHERE id = ?').get(example.id).repository;
     const submit = async (link, body = text) => {
@@ -569,13 +569,13 @@ describe('agent comments', () => {
 
   test('older duplicate answers do not prove a new decision was recorded', async () => {
     const example = s.project('duplicate-old-record');
-    const path = '/pictures/01-domain/nexus';
-    const board = s.diagram(example, { stage: '01-domain', sourceKey: path, kind: 'ddd_board' });
+    const path = '/pictures/domain/nexus';
+    const board = s.diagram(example, { stage: 'domain', sourceKey: path, kind: 'ddd_board' });
     const text = 'The selected answer.';
-    s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }, { answer: text }] }));
+    s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }, { answer: text }] }));
     const thread = s.thread(board, { target: 'diagram', body: text });
     s.snapshot(example, { at: '2026-11-23T01:01:00.000Z' });
-    s.document(example, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }] }));
+    s.document(example, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }] }));
     s.drawing(example, board.id);
     const repository = db.prepare('SELECT repository FROM project_spaces WHERE id = ?').get(example.id).repository;
     const result = await decide(idOf('nc', thread), { link: `${repository}/commit/${example.commit}`, text }, { project: example.name });
@@ -615,7 +615,7 @@ describe('agent comments', () => {
     // the other tests' snapshots.
     const renamed = s.project('renamed', { parts: ['nexus'] });
     const first = renamed.commit;
-    const drawn = s.diagram(renamed, { sourceKey: '/pictures/05-erd/nexus' });
+    const drawn = s.diagram(renamed, { sourceKey: '/pictures/erd/nexus' });
     element(drawn.drawing, 'TBL-150', 'blobs', 'table');
     s.snapshot(renamed, { parts: ['nexus'] });
     element(s.drawing(renamed, drawn.id), 'TBL-150', 'document_blobs', 'table');
@@ -627,10 +627,10 @@ describe('agent comments', () => {
       [201, idOf('dw', drawn.drawing), 'diagram', 'TBL-150', 'document_blobs'],
     );
     // An item table's row (stage 02, the project as a whole).
-    const row = await comment({ part: '', stage: '02-prd', item: 'REQ-020', text: 'Does this cover a phone?', quote: 'on a diagram' });
+    const row = await comment({ part: '', stage: 'requirements', item: 'REQ-020', text: 'Does this cover a phone?', quote: 'on a diagram' });
     assert.deepEqual([row.status, row.json.target, row.json.element, row.json.part, row.json.entries[0].quote], [201, 'row', 'REQ-020', '', 'on a diagram']);
     // The first diagram of stage 08 never drew, but an item picks the one that did.
-    const picked = await comment({ part: 'nexus', stage: '08-screen-states', item: 'SCR-145', text: 'Is this the phone layout?' });
+    const picked = await comment({ part: 'nexus', stage: 'wireframe', item: 'SCR-145', text: 'Is this the phone layout?' });
     assert.deepEqual([picked.status, picked.json.diagram], [201, idOf('dg', drawnScreen.id)]);
   });
 
@@ -638,8 +638,8 @@ describe('agent comments', () => {
     clock = START + 55 * MINUTE;
     // A project whose stages 03 and 08 are drawn one diagram per file, named as the drawers name them: by the file's
     // first heading, or by the file's name until a drawer names it.
-    const userFlow = (file, name, options = {}) => ({ stage: '03-user-flow', sourceKey: flow(file), kind: 'user_flow', name, ...options });
-    const screenStates = (file, name, options = {}) => ({ stage: '08-screen-states', sourceKey: screen(file), kind: 'screen_states', name, ...options });
+    const userFlow = (file, name, options = {}) => ({ stage: 'user-flow', sourceKey: flow(file), kind: 'user_flow', name, ...options });
+    const screenStates = (file, name, options = {}) => ({ stage: 'wireframe', sourceKey: screen(file), kind: 'screen_states', name, ...options });
     const files = {
       'FL-001': userFlow('FL-001-put-a-project-on-nexus', 'FL-001 Put a project on NEXUS'),
       'FL-003': userFlow('FL-003-comment-and-answer', 'FL-003 Comment and answer an AI proposal'),
@@ -658,13 +658,13 @@ describe('agent comments', () => {
     // Flow FL-001 holds an element of trace ID FL-003, such as a box that leads to that flow.
     element(made.get('FL-001').drawing, 'FL-003', 'Comment and answer', 'flow');
     // Stage 05's picture is no file's: its name holds no trace ID that a comment can reach.
-    s.diagram(project, { stage: '05-erd', sourceKey: '/pictures/05-erd/nexus', name: 'TBL-151 diagrams' });
+    s.diagram(project, { stage: 'erd', sourceKey: '/pictures/erd/nexus', name: 'TBL-151 diagrams' });
     const send = (body) => comment({ part: 'nexus', text: 'Is this flow done?', ...body }, { project: project.name });
     const threads = count('comment_threads');
 
     // The hub's comment command sends item and no diagram: FL-005 lands on its flow's diagram, as a whole.
     const flowFive = made.get('FL-005');
-    const landed = await send({ stage: '03-user-flow', item: 'FL-005' });
+    const landed = await send({ stage: 'user-flow', item: 'FL-005' });
     assert.equal(landed.status, 201);
     assert.deepEqual(
       [landed.json.diagram, landed.json.drawing, landed.json.version, landed.json.target, landed.json.element, landed.json.removed_name, landed.json.item],
@@ -676,14 +676,14 @@ describe('agent comments', () => {
     });
     // A screen of stage 08, by its first heading or by its file's name.
     for (const id of ['SCR-143', 'SCR-144']) {
-      const screenComment = await send({ stage: '08-screen-states', item: id });
+      const screenComment = await send({ stage: 'wireframe', item: id });
       assert.deepEqual([screenComment.status, screenComment.json.diagram, screenComment.json.target], [201, idOf('dg', made.get(id).id), 'diagram'], id);
     }
     // Named with its diagram, the item may be the one that diagram is named by.
-    const both = await send({ stage: '03-user-flow', diagram: idOf('dg', flowFive.id), item: 'FL-005' });
+    const both = await send({ stage: 'user-flow', diagram: idOf('dg', flowFive.id), item: 'FL-005' });
     assert.deepEqual([both.status, both.json.diagram, both.json.target, both.json.element], [201, idOf('dg', flowFive.id), 'diagram', null]);
     // An element that holds the item wins over the diagram named by it.
-    const held = await send({ stage: '03-user-flow', item: 'FL-003' });
+    const held = await send({ stage: 'user-flow', item: 'FL-003' });
     assert.deepEqual(
       [held.status, held.json.diagram, held.json.target, held.json.element, held.json.item],
       [201, idOf('dg', made.get('FL-001').id), 'element', 'FL-003', 'FL-003'],
@@ -691,20 +691,20 @@ describe('agent comments', () => {
     assert.equal(count('comment_threads'), threads + 5);
 
     // Two diagrams named by one ID: diagram_ambiguous, naming them in the stage's order.
-    const twice = await send({ stage: '03-user-flow', item: 'FL-007' });
+    const twice = await send({ stage: 'user-flow', item: 'FL-007' });
     assert.deepEqual([twice.status, twice.json.code], [409, 'diagram_ambiguous']);
     assert.deepEqual(twice.json.diagrams, [idOf('dg', made.get('FL-007').id), idOf('dg', made.get('FL-007 again').id)]);
     // An ID no element holds and no drawn file diagram of the stage is named by stays item_not_found: an unknown one, a
     // removed flow's, a screen that never drew, another diagram's with diagram, a picture that is no file's, and an ID
     // that a name starts with but goes on past.
     for (const body of [
-      { stage: '03-user-flow', item: 'FL-404' },
-      { stage: '03-user-flow', item: 'FL-009' },
-      { stage: '08-screen-states', item: 'SCR-145' },
-      { stage: '03-user-flow', diagram: idOf('dg', made.get('FL-001').id), item: 'FL-005' },
-      { stage: '05-erd', item: 'TBL-151' },
+      { stage: 'user-flow', item: 'FL-404' },
+      { stage: 'user-flow', item: 'FL-009' },
+      { stage: 'wireframe', item: 'SCR-145' },
+      { stage: 'user-flow', diagram: idOf('dg', made.get('FL-001').id), item: 'FL-005' },
+      { stage: 'erd', item: 'TBL-151' },
       // A name that starts with more than the ID: "FL-011a A draft" is named by no trace ID.
-      { stage: '03-user-flow', item: 'FL-011' },
+      { stage: 'user-flow', item: 'FL-011' },
     ]) {
       const refused = await send(body);
       assert.deepEqual([refused.status, refused.json.code, refused.json.items], [404, 'item_not_found', [body.item]], JSON.stringify(body));
@@ -716,18 +716,18 @@ describe('agent comments', () => {
     const threads = count('comment_threads');
     const cases = [
       // Not drawn yet, removed, never drawn, or no diagram of the stage, part or project.
-      [{ part: 'nexus', stage: '07-sitemap', item: '', text: 'x' }, 'diagram_not_found'],
-      [{ part: 'nexus', stage: '01-domain', item: '', text: 'x' }, 'diagram_not_found'],
-      [{ part: 'nexus', stage: '03-user-flow', diagram: idOf('dg', removedFlow.id), item: '', text: 'x' }, 'diagram_not_found'],
-      [{ part: 'nexus', stage: '03-user-flow', diagram: idOf('dg', erd.id), item: '', text: 'x' }, 'diagram_not_found'],
-      [{ part: 'nexus', stage: '08-screen-states', diagram: idOf('dg', failedScreen.id), item: '', text: 'x' }, 'diagram_not_found'],
-      [{ part: 'nexus', stage: '03-user-flow', diagram: idOf('dg', 999_999), item: '', text: 'x' }, 'diagram_not_found'],
-      [{ part: '', stage: '05-erd', item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: 'nexus', stage: 'wireframe', item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: 'nexus', stage: 'domain', item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: 'nexus', stage: 'user-flow', diagram: idOf('dg', removedFlow.id), item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: 'nexus', stage: 'user-flow', diagram: idOf('dg', erd.id), item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: 'nexus', stage: 'wireframe', diagram: idOf('dg', failedScreen.id), item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: 'nexus', stage: 'user-flow', diagram: idOf('dg', 999_999), item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: '', stage: 'erd', item: '', text: 'x' }, 'diagram_not_found'],
       // The stage's first diagram never drew: the comment does not move to another one.
-      [{ part: 'nexus', stage: '08-screen-states', item: '', text: 'x' }, 'diagram_not_found'],
+      [{ part: 'nexus', stage: 'wireframe', item: '', text: 'x' }, 'diagram_not_found'],
       [erdComment({ item: 'TBL-148' }), 'item_not_found'],
-      [{ part: 'nexus', stage: '03-user-flow', diagram: idOf('dg', commentFlow.id), item: 'FL-002', text: 'x' }, 'item_not_found'],
-      [{ part: 'nexus', stage: '03-user-flow', item: 'FL-404', text: 'x' }, 'item_not_found'],
+      [{ part: 'nexus', stage: 'user-flow', diagram: idOf('dg', commentFlow.id), item: 'FL-002', text: 'x' }, 'item_not_found'],
+      [{ part: 'nexus', stage: 'user-flow', item: 'FL-404', text: 'x' }, 'item_not_found'],
       [erdComment({ part: 'other' }), 'part_not_found'],
       [erdComment({ discrepancy: newId('nd') }), 'discrepancy_not_found'],
     ];
@@ -771,10 +771,10 @@ describe('agent comments', () => {
       [comment, erdComment({ text: 7 }), 'invalid_request', 'text'],
       [comment, erdComment({ text: '\uD800' }), 'invalid_request', 'text'],
       [comment, erdComment({ extra: secretish }), 'invalid_request', 'body'],
-      [comment, { stage: '05-erd', item: '', text: 'x' }, 'invalid_request', 'part'],
+      [comment, { stage: 'erd', item: '', text: 'x' }, 'invalid_request', 'part'],
       [comment, erdComment({ part: 'Not A Part' }), 'invalid_request', 'part'],
       [comment, erdComment({ stage: '14-later' }), 'invalid_request', 'stage'],
-      [comment, { part: 'nexus', stage: '05-erd', text: 'x' }, 'invalid_request', 'item'],
+      [comment, { part: 'nexus', stage: 'erd', text: 'x' }, 'invalid_request', 'item'],
       [comment, erdComment({ item: secretish }), 'invalid_request', 'item'],
       [comment, erdComment({ diagram: secretish }), 'invalid_request', 'diagram'],
       [comment, erdComment({ commit: 'abc' }), 'invalid_request', 'commit'],
@@ -913,7 +913,7 @@ describe('agent comments', () => {
     const headers = { ...failing.agent.headers, 'Content-Type': 'application/json', 'Nexus-Session': S1 };
     const id = idOf('nc', thread);
     const sent = [
-      ['leaveComment', '/api/spaces/broken/comments', { part: '', stage: '05-erd', item: '', text: 'x' }],
+      ['leaveComment', '/api/spaces/broken/comments', { part: '', stage: 'erd', item: '', text: 'x' }],
       ['replyToComment', `/api/spaces/broken/comments/${id}/replies`, { text: 'x' }],
       ['markAnswered', `/api/spaces/broken/comments/${id}/answered`, {}],
       ['recordDecision', `/api/spaces/broken/comments/${id}/decisions`, { link: LINK }],

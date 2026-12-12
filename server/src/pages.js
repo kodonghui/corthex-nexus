@@ -12,7 +12,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { extname } from 'node:path';
-import { parseAddress } from '../web/address.js';
+import { canonicalPageHref, parseAddress } from '../web/address.js';
 import { ERRORS } from './problem.js';
 
 const WEB = new URL('../web/', import.meta.url);
@@ -84,8 +84,10 @@ export function createPages() {
   }));
   const page = answer(200, HTML, rendered);
   const missing = answer(404, HTML, rendered);
-  return function pageOf(pathname) {
+  return function pageOf(pathname, search = '') {
     if (files.has(pathname)) return files.get(pathname);
+    const target = canonicalPageHref(pathname, search);
+    if (target !== null) return { status: 308, type: HTML, text: '', headers: { ...PAGE_HEADERS, location: target } };
     return parseAddress(pathname) === null ? missing : page;
   };
 }

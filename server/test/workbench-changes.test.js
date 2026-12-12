@@ -40,9 +40,9 @@ const BOARD = stored('ddd-board-expected.json').elements;
 const [A, B, C] = ERD.filter((element) => element.kind === 'table');
 const LINE = ERD.find((element) => element.kind === 'line');
 const DIAGRAMS = Object.freeze({
-  board: ['01-domain', 'ddd_board', 'DDD board', BOARD],
-  erd: ['05-erd', 'erd', 'ERD', ERD],
-  oldErd: ['05-erd', 'erd', 'Old ERD', ERD],
+  board: ['domain', 'ddd_board', 'DDD board', BOARD],
+  erd: ['erd', 'erd', 'ERD', ERD],
+  oldErd: ['erd', 'erd', 'Old ERD', ERD],
 });
 
 // API-265's Diagram of one of DIAGRAMS, drawn; fields replaces what it gives.
@@ -60,7 +60,7 @@ function diagramOf(which, fields = {}) {
 
 // A change set of the ERD as API-265 lists it.
 const setOf = (id, origin, state, changes, fields = {}) => ({
-  id, part: '', stage: '05-erd', diagram: ID.erd, drawing: DRAWING.erd, version: 'a'.repeat(40), origin,
+  id, part: '', stage: 'erd', diagram: ID.erd, drawing: DRAWING.erd, version: 'a'.repeat(40), origin,
   thread: origin === 'proposal' ? 'nc_0000000000t1' : null, state, items: [], adds: [], reason: null, change: null, source_text: false,
   changes, made_at: TIME, decided_at: state === 'proposed' ? null : TIME, reflection: null, pull_request: null, ...fields,
 });
@@ -76,14 +76,14 @@ const ACCEPTED = setOf('np_0000000000a2', 'proposal', 'accepted', [rename(C, 'sn
 const RENAMED = setOf('np_0000000000a3', 'direct_edit', 'accepted', [rename(B, 'project_rooms')]);
 const CONNECTED = setOf('np_0000000000a4', 'direct_edit', 'accepted', [connect(B, C)]);
 
-const STAGE_IDS = ['01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap', '08-screen-states', '09-mockup', '10-wbs', '11-development', '12-qa', '13-presentation'];
+const STAGE_IDS = ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api', 'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation'];
 const summaryOf = (which) => {
   const [, kind, name] = DIAGRAMS[which];
   return { id: ID[which], kind, name, removed: which === 'oldErd', drawn: true, confirmation: 'none', waiting: 0, open_threads: which === 'oldErd' ? 1 : 0 };
 };
 // API-264's Project: the board on stage 01, and the ERD with a removed one listed last on stage 05 (SPEC-027).
 function projectOf() {
-  const listed = { '01-domain': ['board'], '05-erd': ['erd', 'oldErd'] };
+  const listed = { 'domain': ['board'], 'erd': ['erd', 'oldErd'] };
   return {
     name: P, title: '독서 모임 앱', repository: 'https://github.com/example/demo', revision: 3, commit: 'a'.repeat(40), pushed_at: TIME, parts: [],
     stages: STAGE_IDS.map((stage) => ({
@@ -692,7 +692,7 @@ describe('SCR-145 changes against the server', () => {
   // A project of its own with a drawn ERD of part nexus that holds A, B and C.
   const fresh = (name) => {
     const space = s.project(name, { parts: ['nexus'] });
-    const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+    const erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
     s.elements(erd.drawing, TABLE_ROWS);
     return { space, erd, diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing) };
   };
@@ -703,7 +703,7 @@ describe('SCR-145 changes against the server', () => {
       method: 'POST',
       path: `/api/spaces/${where.space.name}/proposals`,
       headers: { ...s.agent.headers, 'Content-Type': 'application/json', 'Nexus-Session': 'claude-code-4f2a91', 'Idempotency-Key': `"${newId('nw')}"` },
-      body: JSON.stringify({ part: 'nexus', stage: '05-erd', items: [A.trace_id], reason: 'The owner asked.', change: 'Rename agent_credentials to agent_keys.' }),
+      body: JSON.stringify({ part: 'nexus', stage: 'erd', items: [A.trace_id], reason: 'The owner asked.', change: 'Rename agent_credentials to agent_keys.' }),
     });
     assert.equal(answer.status, 201, answer.text);
     return answer.json.id;
@@ -756,7 +756,7 @@ describe('SCR-145 changes against the server', () => {
     rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
   });
 
-  const stagePath = () => `/p/${shown.space.name}/nexus/05-erd`;
+  const stagePath = () => `/p/${shown.space.name}/nexus/erd`;
   const diagramRead = () => `/api/projects/${shown.space.name}/diagrams/${shown.diagram}`;
   const replayOf = (answer) => () => new Response(answer.text, { status: answer.status, headers: { 'content-type': answer.headers['content-type'] } });
   const casesOf = (action, cases) => listedResponses(action).map((listed) => {
@@ -853,7 +853,7 @@ describe('SCR-145 changes against the server', () => {
     const proposal = await propose(removed);
     const edit = await directEdit(removed, { op: 'rename', element: B.key, name: 'project_rooms' });
     s.removeDiagram(removed.erd.id);
-    const page = await openOn({ path: `/p/${removed.space.name}/nexus/05-erd`, search: `?d=${removed.diagram}` });
+    const page = await openOn({ path: `/p/${removed.space.name}/nexus/erd`, search: `?d=${removed.diagram}` });
     try {
       assert.deepEqual(sectionOf(page, CHANGE_WORDS.proposals).all('div', 'prop').map(buttonsIn), [[CHANGE_WORDS.reject]]);
       const section = sectionOf(page, CHANGE_WORDS.diagram);

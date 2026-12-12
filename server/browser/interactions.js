@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { browser } from './chromium.js';
+import { LEGACY_STAGES, STAGE_KEYS } from '../web/stage-keys.js';
+import { STAGES } from '../web/stages.js';
 import { contextDemo, contextLegacy, contextLegacyRemoved, contextMove, contextReview, contextReferenceRows, document, domain, erd, fallbackFlow, flow, looseFlow, mockup, project, projectTitle, qa, qaReference, qaTitle, question, savedCrossFlow, sideBySideFlow, startFixture, wideLegacy } from './fixture.js';
 
 const board = '.boardbox:has(svg.pic)';
@@ -9,6 +13,464 @@ const frame = 'iframe.mock';
 const panel = '.stage-panel';
 const viewer = (path) => path + '?view=picture';
 const stage = (path) => '.review-stage[data-stage="' + path.split('/').at(-1) + '"]';
+
+test('Service flows use readable actor lanes at the stage panel and a phone list', async (t) => {
+  const server = await startFixture({ serviceLanes: true });
+  t.after(() => server.close());
+  const page = await browser(t);
+  const read = page.evaluate;
+  const figures = process.env.NEXUS_QA_SCREENSHOTS;
+  const capture = async name => {
+    if (!figures) return;
+    mkdirSync(figures, { recursive: true });
+    await page.mouse('mouseMoved', 1, 1);
+    await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
+    await delay(350);
+    const shot = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    writeFileSync(join(figures, 'lanes-' + name + '.png'), Buffer.from(shot.data, 'base64'));
+  };
+  const measure = () => read(`(() => {
+    const svg = document.querySelector('.service-lane-svg');
+    const board = document.querySelector('.service-lane-board');
+    const r = n => n.getBoundingClientRect();
+    const rects = [...svg.querySelectorAll('foreignObject[data-service-slot]')].map(r);
+    const groups = [...svg.querySelectorAll('.service-connector')];
+    const paths = groups.map(g => {
+      const p = g.querySelector('path.service-line');
+      const matrix = svg.getScreenCTM();
+      return [...p.getAttribute('d').matchAll(/[ML](-?[\\d.]+) (-?[\\d.]+)/g)].map(m => new DOMPoint(+m[1],+m[2]).matrixTransform(matrix));
+    });
+    const overlap = (a,b) => a.left < b.right-.2 && b.left < a.right-.2 && a.top < b.bottom-.2 && b.top < a.bottom-.2;
+    const crosses = (a,b,c) => Math.abs(a.x-b.x) < .01
+      ? a.x > c.left+.2 && a.x < c.right-.2 && Math.max(a.y,b.y)>c.top+.2 && Math.min(a.y,b.y)<c.bottom-.2
+      : a.y > c.top+.2 && a.y < c.bottom-.2 && Math.max(a.x,b.x)>c.left+.2 && Math.min(a.x,b.x)<c.right-.2;
+    const connector = paths.reduce((sum, p) => sum + p.slice(1).reduce((n,b,i) => n + rects.filter(c => crosses(p[i],b,c)).length,0),0);
+    const diagonal = paths.reduce((sum,p)=>sum+p.slice(1).filter((b,i)=>Math.abs(b.x-p[i].x)>.01 && Math.abs(b.y-p[i].y)>.01).length,0);
+    const cards = new Map([...svg.querySelectorAll('foreignObject:has(.service-card)')].map(n=>[n.dataset.serviceSlot,r(n)]));
+    const pieces = p => p.slice(1).map((b,i)=>({left:Math.min(p[i].x,b.x),right:Math.max(p[i].x,b.x),top:Math.min(p[i].y,b.y),bottom:Math.max(p[i].y,b.y)}));
+    const distance = (a,b) => Math.hypot(Math.max(0,a.left-b.right,b.left-a.right),Math.max(0,a.top-b.bottom,b.top-a.bottom));
+    const strokes = groups.map(g=>parseFloat(getComputedStyle(g.querySelector('path.service-line')).strokeWidth)/2);
+    let minClearance=Infinity, same=0, straight=0, cross=0, oneBend=0, maxBends=0, centerPorts=0;
+    for (const [i,group] of groups.entries()) {
+      const p=paths[i], parts=pieces(p), from=cards.get(group.dataset.from), to=cards.get(group.dataset.to);
+      const a=p[0], b=p.at(-1), middle=b=> (b.left+b.right)/2;
+      const eq=(x,y)=>Math.abs(x-y)<.2, bends=p.length-2;
+      maxBends=Math.max(maxBends,bends);
+      if (group.hasAttribute('data-same-lane')) {
+        same++;
+        if (bends===0 && eq(a.x,middle(from)) && eq(a.y,from.bottom) && eq(b.x,middle(to)) && eq(b.y,to.top)) straight++;
+      } else {
+        cross++;
+        if (bends===1 && (eq(a.x,from.left)||eq(a.x,from.right)) && eq(a.y,(from.top+from.bottom)/2) && eq(b.x,middle(to)) && eq(b.y,to.top)) oneBend++;
+      }
+      if (eq(b.x,middle(to)) && eq(b.y,to.top)) centerPorts++;
+      for (const [j,part] of parts.entries()) {
+        for (const [slot,box] of cards) {
+          if (slot===group.dataset.from && j===0 || slot===group.dataset.to && j===parts.length-1) continue;
+          minClearance=Math.min(minClearance,distance(part,box)-strokes[i]);
+        }
+        for (let k=i+1;k<paths.length;k++) for (const other of pieces(paths[k])) minClearance=Math.min(minClearance,distance(part,other)-strokes[i]-strokes[k]);
+      }
+    }
+    const texts = [...document.querySelectorAll('.service-card,.service-card .service-role,.service-trace,.service-handoff,.service-lane-name')];
+    const clipped = texts.filter(n => n.scrollWidth > n.clientWidth+1 || n.scrollHeight > n.clientHeight+1).length;
+    const minFont = Math.min(...texts.map(n => parseFloat(getComputedStyle(n).fontSize)*svg.getScreenCTM().a));
+    const dividerHits = [...svg.querySelectorAll('.service-divider')].reduce((n,line) => {
+      const a = new DOMPoint(+line.getAttribute('x1'),+line.getAttribute('y1')).matrixTransform(svg.getScreenCTM());
+      const b = new DOMPoint(+line.getAttribute('x2'),+line.getAttribute('y2')).matrixTransform(svg.getScreenCTM());
+      return n + [...svg.querySelectorAll('.service-handoff')].filter(text => crosses(a,b,r(text))).length;
+    },0);
+    const laneWidth=+svg.querySelector('.service-lane-bg').getAttribute('width');
+    return { connector, diagonal, clipped, minFont, dividerHits, same,straight,cross,oneBend,maxBends,centerPorts,
+      minClearance:Math.round(minClearance*100)/100,laneWidth,available:board.clientWidth,
+      dividerCount:svg.querySelectorAll('.service-divider').length,
+      overlaps: rects.reduce((n,a,i)=>n+rects.slice(i+1).filter(b=>overlap(a,b)).length,0),
+      fits: board.scrollWidth <= board.clientWidth+1, cards: svg.querySelectorAll('.service-card').length,
+      roles: svg.querySelectorAll('.service-role').length, labels: svg.querySelectorAll('.service-handoff').length,
+      lanes: [...document.querySelectorAll('.service-lane-name')].map(n=>n.textContent),
+      pageFits: document.documentElement.scrollWidth <= innerWidth };
+  })()`);
+  const waitLaneWidth = () => page.until(`(() => {
+    const board=document.querySelector('.service-lane-board'), svg=document.querySelector('.service-lane-svg');
+    const n=svg?.querySelectorAll('.service-lane-bg').length;
+    return n && +svg.querySelector('.service-lane-bg').getAttribute('width')===Math.max(152,Math.min(280,Math.floor(board.clientWidth/n)));
+  })()`);
+  const checkGeometry = (geometry,count,lanes,labels,name) => {
+    assert.equal(geometry.connector,0);
+    assert.equal(geometry.diagonal,0);
+    assert.equal(geometry.clipped,0);
+    assert.equal(geometry.minFont,14);
+    assert.equal(geometry.overlaps,0);
+    assert.equal(geometry.dividerCount,0);
+    assert.equal(geometry.minClearance>=12,true,JSON.stringify(geometry));
+    assert.equal(geometry.same,geometry.straight);
+    assert.equal(geometry.cross-geometry.oneBend,name==='library-branch'?1:0);
+    assert.equal(geometry.maxBends,name==='library-branch'?3:1);
+    assert.equal(geometry.centerPorts,labels);
+    assert.equal(geometry.laneWidth,Math.min(280,Math.floor(geometry.available/lanes.length)));
+    assert.equal(geometry.fits,true);
+    assert.equal(geometry.pageFits,true);
+    assert.equal(geometry.cards,count);
+    assert.equal(geometry.roles,count);
+    assert.equal(geometry.labels,labels);
+    assert.deepEqual(geometry.lanes,lanes);
+  };
+  for (const [name, count, lanes, labels] of [
+    ['library-simple', 4, ['고객','직원','도서관 시스템'], 3],
+    ['library-branch', 12, ['고객','직원','도서관 시스템','알림 서비스'], 11],
+    ['library-repeat', 7, ['고객','직원'], 6],
+  ]) {
+    await page.open(server.url + '/p/' + name, '.review-stage-grid', 1440, 900);
+    await page.click('.review-stage[data-stage="service-flow"]');
+    await page.waitFor('.service-lane-board');
+    await waitLaneWidth();
+    await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
+    assert.equal(await read("document.querySelector('.review-tools output').textContent"), '100%');
+    const geometry = await measure();
+    console.log(name + ' panel geometry ' + JSON.stringify(geometry));
+    checkGeometry(geometry,count,lanes,labels,name);
+    assert.ok(await read("[...document.querySelectorAll('.service-card')].every(n=>/REQ-|POL-/.test(n.textContent))"));
+    const contrast = () => read(`(() => {
+      const rgb = value => value.match(/[\\d.]+/g).slice(0,3).map(Number);
+      const lum = v => rgb(v).map(c => c/255).map(c => c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4).reduce((s,c,i)=>s+c*[.2126,.7152,.0722][i],0);
+      const ratio = (a,b) => (Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+      const css = n => getComputedStyle(n);
+      const bg = n => css(n).backgroundColor;
+      const laneColors = [...document.querySelectorAll('.service-lane-bg')].map(n=>css(n).fill);
+      const pairs = [
+        ...[...document.querySelectorAll('.service-card,.service-role,.service-lane-name')].map(n=>ratio(css(n).color,bg(n))),
+        ...[...document.querySelectorAll('.service-trace')].map(n=>ratio(css(n).color,bg(n.closest('.service-card')))),
+        ...[...document.querySelectorAll('.service-handoff')].flatMap(n=>laneColors.map(b=>ratio(css(n).color,b))),
+      ];
+      return Math.min(...pairs);
+    })()`);
+    assert.ok(await contrast() >= 4.5);
+    await capture(name + '-panel-1440');
+    // Scrolling in the picture keeps the headers at the same screen position.
+    const before = await read("document.querySelector('.service-lane-header').getBoundingClientRect().top");
+    await read("document.querySelector('.service-lane-board').scrollTop = 380");
+    assert.equal(await read("document.querySelector('.service-lane-header').getBoundingClientRect().top"), before);
+    await capture(name + '-panel-scroll-1440');
+    const large = await read("document.querySelector('.review-head-links a[aria-label^=크게]').href");
+    await page.open(large, '.service-lane-board', 1440, 900);
+    await waitLaneWidth();
+    assert.equal(await read("document.querySelector('.review-tools output').textContent"), '100%');
+    const largeGeometry=await measure();
+    console.log(name + ' large geometry ' + JSON.stringify(largeGeometry));
+    checkGeometry(largeGeometry,count,lanes,labels,name);
+    await capture(name + '-large-1440');
+    await read("document.documentElement.dataset.theme = 'dark'");
+    const darkContrast = await contrast();
+    console.log(name + ' dark text contrast ' + darkContrast);
+    assert.ok(darkContrast >= 4.5);
+    await capture(name + '-dark-1440');
+    if (name === 'library-branch') {
+      await read(`(() => { const route=[...document.querySelectorAll('.service-connector')].find(g=>g.querySelector('.service-handoff')?.textContent==='예약 기록'); document.querySelector('.service-lane-board').scrollTop=route.querySelector('path').getBBox().y-140; })()`);
+      await capture(name + '-failure-dark-1440');
+      await read("document.querySelector('.service-lane-board').scrollTop = 10000");
+      await capture(name + '-end-dark-1440');
+    }
+    await read("document.documentElement.dataset.theme = 'light'");
+    await page.open(server.url + '/p/' + name, '.review-stage-grid', 390, 900);
+    await page.click('.review-stage[data-stage="service-flow"]');
+    await page.waitFor('.service-phone-board');
+    assert.deepEqual(await read(`(() => ({
+      cardCount:document.querySelectorAll('.service-list-action').length,
+      labelCount:document.querySelectorAll('.service-list-handoff').length,
+      fits:document.documentElement.scrollWidth<=innerWidth &&
+        [...document.querySelectorAll('.service-phone-board,.service-list-action,.service-list-handoff')].every(n=>n.scrollWidth<=n.clientWidth+1),
+      minFont:Math.min(...[...document.querySelectorAll('.service-list-action,.service-list-handoff,.service-role,.service-trace')].map(n=>parseFloat(getComputedStyle(n).fontSize)))
+    }))()`), {cardCount:count,labelCount:labels,fits:true,minFont:14});
+    await capture(name + '-phone-390');
+    if (name === 'library-branch') {
+      await read("document.querySelector('.service-list-action:has(.service-diamond)').scrollIntoView({block:'center'})");
+      await capture(name + '-decision-phone-390');
+    }
+  }
+  await page.open(server.url + '/p/library-five', '.review-stage-grid', 1440, 900);
+  await page.click('.review-stage[data-stage="service-flow"]');
+  await page.waitFor('.service-lane-board');
+  await waitLaneWidth();
+  assert.equal((await measure()).fits, false);
+  assert.equal((await measure()).pageFits, true);
+  await read("document.querySelector('.service-lane-board').scrollLeft=10000");
+  await capture('five-lanes-scroll-1440');
+  await page.open(server.url + '/p/library-ungrouped', '.review-stage-grid', 390, 900);
+  await page.click('.review-stage[data-stage="service-flow"]');
+  await page.waitFor('.boardbox svg.k-user_flow');
+  assert.equal(await read("document.querySelector('.service-phone-board')"), null);
+  const resize = (width) => page.send('Emulation.setDeviceMetricsOverride', {width,height:900,deviceScaleFactor:1,mobile:false});
+  // Open the standalone picture so only its viewport, not the panel route, changes.
+  for (const name of ['library-fallback','library-width-dependent']) {
+    await page.open(server.url + '/p/' + name, '.review-stage-grid', 390, 900);
+    await page.click('.review-stage[data-stage="service-flow"]');
+    await page.waitFor('.service-phone-board');
+    const large = await read("document.querySelector('.review-head-links a[aria-label^=크게]').href");
+    await page.open(large,'.service-phone-board',390,900);
+    await resize(1440);
+    if (name === 'library-fallback') {
+      await page.waitFor('.boardbox svg.k-user_flow');
+      await page.until("parseInt(document.querySelector('.review-tools output').textContent,10)<100");
+    } else {
+      await page.waitFor('.service-lane-board');
+      await waitLaneWidth();
+      assert.ok((await measure()).fits);
+    }
+    await resize(390);
+    await page.waitFor('.service-phone-board');
+    assert.equal(await read("document.querySelector('.review-tools [role=status]').hidden"), true);
+  }
+  // A pin is attached to its stable element slot, not to the viewport
+  // or the original horizontal layout. It remains attached in both views.
+  await page.open(server.url + '/p/library-simple', '.review-stage-grid', 1440, 900);
+  await page.click('.review-stage[data-stage="service-flow"]');
+  await page.waitFor('.pin-toggle:not([disabled])');
+  await page.click('.pin-toggle');
+  await page.click('.service-lane-svg .service-card');
+  await page.waitFor('.review-pin-draft textarea');
+  await read(`(() => { const f=document.querySelector('.review-pin-draft textarea'); f.value='대출 신청 확인'; f.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+  await page.click('.review-pin-draft button[type=submit]');
+  await page.waitFor('.service-marker-layer .review-marker');
+  const stored = server.pinsOf('library-simple')[0];
+  assert.match(stored.screen, /^service:\d+$/);
+  await page.click('.review-tools button[aria-label="확대"]');
+  assert.equal(await read("document.querySelector('.review-tools output').textContent"), '110%');
+  await page.click('.review-tools button[aria-label="원래 크기"]');
+  assert.equal(await read("document.querySelector('.review-tools output').textContent"), '100%');
+  await read("document.querySelector('.service-lane-board').focus()");
+  await page.send('Input.dispatchKeyEvent', { type:'keyDown', key:'+', code:'Equal' });
+  await page.send('Input.dispatchKeyEvent', { type:'keyUp', key:'+', code:'Equal' });
+  assert.equal(await read("document.querySelector('.review-tools output').textContent"), '110%');
+  await page.open(server.url + '/p/library-simple', '.review-stage-grid', 390, 900);
+  await page.click('.review-stage[data-stage="service-flow"]');
+  await page.waitFor('.service-marker-layer .review-marker');
+  const anchor = '.service-list-action[data-service-slot="' + stored.screen.split(':')[1] + '"]';
+  assert.ok(await read(`(() => {const a=document.querySelector(${JSON.stringify(anchor)}).getBoundingClientRect(), p=document.querySelector('.service-marker-layer .review-marker').getBoundingClientRect();return p.left+p.width/2>=a.left && p.right-p.width/2<=a.right && p.top+p.height/2>=a.top && p.bottom-p.height/2<=a.bottom})()`));
+  await page.click('.review-tools button[aria-label="확대"]');
+  assert.equal(await read("document.querySelector('.review-tools output').textContent"), '125%');
+  assert.ok(await read("document.querySelector('.service-phone-board').scrollWidth <= document.querySelector('.service-phone-board').clientWidth+1"));
+  assert.deepEqual(server.pinsOf('library-simple'), [stored]);
+  await page.click('.pin-toggle');
+  await read("document.querySelector('.service-list-handoff').focus()");
+  await page.send('Input.dispatchKeyEvent', { type:'keyDown', key:'Enter', code:'Enter' });
+  await page.send('Input.dispatchKeyEvent', { type:'keyUp', key:'Enter', code:'Enter' });
+  await page.waitFor('.review-pin-draft textarea');
+  await read(`(() => {const f=document.querySelector('.review-pin-draft textarea');f.value='전달 항목 확인';f.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  await page.click('.review-pin-draft button[type=submit]');
+  await page.until("document.querySelectorAll('.service-marker-layer .review-marker').length===2");
+  const handoff = server.pinsOf('library-simple')[1];
+  assert.notEqual(handoff.screen, stored.screen);
+  assert.deepEqual([handoff.x,handoff.y],[0.5,0.5]);
+  await page.open(server.url + '/p/library-simple', '.review-stage-grid', 1440, 900);
+  await page.click('.review-stage[data-stage="service-flow"]');
+  await page.until("document.querySelectorAll('.service-marker-layer .review-marker').length===2");
+  assert.ok(await read(`(() => {const a=document.querySelector('.service-lane-svg [data-service-slot="${handoff.screen.split(':')[1]}"]').getBoundingClientRect(), p=[...document.querySelectorAll('.service-marker-layer .review-marker')].at(-1).getBoundingClientRect();return Math.abs((a.left+a.right-p.left-p.right)/2)<2 && Math.abs((a.top+a.bottom-p.top-p.bottom)/2)<2})()`));
+});
+
+test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium', async (t) => {
+  const server = await startFixture({ stageKeys: true });
+  t.after(() => server.close());
+  const page = await browser(t);
+  const base = '/p/library-legacy';
+  const current = '/p/library-current';
+  const read = page.evaluate;
+  const figures = process.env.NEXUS_QA_SCREENSHOTS;
+  const selected = () => read("[...document.querySelectorAll('.review-stage[aria-current]')].map(a => a.dataset.stage)");
+  const capture = async (name) => {
+    if (!figures) return;
+    mkdirSync(figures, { recursive: true });
+    // The panel narrows the grid; the pointer's former click coordinates can
+    // now be over another card. Capture the selection, not an unrelated hover.
+    await page.mouse('mouseMoved', 1, 1);
+    await page.send('Runtime.evaluate', { expression: 'document.fonts.ready', awaitPromise: true });
+    await delay(350); // Capture the settled panel, not its opening transition.
+    const shot = await page.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    writeFileSync(join(figures, '15stage-' + name + '.png'), Buffer.from(shot.data, 'base64'));
+  };
+  const checkGrid = async (path, width) => {
+    await page.open(server.url + path, '.review-stage-grid', width, 900);
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.dataset.stage)"), STAGE_KEYS);
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage-number')].map(a => Number(a.textContent))"), STAGE_KEYS.map((_, i) => i + 1));
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage-title')].map(a => a.textContent)"),
+      STAGES.map(({ number, name }) => number + name));
+    assert.deepEqual(await read("[...document.querySelectorAll('.review-stage')].map(a => a.title)"), STAGES.map(({ title }) => title));
+    assert.deepEqual(await selected(), []);
+    assert.equal(await read("getComputedStyle(document.querySelector('.review-stage-grid')).gridTemplateColumns.split(' ').length"), width === 1440 ? 4 : 2);
+    assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+  };
+  for (const [path, name] of [['/p/library-legacy-02', 'legacy-02'], [base, 'legacy-03'], [current, 'current']]) {
+    for (const width of [1440, 390]) {
+      await checkGrid(path, width);
+      const service = '.review-stage[data-stage="service-flow"]';
+      if (path !== current) {
+        assert.match(await read('document.querySelector(\'[data-stage="integration"]\').textContent'), /이전 형식에는 없음/);
+        assert.match(await read(`document.querySelector(${JSON.stringify(service)}).textContent`), /이전 형식에는 없음/);
+      }
+      else assert.doesNotMatch(await read(`document.querySelector(${JSON.stringify(service)}).textContent`), /이전 형식에는 없음/);
+      await capture(name + '-' + width);
+      await page.click(service);
+      if (path === current) {
+        const servicePicture = width === 1440 ? '.stage-panel .service-lane-svg' : '.stage-panel .service-list';
+        await page.waitFor(servicePicture);
+        assert.deepEqual(await read("[...document.querySelectorAll('.stage-panel .review-variants a')].map(a=>a.textContent)"), ['Borrow a book', 'Return a book']);
+        assert.match(await read("document.querySelector('.stage-panel .review-picture').textContent"), /Library staff/);
+        assert.doesNotMatch(await read("document.querySelector('.stage-panel .review-picture').textContent"), /<span style=/);
+        await capture(name + '-service-flow-' + width);
+        // The long LR source is projected to actor lanes at reading size.
+        await page.click('.stage-panel .review-tools button[aria-label="원래 크기"]');
+        await page.until("document.querySelector('.stage-panel .review-tools output')?.textContent === '100%'");
+        assert.ok(await read(`(() => {
+          const picture = document.querySelector('.stage-panel .service-lane-board,.stage-panel .service-phone-board');
+          return picture.scrollWidth <= picture.clientWidth + 1 && !!picture.querySelector('.service-diamond');
+        })()`), 'decision appears without horizontal scrolling');
+        await capture(name + '-service-flow-original-' + width);
+        await page.click('.stage-panel .review-variants a:last-child');
+        await page.until("document.querySelector('.stage-panel h1')?.textContent === 'Return a book'");
+        await page.waitFor(servicePicture);
+        assert.match(await read("document.querySelector('.stage-panel .review-picture').textContent"), /Request return/);
+      } else {
+        await page.waitFor('.stage-panel .stage-evidence');
+        assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /이전 형식에는 없음/);
+        await capture(name + '-service-flow-' + width);
+      }
+      assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+      await page.click('.stage-panel .review-close');
+      await page.until("!document.querySelector('.stage-panel[open]')");
+      if (path === current) {
+        await page.click('.review-stage[data-stage="user-flow"]');
+        await page.waitFor('.stage-panel .boardbox svg.pic');
+        assert.equal(await read("document.querySelector('.stage-panel .review-variants a:first-child').getAttribute('aria-current')"), 'page');
+        assert.match(await read("document.querySelector('.stage-panel .review-variants a:first-child').textContent"), /User flow map/);
+        await capture(name + '-user-flow-map-' + width);
+        await page.click('.stage-panel .review-close');
+        await page.until("!document.querySelector('.stage-panel[open]')");
+        await page.click('.review-stage[data-stage="functional-spec"]');
+        await page.waitFor('.stage-panel .review-document article');
+        assert.equal(await read("document.querySelectorAll('.stage-panel .review-document article').length"), 1);
+        assert.match(await read("document.querySelector('.stage-panel .review-document article').textContent"), /Borrow book/);
+        await capture(name + '-functional-spec-' + width);
+        await page.click('.stage-panel .review-close');
+        await page.until("!document.querySelector('.stage-panel[open]')");
+      }
+      await page.click('.review-stage[data-stage="wireframe"]');
+      await page.waitFor('.stage-panel[open] .stage-evidence');
+      assert.deepEqual(await selected(), ['wireframe']);
+      if (width === 1440) {
+        // Hover a different card after the four-column grid narrows to two.
+        // The opened stage must retain its distinct visual selection.
+        const other = '.review-stage[data-stage="requirements"]';
+        await page.mouse('mouseMoved', ...await page.point(other));
+        await page.until(`document.querySelector(${JSON.stringify(other)}).matches(':hover')`);
+        assert.deepEqual(await selected(), ['wireframe']);
+        assert.notEqual(await read("getComputedStyle(document.querySelector('.review-stage[aria-current]')).backgroundColor"),
+          await read(`getComputedStyle(document.querySelector(${JSON.stringify(other)})).backgroundColor`));
+      }
+      const evidence = await read("document.querySelector('.stage-panel .stage-evidence').textContent");
+      assert.match(evidence, /옛 단계 승인/);
+      assert.match(evidence, /사이트맵/);
+      assert.match(evidence, /화면 상태/);
+      assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'));
+      await capture(name + '-wireframe-' + width);
+      await page.click('.stage-panel .review-close');
+      await page.until("!document.querySelector('.stage-panel[open]')");
+      assert.deepEqual(await selected(), []);
+    }
+  }
+  // Switching cards and going back or forward follow the panel address, not
+  // focus or hover. Only the active stage is selected.
+  await checkGrid(base, 1440);
+  await page.click('.review-stage[data-stage="wireframe"]');
+  await page.waitFor('.stage-panel[open] .stage-evidence');
+  await page.click('.review-stage[data-stage="requirements"]');
+  assert.deepEqual(await selected(), ['requirements']);
+  await page.evaluate('history.back()');
+  await page.until("document.querySelector('.review-stage[aria-current]')?.dataset.stage === 'wireframe'");
+  assert.deepEqual(await selected(), ['wireframe']);
+  await page.evaluate('history.forward()');
+  await page.until("document.querySelector('.review-stage[aria-current]')?.dataset.stage === 'requirements'");
+  assert.deepEqual(await selected(), ['requirements']);
+  await page.waitFor('.stage-panel .review-close');
+  await page.click('.stage-panel .review-close');
+  await page.until("!document.querySelector('.stage-panel[open]')");
+  assert.deepEqual(await selected(), []);
+  const navigate = async (from, to, selector = '.nx .view') => {
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await page.send('Page.navigate', { url: server.url + from });
+    await page.until('location.href === ' + JSON.stringify(server.url + to));
+    await page.waitFor(selector);
+  };
+  // All old bookmarks and old project-list panel links, including stages
+  // without a diagram. The two old screen scopes do not pick each other's file.
+  for (const [legacy, key] of Object.entries(LEGACY_STAGES)) {
+    const scope = legacy === '07-sitemap' ? 'sitemap' : legacy === '08-screen-states' ? 'screens' : null;
+    await navigate(base + '/_/' + legacy, base + '/_/' + key + (scope ? '?source=' + scope : ''));
+    await navigate(base + '?panel=' + legacy, base + '?panel=' + key + (scope ? '&source=' + scope : ''), '.stage-panel[open]');
+    assert.deepEqual(await selected(), [key]);
+  }
+  await navigate(base + '/_/service-flow', base + '/_/service-flow', '.stage-evidence');
+  assert.match(await read("document.querySelector('.stage-evidence').textContent"), /이전 형식에는 없음/);
+  assert.doesNotMatch(await read("document.querySelector('.view').textContent"), /지금 쓰는 AI 대화창/);
+  await navigate(base + '/_/01-domain#item=CTX-001', base + '/_/domain#item=CTX-001');
+  await navigate(base + '/_/07-sitemap', base + '/_/wireframe?source=sitemap', '.boardbox');
+  await navigate(base + '/_/08-screen-states', base + '/_/wireframe?source=screens', '.spanel');
+  const { diagram, thread, sitemap } = server.stageExamples;
+  const query = '?d=' + diagram + '&thread=' + thread;
+  const notification = base + '/_/08-screen-states' + query;
+  const target = base + '/_/wireframe' + query;
+
+  // Click the saved notification/comment URL as an anchor, not just a parse
+  // assertion. The original drawing and conversation must still be visible.
+  await page.open(server.url + base, '.review-stage-grid');
+  await read(`(() => {
+    const link = document.createElement('a');
+    link.id = 'saved-stage-link';
+    link.href = ${JSON.stringify(notification)};
+    link.textContent = '저장한 질문';
+    document.querySelector('.view').prepend(link);
+  })()`);
+  await page.click('#saved-stage-link');
+  await page.until('location.href === ' + JSON.stringify(server.url + target));
+  await page.waitFor('.discussion-detail .cmt .tx');
+  assert.match(await read("document.querySelector('.discussion-detail').textContent"), /반납 확인을 먼저 보여 주세요/);
+  await navigate(base + '/_/07-sitemap/changes?d=' + sitemap, base + '/_/wireframe/changes?d=' + sitemap, '.nx .view h1');
+  assert.doesNotMatch(await read("document.querySelector('.nx .view h1').textContent"), /없는 주소/);
+
+  // Newly rendered project-list and question links already use the new route.
+  const listedProject = 'table a[href="/p/library-legacy"]';
+  await page.open(server.url + '/p', listedProject);
+  await page.click(listedProject);
+  await page.waitFor('.review-stage-grid');
+  const questionLink = 'a[href="' + target + '"]';
+  await page.waitFor(questionLink);
+  await page.click(questionLink);
+  await page.waitFor('.discussion-detail .cmt .tx');
+  assert.equal(await read('location.pathname + location.search'), target);
+
+  // A common drawing in a single-part project uses that part's original
+  // approval. Confirming the picture triggers a fresh API read; the shared
+  // row must not lose the approval or pass label at reconciliation.
+  const single = '/p/library-one-part';
+  const domainCard = '.review-stage[data-stage="domain"]';
+  await page.open(server.url + single, domainCard);
+  await page.click(domainCard);
+  await page.waitFor('.stage-panel .stage-evidence');
+  assert.deepEqual(await selected(), ['domain']);
+  assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
+  await page.click('.stage-panel .review-actions button.primary');
+  await page.waitFor('.review-confirm-dialog[open]');
+  await page.click('.review-confirm-dialog .review-dialog-actions button:last-child');
+  await page.waitFor('.stage-panel .review-cancel');
+  await delay(500);
+  assert.match(await read(`document.querySelector(${JSON.stringify(domainCard)}).textContent`), /통과 · 옛 단계 승인/);
+  await page.click('.stage-panel .review-close');
+  await page.until("!document.querySelector('.stage-panel[open]')");
+  assert.deepEqual(await selected(), []);
+  await page.click(domainCard);
+  await page.waitFor('.stage-panel .stage-evidence');
+  assert.match(await read("document.querySelector('.stage-panel .stage-evidence').textContent"), /대여 업무 용어 승인/);
+  await page.open(server.url + single + '?panel=domain&part=web', '.stage-panel[open]');
+  assert.deepEqual(await selected(), ['domain']);
+});
 
 test('NEXUS interactions in Chromium', async (t) => {
   const server = await startFixture();
@@ -1004,7 +1466,7 @@ test('NEXUS interactions in Chromium', async (t) => {
   });
 
   await t.test('Final walk 1. QA uses named subjects for status-only titles and retains the status marker', async () => {
-    for (const path of [project + '?panel=12-qa', viewer(qa)]) {
+    for (const path of [project + '?panel=qa', viewer(qa)]) {
       await open(path, '.review-document article');
       const titles = await read(`[...document.querySelectorAll('.review-document article > p:first-child')]
         .slice(4, 11).map(p => p.textContent.trim())`);
@@ -1055,7 +1517,7 @@ test('NEXUS interactions in Chromium', async (t) => {
     assert.ok(view);
     assert.equal(view.screen, 'SCR-145');
     assert.equal(view.project, 'interaction-demo');
-    assert.equal(view.stage, '01-domain');
+    assert.equal(view.stage, 'domain');
     assert.equal(view.diagram, server.diagram);
     assert.match(view.drawing, /^dw_/);
     assert.equal(view.selection, 'node-0');

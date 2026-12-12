@@ -19,7 +19,7 @@ import { localGate, startServer, testStore, TRACE_ID } from './support.js';
 import { checkLayer, checkTables, recordTables } from './tables.js';
 
 const at = (minutes) => new Date(Date.parse('2026-11-23T00:00:00.000Z') + minutes * 60 * 1000).toISOString();
-// The 13 rows of a group of the stage list, as a group with nothing in it shows them.
+// The 15 rows of a group of the stage list, as a group with nothing in it shows them.
 const group = (part) => STAGES.map((stage) => ({ stage, part, state: 'not_sent', passed_at: null, diagrams: [] }));
 
 describe('the project read', () => {
@@ -56,22 +56,22 @@ describe('the project read', () => {
 
   test('a stage shows passed from its pass record, and changed since the pass once a confirmation it rests on is invalidated (SPEC-035)', async () => {
     const space = s.project();
-    const table = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: '02-prd' });
+    const table = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'requirements' });
     const erd = s.diagram(space);
     // Each stage passed when the confirmation of its one diagram was recorded.
     s.record(s.confirm(space, table));
     const confirmation = s.confirm(space, erd);
     s.record(confirmation);
-    s.pass(space, '02-prd', { passedAt: at(40) });
-    const erdPass = s.pass(space, '05-erd', { passedAt: at(50) });
+    s.pass(space, 'requirements', { passedAt: at(40) });
+    const erdPass = s.pass(space, 'erd', { passedAt: at(50) });
 
     let answer = await read(space.name);
     assert.equal(answer.status, 200);
-    assert.deepEqual(stateOf(answer, '02-prd'), { state: 'passed', passed_at: at(40) });
-    assert.deepEqual(stateOf(answer, '05-erd'), { state: 'passed', passed_at: at(50) });
-    assert.equal(rowOf(answer, '05-erd').diagrams[0].confirmation, 'recorded');
+    assert.deepEqual(stateOf(answer, 'requirements'), { state: 'passed', passed_at: at(40) });
+    assert.deepEqual(stateOf(answer, 'erd'), { state: 'passed', passed_at: at(50) });
+    assert.equal(rowOf(answer, 'erd').diagrams[0].confirmation, 'recorded');
     // A stage with no diagram and no pass was not sent.
-    assert.deepEqual(stateOf(answer, '06-api'), { state: 'not_sent', passed_at: null });
+    assert.deepEqual(stateOf(answer, 'api'), { state: 'not_sent', passed_at: null });
 
     // A new snapshot changes the ERD's document: its drawing invalidates the confirmation (SPEC-033). The stage shows
     // what its pass record says, so it stays passed until TASK-435 marks the pass changed.
@@ -79,38 +79,38 @@ describe('the project read', () => {
     const redrawn = s.drawing(space, erd.id);
     s.invalidate(confirmation, redrawn);
     answer = await read(space.name);
-    assert.deepEqual(stateOf(answer, '05-erd'), { state: 'passed', passed_at: at(50) });
-    assert.equal(rowOf(answer, '05-erd').diagrams[0].confirmation, 'invalidated');
+    assert.deepEqual(stateOf(answer, 'erd'), { state: 'passed', passed_at: at(50) });
+    assert.equal(rowOf(answer, 'erd').diagrams[0].confirmation, 'invalidated');
     s.changePass(erdPass, { at: at(70) });
     answer = await read(space.name);
     // The pass stays in the record, with its time.
-    assert.deepEqual(stateOf(answer, '05-erd'), { state: 'changed_since_pass', passed_at: at(50) });
-    assert.deepEqual(stateOf(answer, '02-prd'), { state: 'passed', passed_at: at(40) });
+    assert.deepEqual(stateOf(answer, 'erd'), { state: 'changed_since_pass', passed_at: at(50) });
+    assert.deepEqual(stateOf(answer, 'requirements'), { state: 'passed', passed_at: at(40) });
 
     // Confirmed and recorded again, the stage passes again, and its latest pass is the one shown.
     s.record(s.confirm(space, { id: erd.id, drawing: redrawn }));
-    s.pass(space, '05-erd', { passedAt: at(90) });
+    s.pass(space, 'erd', { passedAt: at(90) });
     answer = await read(space.name);
-    assert.deepEqual(stateOf(answer, '05-erd'), { state: 'passed', passed_at: at(90) });
-    assert.equal(rowOf(answer, '05-erd').diagrams[0].confirmation, 'recorded');
+    assert.deepEqual(stateOf(answer, 'erd'), { state: 'passed', passed_at: at(90) });
+    assert.equal(rowOf(answer, 'erd').diagrams[0].confirmation, 'recorded');
 
     // A stage with a diagram and no pass is open.
-    const flow = s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001-a.md', kind: 'user_flow', name: 'FL-001' });
+    const flow = s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-001-a.md', kind: 'user_flow', name: 'FL-001' });
     s.confirm(space, flow);
     answer = await read(space.name);
-    assert.deepEqual(stateOf(answer, '03-user-flow'), { state: 'open', passed_at: null });
+    assert.deepEqual(stateOf(answer, 'user-flow'), { state: 'open', passed_at: null });
   });
 
   test('removed diagrams count for no state and are listed after the others only while they have open threads (SPEC-027, SPEC-005)', async () => {
     const space = s.project();
-    const flow = (key, name, options = {}) => s.diagram(space, { stage: '03-user-flow', sourceKey: `docs/03-user-flow/${key}`, kind: 'user_flow', name, ...options });
+    const flow = (key, name, options = {}) => s.diagram(space, { stage: 'user-flow', sourceKey: `docs/03-user-flow/${key}`, kind: 'user_flow', name, ...options });
     const second = flow('FL-002-b.md', 'FL-002');
     const first = flow('FL-001-a.md', 'FL-001');
     // Removed with an open thread, its name first: listed after the others, marked removed.
     const gone = flow('FL-000-gone.md', 'FL-000', { removed: true });
     s.thread(gone, { target: 'diagram' });
     // The item table that made way for the stage's pictures keeps its threads (SPEC-005).
-    const items = s.diagram(space, { stage: '03-user-flow', sourceKey: '/items/03-user-flow', kind: 'item_table', name: '03-user-flow', removed: true });
+    const items = s.diagram(space, { stage: 'user-flow', sourceKey: '/items/user-flow', kind: 'item_table', name: 'user-flow', removed: true });
     s.thread(items, { target: 'row', elementKey: 'FL-001' });
     // Removed with its threads closed: not listed.
     const closed = flow('FL-009-closed.md', 'FL-009', { removed: true });
@@ -119,33 +119,33 @@ describe('the project read', () => {
     const erd = s.diagram(space, { removed: true });
     s.thread(erd);
     // Stage 07's only diagram is removed and confirmed, with no open thread: nothing is listed.
-    const sitemap = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'sitemap', name: 'Sitemap', removed: true });
+    const sitemap = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'sitemap', name: 'Sitemap', removed: true });
     s.record(s.confirm(space, sitemap));
 
     const answer = await read(space.name);
     assert.equal(answer.status, 200);
-    const flows = rowOf(answer, '03-user-flow');
+    const flows = rowOf(answer, 'user-flow');
     assert.deepEqual(flows.diagrams.map((each) => [each.id, each.removed, each.open_threads]), [
       [idOf('dg', first.id), false, 0],
       [idOf('dg', second.id), false, 0],
-      [idOf('dg', items.id), true, 1],
       [idOf('dg', gone.id), true, 1],
+      [idOf('dg', items.id), true, 1],
     ]);
     assert.equal(flows.state, 'open');
-    assert.deepEqual(rowOf(answer, '05-erd'), {
-      stage: '05-erd',
+    assert.deepEqual(rowOf(answer, 'erd'), {
+      stage: 'erd',
       part: '',
       state: 'not_sent',
       passed_at: null,
       diagrams: [{ id: idOf('dg', erd.id), kind: 'erd', name: 'ERD', removed: true, drawn: true, confirmation: 'none', waiting: 0, open_threads: 1 }],
     });
-    assert.deepEqual(rowOf(answer, '07-sitemap'), { stage: '07-sitemap', part: '', state: 'not_sent', passed_at: null, diagrams: [] });
+    assert.deepEqual(rowOf(answer, 'wireframe'), { stage: 'wireframe', part: '', state: 'not_sent', passed_at: null, diagrams: [] });
     assert.equal(answer.json.stages.flatMap((row) => row.diagrams).some((each) => each.id === idOf('dg', closed.id)), false);
   });
 
   test('a removed diagram is listed while a proposed AI proposal or a direct edit waiting for reflection keeps it, and not for an accepted proposal or a live confirmation (SPEC-027, SPEC-020, TASK-468)', async () => {
     const space = s.project();
-    const flow = (key, name) => s.diagram(space, { stage: '03-user-flow', sourceKey: `docs/03-user-flow/${key}`, kind: 'user_flow', name, removed: true });
+    const flow = (key, name) => s.diagram(space, { stage: 'user-flow', sourceKey: `docs/03-user-flow/${key}`, kind: 'user_flow', name, removed: true });
     // A thread on the diagram that the owner closed.
     const closedThread = (where) => {
       const id = s.thread(where, { target: 'diagram' });
@@ -179,7 +179,7 @@ describe('the project read', () => {
 
     const answer = await read(space.name);
     assert.equal(answer.status, 200);
-    const flows = rowOf(answer, '03-user-flow');
+    const flows = rowOf(answer, 'user-flow');
     assert.deepEqual(flows.diagrams.map((each) => [each.name, each.removed, each.waiting, each.open_threads]), [
       ['FL-001', true, 0, 0],
       ['FL-002', true, 1, 0],
@@ -192,20 +192,20 @@ describe('the project read', () => {
 
   test('groups the stages by part, and shows every diagram\'s state, the tool links and the latest workshop (SPEC-005, SPEC-046)', async () => {
     const pictures = [
-      { part: 'web', stage: '09-mockup', key: 'design/web-mockup.html', commit: '' },
-      { part: '', stage: '03-user-flow', key: 'docs/03-user-flow/FL-001-start.md', commit: '' },
+      { part: 'web', stage: 'mockup', key: 'design/web-mockup.html', commit: '' },
+      { part: '', stage: 'user-flow', key: 'docs/03-user-flow/FL-001-start.md', commit: '' },
     ];
     const head = { title: 'Demo', parts: ['nexus', 'web'], pictures };
     const space = s.project('demo', head);
     // A board whose only drawing failed, an item table whose confirmation was cancelled, a flow of no part, the ERD with
     // change sets and threads, an ERD of a part the project no longer declares, removed with an open thread, and a
     // mockup of the part web.
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/nexus', kind: 'ddd_board', name: 'DDD board', status: 'failed' });
-    const table = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: '02-prd' });
-    const flow = s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001-start.md', kind: 'user_flow', name: 'FL-001' });
-    const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
-    const old = s.diagram(space, { sourceKey: '/pictures/05-erd/old', removed: true });
-    const mockup = s.diagram(space, { stage: '09-mockup', sourceKey: 'design/web-mockup.html', kind: 'mockup', name: 'web-mockup.html' });
+    const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain/nexus', kind: 'ddd_board', name: 'DDD board', status: 'failed' });
+    const table = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'requirements' });
+    const flow = s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-001-start.md', kind: 'user_flow', name: 'FL-001' });
+    const erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
+    const old = s.diagram(space, { sourceKey: '/pictures/erd/old', removed: true });
+    const mockup = s.diagram(space, { stage: 'mockup', sourceKey: 'design/web-mockup.html', kind: 'mockup', name: 'web-mockup.html' });
 
     const tableConfirmation = s.confirm(space, table);
     s.record(tableConfirmation);
@@ -226,11 +226,11 @@ describe('the project read', () => {
     // marked changed. Stage 02 passed.
     s.snapshot(space, { ...head, at: at(30) });
     s.invalidate(flowConfirmation, s.drawing(space, flow.id));
-    s.pass(space, '02-prd', { passedAt: at(40) });
-    s.changePass(s.pass(space, '03-user-flow', { passedAt: at(20) }));
+    s.pass(space, 'requirements', { passedAt: at(40) });
+    s.changePass(s.pass(space, 'user-flow', { passedAt: at(20) }));
 
     // Tool links, oldest first: a Jira project of stage 05 added after the project's Notion page, and a removed link.
-    const jira = s.toolLink(space, { scope: '05-erd', tool: 'jira', url: 'https://example.atlassian.net/browse/DEMO', addedAt: at(20) });
+    const jira = s.toolLink(space, { scope: 'erd', tool: 'jira', url: 'https://example.atlassian.net/browse/DEMO', addedAt: at(20) });
     const notion = s.toolLink(space, {
       url: 'https://www.notion.so/example-0123456789abcdef', status: 'In progress', statusReadAt: at(25), addedAt: at(10),
     });
@@ -246,17 +246,17 @@ describe('the project read', () => {
     });
     // A stage's pass belongs to the stage, so it shows on the stage's row in every group.
     const passes = (rows) => rows.map((row) => {
-      if (row.stage === '02-prd') return { ...row, state: 'passed', passed_at: at(40) };
-      if (row.stage === '03-user-flow') return { ...row, state: 'changed_since_pass', passed_at: at(20) };
+      if (row.stage === 'requirements') return { ...row, state: 'passed', passed_at: at(40) };
+      if (row.stage === 'user-flow') return { ...row, state: 'changed_since_pass', passed_at: at(20) };
       return row;
     });
     const set = (rows, stage, fields) => rows.map((row) => (row.stage === stage ? { ...row, ...fields } : row));
-    let whole = set(group(''), '02-prd', { diagrams: [summary(table, 'item_table', '02-prd')] });
-    whole = set(whole, '03-user-flow', { diagrams: [summary(flow, 'user_flow', 'FL-001', { confirmation: 'invalidated' })] });
-    let nexus = set(group('nexus'), '01-domain', { state: 'open', diagrams: [summary(board, 'ddd_board', 'DDD board', { drawn: false })] });
-    nexus = set(nexus, '05-erd', { state: 'open', diagrams: [summary(erd, 'erd', 'ERD', { confirmation: 'confirmed', waiting: 2, open_threads: 2 })] });
-    const web = set(group('web'), '09-mockup', { state: 'open', diagrams: [summary(mockup, 'mockup', 'web-mockup.html', { confirmation: 'recorded' })] });
-    const gone = set(group('old'), '05-erd', { diagrams: [summary(old, 'erd', 'ERD', { removed: true, open_threads: 1 })] });
+    let whole = set(group(''), 'requirements', { diagrams: [summary(table, 'item_table', 'requirements')] });
+    whole = set(whole, 'user-flow', { diagrams: [summary(flow, 'user_flow', 'FL-001', { confirmation: 'invalidated' })] });
+    let nexus = set(group('nexus'), 'domain', { state: 'open', diagrams: [summary(board, 'ddd_board', 'DDD board', { drawn: false })] });
+    nexus = set(nexus, 'erd', { state: 'open', diagrams: [summary(erd, 'erd', 'ERD', { confirmation: 'confirmed', waiting: 2, open_threads: 2 })] });
+    const web = set(group('web'), 'mockup', { state: 'open', diagrams: [summary(mockup, 'mockup', 'web-mockup.html', { confirmation: 'recorded' })] });
+    const gone = set(group('old'), 'erd', { diagrams: [summary(old, 'erd', 'ERD', { removed: true, open_threads: 1 })] });
     assert.deepEqual(answer.json, {
       name: 'demo',
       title: 'Demo',
@@ -272,7 +272,7 @@ describe('the project read', () => {
           status: 'In progress', status_read_at: at(25), added_at: at(10),
         },
         {
-          id: idOf('tl', jira), scope: '05-erd', tool: 'jira', url: 'https://example.atlassian.net/browse/DEMO',
+          id: idOf('tl', jira), scope: 'erd', tool: 'jira', url: 'https://example.atlassian.net/browse/DEMO',
           status: null, status_read_at: null, added_at: at(20),
         },
       ],
@@ -280,7 +280,7 @@ describe('the project read', () => {
     });
   });
 
-  test('a project with nothing drawn lists the 13 stages of the project as a whole, not sent, and a pass shows without a diagram', async () => {
+  test('a project with nothing drawn lists the 15 stages of the project as a whole, not sent, and a pass shows without a diagram', async () => {
     const space = s.project();
     let answer = await read(space.name);
     assert.deepEqual(answer.json, {
@@ -297,12 +297,12 @@ describe('the project read', () => {
     });
     // A workshop's stage-01 checkpoint (SPEC-039) passes the stage before any domain document is sent; the workshop
     // is closed since.
-    s.pass(space, '01-domain', { passedAt: at(10) });
+    s.pass(space, 'domain', { passedAt: at(10) });
     s.closeWorkshop(s.workshop(space));
     answer = await read(space.name);
-    assert.deepEqual(stateOf(answer, '01-domain'), { state: 'passed', passed_at: at(10) });
+    assert.deepEqual(stateOf(answer, 'domain'), { state: 'passed', passed_at: at(10) });
     assert.equal(answer.json.workshop.state, 'closed');
-    assert.deepEqual(answer.json.stages.filter((row) => row.state !== 'not_sent').map((row) => row.stage), ['01-domain']);
+    assert.deepEqual(answer.json.stages.filter((row) => row.state !== 'not_sent').map((row) => row.stage), ['domain']);
   });
 
   test('the title is the snapshot\'s, or the project\'s name when it gives none or an empty one', async () => {
@@ -331,18 +331,18 @@ describe('the project read', () => {
     assert.equal(confirmationOf('confirmed', TIME), 'recorded');
   });
 
-  test('lists at most 500 diagrams of a row, 200 tool links and 51 groups (663 rows)', async () => {
+  test('lists at most 500 diagrams of a row, 200 tool links and 51 groups (765 rows)', async () => {
     const parts = Array.from({ length: 50 }, (_, index) => `p${index}`);
     const space = s.project(undefined, { parts });
     db.exec('BEGIN');
     try {
       // 501 flows of the project as a whole, the last a removed one with an open thread, which the limit leaves out.
       for (let n = 0; n < 500; n += 1) {
-        s.diagram(space, { stage: '03-user-flow', sourceKey: `docs/03-user-flow/FL-${String(n).padStart(3, '0')}.md`, kind: 'user_flow', name: `FL-${n}` });
+        s.diagram(space, { stage: 'user-flow', sourceKey: `docs/03-user-flow/FL-${String(n).padStart(3, '0')}.md`, kind: 'user_flow', name: `FL-${n}` });
       }
-      s.thread(s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-gone.md', kind: 'user_flow', name: 'A', removed: true }), { target: 'diagram' });
+      s.thread(s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-gone.md', kind: 'user_flow', name: 'A', removed: true }), { target: 'diagram' });
       // A picture of a part the project does not declare: its group is the 52nd, past the limit.
-      s.diagram(space, { sourceKey: '/pictures/05-erd/extra' });
+      s.diagram(space, { sourceKey: '/pictures/erd/extra' });
       for (let n = 0; n < 201; n += 1) s.toolLink(space, { addedAt: at(n) });
       db.exec('COMMIT');
     } catch (error) {
@@ -351,9 +351,9 @@ describe('the project read', () => {
     }
     const answer = await read(space.name);
     assert.equal(answer.status, 200);
-    assert.equal(answer.json.stages.length, 663);
+    assert.equal(answer.json.stages.length, 765);
     assert.deepEqual([...new Set(answer.json.stages.map((row) => row.part))], ['', ...parts]);
-    const flows = rowOf(answer, '03-user-flow');
+    const flows = rowOf(answer, 'user-flow');
     assert.equal(flows.diagrams.length, 500);
     assert.equal(flows.diagrams.some((each) => each.removed), false);
     assert.equal(answer.json.tool_links.length, 200);
@@ -363,7 +363,7 @@ describe('the project read', () => {
   test('a read writes nothing', async () => {
     const space = s.project('demo-unchanged', { title: 'Unchanged' });
     s.thread(s.diagram(space));
-    s.pass(space, '05-erd');
+    s.pass(space, 'erd');
     s.toolLink(space);
     const rows = () => JSON.stringify(['project_spaces', 'diagrams', 'comment_threads', 'confirmations', 'stage_passes', 'tool_links', 'workshops', 'todos']
       .map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));

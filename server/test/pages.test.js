@@ -30,13 +30,13 @@ const FONTS = JSON.parse(read('fonts/fonts.json'));
 
 // Addresses that name a screen, and addresses that name none.
 const SCREEN_ADDRESSES = [
-  '/', '/p', '/p/reading-club', '/p/reading-club/_/01-domain', '/p/reading-club/app/13-presentation',
-  '/p/reading-club/_/05-erd/changes', '/p/a/b-c/09-mockup',
+  '/', '/p', '/p/reading-club', '/p/reading-club/_/domain', '/p/reading-club/app/presentation',
+  '/p/reading-club/_/erd/changes', '/p/a/b-c/mockup',
 ];
 const OTHER_ADDRESSES = [
   '/x', '/p/', '/P', '/p/Bad_Name', '/p/a--b', `/p/${'a'.repeat(65)}`, '/p/demo/', '/p/demo/_', '/p/demo/_/14-x',
-  '/p/demo/__/01-domain', '/p/demo//01-domain', '/p/demo/_/01-domain/', '/p/demo/_/01-domain/changes/x',
-  '/p/demo/_/01-domain/other', '/p/%64emo', '/p/demo/_/01-domain/changes/', '/web', '/web/', '/web/nope.js',
+  '/p/demo/__/domain', '/p/demo//domain', '/p/demo/_/domain/', '/p/demo/_/domain/changes/x',
+  '/p/demo/_/domain/other', '/p/%64emo', '/p/demo/_/domain/changes/', '/web', '/web/', '/web/nope.js',
   '/web/shell.html', '/web/fonts/fonts.json', '/web/fonts/LICENSE.txt', '/web/../src/app.js', '/index.html',
 ];
 
@@ -85,7 +85,7 @@ describe('the pages', () => {
 
   test('every screen address answers the shell, with the page headers (SCR-142 to SCR-146)', async () => {
     const shell = read('shell.html').toString('utf8');
-    for (const path of [...SCREEN_ADDRESSES, `/p/${marks.name}/${marks.part}/05-erd?d=dg_000000000001&thread=nc_000000000001`]) {
+    for (const path of [...SCREEN_ADDRESSES, `/p/${marks.name}/${marks.part}/erd?d=dg_000000000001&thread=nc_000000000001`]) {
       const answer = await server.send({ path });
       assert.equal(answer.status, 200, path);
       assert.equal(answer.headers['content-type'], 'text/html; charset=utf-8', path);
@@ -258,7 +258,7 @@ describe('the pages', () => {
       folder, folder.replaceAll('\\', '/'), String(server.port), fileURLToPath(new URL('..', import.meta.url)),
     ];
     const paths = [
-      ...SCREEN_ADDRESSES, `/p/${marks.name}`, `/p/${marks.name}/${marks.part}/05-erd`, `/p/${marks.name}/_/05-erd/changes`,
+      ...SCREEN_ADDRESSES, `/p/${marks.name}`, `/p/${marks.name}/${marks.part}/erd`, `/p/${marks.name}/_/erd/changes`,
       ...OTHER_ADDRESSES, ...SERVED.map((path) => `/web/${path}`), '/web/messages.js',
     ];
     for (const path of paths) {

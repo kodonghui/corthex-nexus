@@ -5,6 +5,21 @@ import { firstPicture, pictureViewer, plainClick, stageReviewLabel } from './rev
 import { reviewText } from './review-text.js';
 import { stageOf } from './stages.js';
 
+const evidenceFields = ['record_state', 'source', 'screens', 'screen_source', 'checkpoints', 'legacy_passes', 'legacy_unsupplied'];
+
+// One declared part and the common drawings share a single grid. The two
+// records still have their original scopes; neither empty record may erase
+// the other's evidence, including after a fresh API read.
+function carryEvidence(row, other) {
+  for (const field of ['source', 'screens', 'screen_source', 'legacy_passes', 'legacy_unsupplied']) {
+    if (row[field] === undefined && other[field] !== undefined) row[field] = other[field];
+  }
+  if (other.checkpoints?.length) row.checkpoints = [...(row.checkpoints ?? []), ...other.checkpoints];
+  if ((!row.record_state || row.record_state === 'unknown') && other.record_state !== undefined) row.record_state = other.record_state;
+  if (other.state === 'changed_since_pass') row.state = 'changed_since_pass';
+  else if (other.state === 'passed' && row.state !== 'changed_since_pass') row.state = 'passed';
+}
+
 export function stageGrid(project, shell) {
   const groups = new Map();
   for (const row of project.stages) {
@@ -15,6 +30,7 @@ export function stageGrid(project, shell) {
   const cells = new Map();
   const triggers = new Map();
   const updatedRows = new WeakMap();
+  const combinedWith = new Map();
   let opener = null;
   let active = null;
   let activeId = null;
@@ -53,12 +69,29 @@ export function stageGrid(project, shell) {
     shell.goStagePanel(null);
   }
 
+  // A one-part project can display a common drawing instead of the named
+  // part's row. A bookmark to either scope still selects that one grid card.
+  function triggerFor(row) {
+    if (!row || triggers.has(row)) return triggers.get(row);
+    for (const [shown, link] of triggers) {
+      if (shown.stage === row.stage && combinedWith.get(shown) === row.part) return link;
+    }
+  }
+
+  function markCurrent(row) {
+    const current = triggerFor(row);
+    for (const link of triggers.values()) {
+      if (link === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
   function showRoute(selection, trigger) {
     const row = selection ? groups.get(selection.part)?.find((item) => item.stage === selection.stage) : null;
     if (row) {
       const { diagram } = selection;
-      const id = diagram && row.diagrams.some((item) => item.id === diagram) ? diagram : firstPicture(row)?.id ?? null;
-      if (row !== active || id !== activeId) show(row, id, trigger ?? triggers.get(row));
+      const id = diagram && row.diagrams.some((item) => item.id === diagram) ? diagram : firstPicture(row, selection.source)?.id ?? null;
+      if (row !== active || id !== activeId) show(row, id, trigger ?? triggerFor(row));
       else if (trigger) panel.querySelector('h1')?.focus({ preventScroll: true });
       return;
     }
@@ -74,6 +107,7 @@ export function stageGrid(project, shell) {
     arrival += 1;
     active = null;
     activeId = null;
+    markCurrent(null);
     downOnBackdrop = false;
     viewer?.end();
     viewer = null;
@@ -90,6 +124,7 @@ export function stageGrid(project, shell) {
     const previouslyOpen = active !== null;
     active = row;
     activeId = id;
+    markCurrent(row);
     if (trigger) opener = trigger;
     const ticket = ++arrival;
     viewer?.end();
@@ -149,7 +184,11 @@ export function stageGrid(project, shell) {
     if (!saved) return;
     row.review = saved.review;
     row.state = saved.state;
+    for (const field of evidenceFields) row[field] = saved[field];
     row.diagrams = saved.diagrams;
+    const otherPart = combinedWith.get(row);
+    const other = otherPart === undefined ? null : result.body.stages.find((item) => item.stage === row.stage && item.part === otherPart);
+    if (other) carryEvidence(row, other);
     refresh(row);
   }
 
@@ -160,9 +199,14 @@ export function stageGrid(project, shell) {
     const [part, primary] = mainGroups.entries().next().value;
     const common = groups.get('') ?? [];
     const combined = primary.map((row) => {
-      const shared = common.find((each) => each.stage === row.stage && each.diagrams.length);
-      if (shared && (!row.diagrams.length || reviewKind(firstPicture(shared)?.kind) && !reviewKind(firstPicture(row)?.kind))) return shared;
-      return row;
+      const shared = common.find((each) => each.stage === row.stage);
+      if (!shared) return row;
+      const useShared = shared.diagrams.length && (!row.diagrams.length ||
+        reviewKind(firstPicture(shared)?.kind) && !reviewKind(firstPicture(row)?.kind));
+      const [shown, other] = useShared ? [shared, row] : [row, shared];
+      combinedWith.set(shown, other.part);
+      carryEvidence(shown, other);
+      return shown;
     });
     mainGroups.set(part, combined);
     for (const [other, rows] of groups) {
@@ -175,9 +219,9 @@ export function stageGrid(project, shell) {
 
   function stageLink(row, className, ...text) {
     const chosen = firstPicture(row);
-    const workshopOnly = !chosen && row.stage === '01-domain' && project.workshop?.state === 'open';
+    const workshopOnly = !chosen && row.stage === 'domain' && project.workshop?.state === 'open';
     const href = workshopOnly ? stageHref(project.name, row.part, row.stage) : pictureHref(project.name, row.part, row.stage, chosen?.id);
-    const link = h('a', { class: className, href, 'data-stage': row.stage, on: { click: (event) => {
+    const link = h('a', { class: className, href, 'data-stage': row.stage, title: stageOf(row.stage).title, on: { click: (event) => {
       if (!plainClick(event)) return;
       if (workshopOnly) return;
       event.preventDefault();
@@ -205,7 +249,7 @@ export function stageGrid(project, shell) {
     ...boards.map((row) => {
       const label = h('span', {}, stageReviewLabel(row));
       decisions.set(row, label);
-      return stageLink(row, 'review-summary-link', row.stage === '01-domain' ? 'DDD 보드 ' : '목업 ', label);
+      return stageLink(row, 'review-summary-link', row.stage === 'domain' ? 'DDD 보드 ' : `${stageOf(row.stage).name} `, label);
     })) : null;
   return { project, nodes: [summary, ...sections], open: () => active !== null, showRoute, end };
 }

@@ -23,6 +23,7 @@
 import { idOf, keyOf } from './ids.js';
 import { invalidRequest, Problem } from './problem.js';
 import { STAGES } from './snapshot.js';
+import { canonicalStage } from '../web/stage-keys.js';
 
 const PREFIX = 'tl';
 const SCOPES = new Set(['project', ...STAGES]);
@@ -49,7 +50,7 @@ function statementsOf(store) {
          WHERE project_id = ? AND scope = ? AND url = ? AND removed_at IS NULL`,
       ),
       count: store.prepare('SELECT count(*) AS n FROM tool_links WHERE project_id = ? AND removed_at IS NULL'),
-      insert: store.prepare('INSERT INTO tool_links (project_id, scope, tool, url, added_at) VALUES (?, ?, ?, ?, ?)'),
+      insert: store.prepare('INSERT INTO tool_links (project_id, scope, tool, url, added_at, legacy_stage) VALUES (?, ?, ?, ?, ?, ?)'),
       byKey: store.prepare('SELECT id, removed_at FROM tool_links WHERE id = ? AND project_id = ?'),
       remove: store.prepare('UPDATE tool_links SET removed_at = ? WHERE id = ? AND removed_at IS NULL'),
     };
@@ -120,9 +121,10 @@ export function toolLinkOf(text) {
 function newLinkOf(body) {
   if (Object.keys(body).some((field) => field !== 'scope' && field !== 'url')) throw invalidRequest('body', 'the body takes scope and url only');
   if (!Object.hasOwn(body, 'scope')) throw invalidRequest('scope', 'scope is required');
-  if (typeof body.scope !== 'string' || !SCOPES.has(body.scope)) throw invalidRequest('scope', 'scope must be project or a stage');
+  const scope = body.scope === 'project' ? 'project' : canonicalStage(body.scope);
+  if (!SCOPES.has(scope)) throw invalidRequest('scope', 'scope must be project or a stage');
   if (!Object.hasOwn(body, 'url')) throw invalidRequest('url', 'url is required');
-  return { scope: body.scope, ...toolLinkOf(body.url) };
+  return { scope, legacyStage: scope === body.scope ? null : body.scope, ...toolLinkOf(body.url) };
 }
 
 function projectOf(statements, name) {
@@ -136,12 +138,12 @@ function projectOf(statements, name) {
 function addToolLink({ store, params, body, now }) {
   const statements = statementsOf(store);
   const projectId = projectOf(statements, params.project);
-  const { scope, tool, url } = newLinkOf(body);
+  const { scope, tool, url, legacyStage } = newLinkOf(body);
   const kept = statements.live.get(projectId, scope, url);
   if (kept !== undefined) return { body: shown(kept) };
   if (Number(statements.count.get(projectId).n) >= LINKS) throw invalidRequest('url', `a project holds at most ${LINKS} tool links`);
   const addedAt = timeOf(now);
-  const { lastInsertRowid } = statements.insert.run(projectId, scope, tool, url, addedAt);
+  const { lastInsertRowid } = statements.insert.run(projectId, scope, tool, url, addedAt, legacyStage);
   return { status: 201, body: shown({ id: lastInsertRowid, scope, tool, url, status: null, status_read_at: null, added_at: addedAt }) };
 }
 

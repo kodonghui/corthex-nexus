@@ -75,11 +75,11 @@ describe('tool links', () => {
     const space = s.project();
     const page = notion();
     clock.now = Date.parse(at(1));
-    const first = await add(space.name, { scope: '02-prd', url: page });
+    const first = await add(space.name, { scope: 'requirements', url: page });
     assert.equal(first.status, 201);
     const [row] = rows(space);
     assert.deepEqual(first.json, {
-      id: idOf('tl', Number(row.id)), scope: '02-prd', tool: 'notion', url: page, status: null, status_read_at: null, added_at: at(1),
+      id: idOf('tl', Number(row.id)), scope: 'requirements', tool: 'notion', url: page, status: null, status_read_at: null, added_at: at(1),
     });
     clock.now = Date.parse(at(2));
     const second = await add(space.name, { scope: 'project', url: JIRA });
@@ -193,16 +193,16 @@ describe('tool links', () => {
   test('the same link again answers 200 with the link kept, however its host is written; another scope or query is another link', async () => {
     const space = s.project();
     const page = notion();
-    const first = await add(space.name, { scope: '05-erd', url: page });
+    const first = await add(space.name, { scope: 'erd', url: page });
     assert.equal(first.status, 201);
     const loud = page.replace('https://www.notion.so', 'https://WWW.NOTION.SO:443');
     for (const url of [page, loud, `${page}#block-0123`]) {
-      const again = await add(space.name, { scope: '05-erd', url });
+      const again = await add(space.name, { scope: 'erd', url });
       assert.equal(again.status, 200, url);
       assert.deepEqual(again.json, first.json);
     }
-    const otherScope = await add(space.name, { scope: '06-api', url: page });
-    const otherQuery = await add(space.name, { scope: '05-erd', url: `${page}?pvs=4` });
+    const otherScope = await add(space.name, { scope: 'api', url: page });
+    const otherQuery = await add(space.name, { scope: 'erd', url: `${page}?pvs=4` });
     assert.deepEqual([otherScope.status, otherQuery.status], [201, 201]);
     assert.equal(new Set([first.json.id, otherScope.json.id, otherQuery.json.id]).size, 3);
     assert.equal(rows(space).length, 3);
@@ -256,7 +256,7 @@ describe('tool links', () => {
   test('removes a link, and removing it again changes nothing; added again, it is a new link (SPEC-047)', async () => {
     const space = s.project();
     const page = notion();
-    const linked = await add(space.name, { scope: '09-mockup', url: page });
+    const linked = await add(space.name, { scope: 'mockup', url: page });
     const kept = await add(space.name, { scope: 'project', url: JIRA });
     clock.now = Date.parse(at(30));
     const removed = await remove(space.name, linked.json.id);
@@ -268,7 +268,7 @@ describe('tool links', () => {
     const again = await remove(space.name, linked.json.id);
     assert.deepEqual([again.status, again.json], [200, { id: linked.json.id, changed: false }]);
     assert.equal(rows(space)[0].removed_at, removedAt);
-    const relinked = await add(space.name, { scope: '09-mockup', url: page });
+    const relinked = await add(space.name, { scope: 'mockup', url: page });
     assert.equal(relinked.status, 201);
     assert.notEqual(relinked.json.id, linked.json.id);
   });

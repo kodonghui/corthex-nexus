@@ -1,7 +1,7 @@
 {
  "about": "The pinned hub's stage-05 picture of db/nexus.sql, as its erd.py makes it, and the SHA-256 of the file. tests/test_erd_picture.py checks it against the pinned hub and says how to make it again.",
  "source": "db/nexus.sql",
- "sha256": "83c52e3e465af7ffba15b40619a5807125bac3afe27a74bc4bad071bb094ed11",
+ "sha256": "cb8db76e88f0f945ff33c02c47b2306ce62a77b895f2c46ea539e8ec31d4379f",
  "part": "nexus",
  "checks": [],
  "picture": {
@@ -325,6 +325,18 @@
       "type": "TEXT",
       "null": false,
       "where": "db/nexus.sql:89"
+     },
+     {
+      "name": "legacy_stage",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:90"
+     },
+     {
+      "name": "legacy_path",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:91"
      }
     ],
     "primary_key": [
@@ -371,49 +383,61 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:105"
+      "where": "db/nexus.sql:107"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:106"
+      "where": "db/nexus.sql:108"
      },
      {
       "name": "stage",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:107"
+      "where": "db/nexus.sql:109"
      },
      {
       "name": "source_key",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:108"
+      "where": "db/nexus.sql:110"
      },
      {
       "name": "kind",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:109"
+      "where": "db/nexus.sql:111"
      },
      {
       "name": "name",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:110"
+      "where": "db/nexus.sql:112"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:111"
+      "where": "db/nexus.sql:113"
      },
      {
       "name": "removed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:112"
+      "where": "db/nexus.sql:114"
+     },
+     {
+      "name": "legacy_stage",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:115"
+     },
+     {
+      "name": "legacy_source_key",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:116"
      }
     ],
     "primary_key": [
@@ -446,10 +470,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:106"
+      "where": "db/nexus.sql:108"
      }
     ],
-    "where": "db/nexus.sql:94",
+    "where": "db/nexus.sql:96",
     "terms": [
      "TERM-194"
     ]
@@ -464,61 +488,61 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:124"
+      "where": "db/nexus.sql:128"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:125"
+      "where": "db/nexus.sql:129"
      },
      {
       "name": "diagram_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:126"
+      "where": "db/nexus.sql:130"
      },
      {
       "name": "snapshot_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:127"
+      "where": "db/nexus.sql:131"
      },
      {
       "name": "document_version",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:128"
+      "where": "db/nexus.sql:132"
      },
      {
       "name": "status",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:129"
+      "where": "db/nexus.sql:133"
      },
      {
       "name": "source_digest",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:130"
+      "where": "db/nexus.sql:134"
      },
      {
       "name": "failed_path",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:131"
+      "where": "db/nexus.sql:135"
      },
      {
       "name": "failed_line",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:132"
+      "where": "db/nexus.sql:136"
      },
      {
       "name": "drawn_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:133"
+      "where": "db/nexus.sql:137"
      }
     ],
     "primary_key": [
@@ -552,7 +576,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:138"
+      "where": "db/nexus.sql:142"
      },
      {
       "columns": [
@@ -565,10 +589,10 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:139"
+      "where": "db/nexus.sql:143"
      }
     ],
-    "where": "db/nexus.sql:117",
+    "where": "db/nexus.sql:121",
     "terms": [
      "TERM-194"
     ]
@@ -583,55 +607,55 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:149"
+      "where": "db/nexus.sql:153"
      },
      {
       "name": "drawing_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:150"
+      "where": "db/nexus.sql:154"
      },
      {
       "name": "element_key",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:151"
+      "where": "db/nexus.sql:155"
      },
      {
       "name": "trace_id",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:152"
+      "where": "db/nexus.sql:156"
      },
      {
       "name": "kind",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:153"
+      "where": "db/nexus.sql:157"
      },
      {
       "name": "name",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:154"
+      "where": "db/nexus.sql:158"
      },
      {
       "name": "parent_key",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:155"
+      "where": "db/nexus.sql:159"
      },
      {
       "name": "status",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:156"
+      "where": "db/nexus.sql:160"
      },
      {
       "name": "detail",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:157"
+      "where": "db/nexus.sql:161"
      }
     ],
     "primary_key": [
@@ -656,10 +680,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:150"
+      "where": "db/nexus.sql:154"
      }
     ],
-    "where": "db/nexus.sql:144",
+    "where": "db/nexus.sql:148",
     "terms": [
      "TERM-194"
     ]
@@ -674,31 +698,31 @@
       "name": "diagram_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:166"
+      "where": "db/nexus.sql:170"
      },
      {
       "name": "element_key",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:167"
+      "where": "db/nexus.sql:171"
      },
      {
       "name": "x",
       "type": "REAL",
       "null": false,
-      "where": "db/nexus.sql:168"
+      "where": "db/nexus.sql:172"
      },
      {
       "name": "y",
       "type": "REAL",
       "null": false,
-      "where": "db/nexus.sql:169"
+      "where": "db/nexus.sql:173"
      },
      {
       "name": "moved_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:170"
+      "where": "db/nexus.sql:174"
      }
     ],
     "primary_key": [
@@ -716,10 +740,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:166"
+      "where": "db/nexus.sql:170"
      }
     ],
-    "where": "db/nexus.sql:161",
+    "where": "db/nexus.sql:165",
     "terms": [
      "TERM-198"
     ]
@@ -734,67 +758,67 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:180"
+      "where": "db/nexus.sql:184"
      },
      {
       "name": "diagram_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:181"
+      "where": "db/nexus.sql:185"
      },
      {
       "name": "drawing_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:182"
+      "where": "db/nexus.sql:186"
      },
      {
       "name": "target_kind",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:183"
+      "where": "db/nexus.sql:187"
      },
      {
       "name": "element_key",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:184"
+      "where": "db/nexus.sql:188"
      },
      {
       "name": "removed_name",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:185"
+      "where": "db/nexus.sql:189"
      },
      {
       "name": "state",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:186"
+      "where": "db/nexus.sql:190"
      },
      {
       "name": "waits_on",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:187"
+      "where": "db/nexus.sql:191"
      },
      {
       "name": "opened_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:188"
+      "where": "db/nexus.sql:192"
      },
      {
       "name": "closed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:189"
+      "where": "db/nexus.sql:193"
      },
      {
       "name": "closed_by",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:190"
+      "where": "db/nexus.sql:194"
      }
     ],
     "primary_key": [
@@ -819,7 +843,7 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:181"
+      "where": "db/nexus.sql:185"
      },
      {
       "columns": [
@@ -832,10 +856,10 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:195"
+      "where": "db/nexus.sql:199"
      }
     ],
-    "where": "db/nexus.sql:174",
+    "where": "db/nexus.sql:178",
     "terms": [
      "TERM-200"
     ]
@@ -850,49 +874,49 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:206"
+      "where": "db/nexus.sql:210"
      },
      {
       "name": "thread_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:207"
+      "where": "db/nexus.sql:211"
      },
      {
       "name": "seq",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:208"
+      "where": "db/nexus.sql:212"
      },
      {
       "name": "author",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:209"
+      "where": "db/nexus.sql:213"
      },
      {
       "name": "credential_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:210"
+      "where": "db/nexus.sql:214"
      },
      {
       "name": "body",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:211"
+      "where": "db/nexus.sql:215"
      },
      {
       "name": "detail",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:212"
+      "where": "db/nexus.sql:216"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:213"
+      "where": "db/nexus.sql:217"
      }
     ],
     "primary_key": [
@@ -917,7 +941,7 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:207"
+      "where": "db/nexus.sql:211"
      },
      {
       "columns": [
@@ -928,10 +952,10 @@
        "id"
       ],
       "on_delete": "restrict",
-      "where": "db/nexus.sql:210"
+      "where": "db/nexus.sql:214"
      }
     ],
-    "where": "db/nexus.sql:201",
+    "where": "db/nexus.sql:205",
     "terms": [
      "TERM-200"
     ]
@@ -946,55 +970,55 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:224"
+      "where": "db/nexus.sql:228"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:225"
+      "where": "db/nexus.sql:229"
      },
      {
       "name": "purpose",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:226"
+      "where": "db/nexus.sql:230"
      },
      {
       "name": "number",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:227"
+      "where": "db/nexus.sql:231"
      },
      {
       "name": "state",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:228"
+      "where": "db/nexus.sql:232"
      },
      {
       "name": "merge_commit",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:229"
+      "where": "db/nexus.sql:233"
      },
      {
       "name": "reported_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:230"
+      "where": "db/nexus.sql:234"
      },
      {
       "name": "closed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:231"
+      "where": "db/nexus.sql:235"
      },
      {
       "name": "credential_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:232"
+      "where": "db/nexus.sql:236"
      }
     ],
     "primary_key": [
@@ -1026,7 +1050,7 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:225"
+      "where": "db/nexus.sql:229"
      },
      {
       "columns": [
@@ -1037,10 +1061,10 @@
        "id"
       ],
       "on_delete": "restrict",
-      "where": "db/nexus.sql:232"
+      "where": "db/nexus.sql:236"
      }
     ],
-    "where": "db/nexus.sql:218",
+    "where": "db/nexus.sql:222",
     "terms": []
    },
    {
@@ -1053,79 +1077,79 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:246"
+      "where": "db/nexus.sql:250"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:247"
+      "where": "db/nexus.sql:251"
      },
      {
       "name": "diagram_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:248"
+      "where": "db/nexus.sql:252"
      },
      {
       "name": "drawing_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:249"
+      "where": "db/nexus.sql:253"
      },
      {
       "name": "origin",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:250"
+      "where": "db/nexus.sql:254"
      },
      {
       "name": "thread_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:251"
+      "where": "db/nexus.sql:255"
      },
      {
       "name": "credential_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:252"
+      "where": "db/nexus.sql:256"
      },
      {
       "name": "state",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:253"
+      "where": "db/nexus.sql:257"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:254"
+      "where": "db/nexus.sql:258"
      },
      {
       "name": "decided_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:255"
+      "where": "db/nexus.sql:259"
      },
      {
       "name": "pull_request_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:256"
+      "where": "db/nexus.sql:260"
      },
      {
       "name": "reflected_drawing_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:257"
+      "where": "db/nexus.sql:261"
      },
      {
       "name": "detail",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:258"
+      "where": "db/nexus.sql:262"
      }
     ],
     "primary_key": [
@@ -1150,7 +1174,7 @@
        "id"
       ],
       "on_delete": "restrict",
-      "where": "db/nexus.sql:252"
+      "where": "db/nexus.sql:256"
      },
      {
       "columns": [
@@ -1163,7 +1187,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:263"
+      "where": "db/nexus.sql:267"
      },
      {
       "columns": [
@@ -1176,7 +1200,7 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:264"
+      "where": "db/nexus.sql:268"
      },
      {
       "columns": [
@@ -1189,7 +1213,7 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:265"
+      "where": "db/nexus.sql:269"
      },
      {
       "columns": [
@@ -1202,7 +1226,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:266"
+      "where": "db/nexus.sql:270"
      },
      {
       "columns": [
@@ -1215,10 +1239,10 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:267"
+      "where": "db/nexus.sql:271"
      }
     ],
-    "where": "db/nexus.sql:238",
+    "where": "db/nexus.sql:242",
     "terms": [
      "TERM-203"
     ]
@@ -1233,49 +1257,49 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:279"
+      "where": "db/nexus.sql:283"
      },
      {
       "name": "change_set_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:280"
+      "where": "db/nexus.sql:284"
      },
      {
       "name": "seq",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:281"
+      "where": "db/nexus.sql:285"
      },
      {
       "name": "op",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:282"
+      "where": "db/nexus.sql:286"
      },
      {
       "name": "element_key",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:283"
+      "where": "db/nexus.sql:287"
      },
      {
       "name": "new_name",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:284"
+      "where": "db/nexus.sql:288"
      },
      {
       "name": "target_key",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:285"
+      "where": "db/nexus.sql:289"
      },
      {
       "name": "detail",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:286"
+      "where": "db/nexus.sql:290"
      }
     ],
     "primary_key": [
@@ -1300,10 +1324,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:280"
+      "where": "db/nexus.sql:284"
      }
     ],
-    "where": "db/nexus.sql:276",
+    "where": "db/nexus.sql:280",
     "terms": [
      "TERM-203"
     ]
@@ -1318,67 +1342,67 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:298"
+      "where": "db/nexus.sql:302"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:299"
+      "where": "db/nexus.sql:303"
      },
      {
       "name": "diagram_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:300"
+      "where": "db/nexus.sql:304"
      },
      {
       "name": "drawing_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:301"
+      "where": "db/nexus.sql:305"
      },
      {
       "name": "state",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:302"
+      "where": "db/nexus.sql:306"
      },
      {
       "name": "confirmed_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:303"
+      "where": "db/nexus.sql:307"
      },
      {
       "name": "ended_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:304"
+      "where": "db/nexus.sql:308"
      },
      {
       "name": "invalidated_by_drawing",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:305"
+      "where": "db/nexus.sql:309"
      },
      {
       "name": "recorded_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:306"
+      "where": "db/nexus.sql:310"
      },
      {
       "name": "record_pull_request_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:307"
+      "where": "db/nexus.sql:311"
      },
      {
       "name": "cancel_recorded_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:308"
+      "where": "db/nexus.sql:312"
      }
     ],
     "primary_key": [
@@ -1411,7 +1435,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:313"
+      "where": "db/nexus.sql:317"
      },
      {
       "columns": [
@@ -1424,7 +1448,7 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:314"
+      "where": "db/nexus.sql:318"
      },
      {
       "columns": [
@@ -1437,7 +1461,7 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:315"
+      "where": "db/nexus.sql:319"
      },
      {
       "columns": [
@@ -1450,10 +1474,10 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:316"
+      "where": "db/nexus.sql:320"
      }
     ],
-    "where": "db/nexus.sql:292",
+    "where": "db/nexus.sql:296",
     "terms": [
      "TERM-206"
     ]
@@ -1468,31 +1492,37 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:329"
+      "where": "db/nexus.sql:333"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:330"
+      "where": "db/nexus.sql:334"
      },
      {
       "name": "stage",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:331"
+      "where": "db/nexus.sql:335"
      },
      {
       "name": "passed_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:332"
+      "where": "db/nexus.sql:336"
      },
      {
       "name": "changed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:333"
+      "where": "db/nexus.sql:337"
+     },
+     {
+      "name": "legacy_stage",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:338"
      }
     ],
     "primary_key": [
@@ -1509,10 +1539,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:330"
+      "where": "db/nexus.sql:334"
      }
     ],
-    "where": "db/nexus.sql:324",
+    "where": "db/nexus.sql:328",
     "terms": [
      "TERM-206"
     ]
@@ -1527,31 +1557,31 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:341"
+      "where": "db/nexus.sql:346"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:342"
+      "where": "db/nexus.sql:347"
      },
      {
       "name": "state",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:343"
+      "where": "db/nexus.sql:348"
      },
      {
       "name": "opened_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:344"
+      "where": "db/nexus.sql:349"
      },
      {
       "name": "closed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:345"
+      "where": "db/nexus.sql:350"
      }
     ],
     "primary_key": [
@@ -1582,10 +1612,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:342"
+      "where": "db/nexus.sql:347"
      }
     ],
-    "where": "db/nexus.sql:337",
+    "where": "db/nexus.sql:342",
     "terms": [
      "TERM-211"
     ]
@@ -1600,37 +1630,37 @@
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:356"
+      "where": "db/nexus.sql:361"
      },
      {
       "name": "workshop_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:357"
+      "where": "db/nexus.sql:362"
      },
      {
       "name": "step",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:358"
+      "where": "db/nexus.sql:363"
      },
      {
       "name": "confirmed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:359"
+      "where": "db/nexus.sql:364"
      },
      {
       "name": "written_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:360"
+      "where": "db/nexus.sql:365"
      },
      {
       "name": "pull_request_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:361"
+      "where": "db/nexus.sql:366"
      }
     ],
     "primary_key": [
@@ -1650,7 +1680,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:364"
+      "where": "db/nexus.sql:369"
      },
      {
       "columns": [
@@ -1663,10 +1693,10 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:365"
+      "where": "db/nexus.sql:370"
      }
     ],
-    "where": "db/nexus.sql:352",
+    "where": "db/nexus.sql:357",
     "terms": [
      "TERM-211"
     ]
@@ -1681,79 +1711,79 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:375"
+      "where": "db/nexus.sql:380"
      },
      {
       "name": "workshop_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:376"
+      "where": "db/nexus.sql:381"
      },
      {
       "name": "step",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:377"
+      "where": "db/nexus.sql:382"
      },
      {
       "name": "kind",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:378"
+      "where": "db/nexus.sql:383"
      },
      {
       "name": "body",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:379"
+      "where": "db/nexus.sql:384"
      },
      {
       "name": "x",
       "type": "REAL",
       "null": false,
-      "where": "db/nexus.sql:380"
+      "where": "db/nexus.sql:385"
      },
      {
       "name": "y",
       "type": "REAL",
       "null": false,
-      "where": "db/nexus.sql:381"
+      "where": "db/nexus.sql:386"
      },
      {
       "name": "made_by",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:382"
+      "where": "db/nexus.sql:387"
      },
      {
       "name": "credential_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:383"
+      "where": "db/nexus.sql:388"
      },
      {
       "name": "confidence",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:384"
+      "where": "db/nexus.sql:389"
      },
      {
       "name": "from_miro",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:385"
+      "where": "db/nexus.sql:390"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:386"
+      "where": "db/nexus.sql:391"
      },
      {
       "name": "removed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:387"
+      "where": "db/nexus.sql:392"
      }
     ],
     "primary_key": [
@@ -1778,7 +1808,7 @@
        "id"
       ],
       "on_delete": "restrict",
-      "where": "db/nexus.sql:383"
+      "where": "db/nexus.sql:388"
      },
      {
       "columns": [
@@ -1791,10 +1821,10 @@
        "step"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:391"
+      "where": "db/nexus.sql:396"
      }
     ],
-    "where": "db/nexus.sql:370",
+    "where": "db/nexus.sql:375",
     "terms": [
      "TERM-211"
     ]
@@ -1809,49 +1839,49 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:399"
+      "where": "db/nexus.sql:404"
      },
      {
       "name": "workshop_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:400"
+      "where": "db/nexus.sql:405"
      },
      {
       "name": "from_note",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:401"
+      "where": "db/nexus.sql:406"
      },
      {
       "name": "to_note",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:402"
+      "where": "db/nexus.sql:407"
      },
      {
       "name": "made_by",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:403"
+      "where": "db/nexus.sql:408"
      },
      {
       "name": "credential_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:404"
+      "where": "db/nexus.sql:409"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:405"
+      "where": "db/nexus.sql:410"
      },
      {
       "name": "removed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:406"
+      "where": "db/nexus.sql:411"
      }
     ],
     "primary_key": [
@@ -1868,7 +1898,7 @@
        "id"
       ],
       "on_delete": "restrict",
-      "where": "db/nexus.sql:404"
+      "where": "db/nexus.sql:409"
      },
      {
       "columns": [
@@ -1881,7 +1911,7 @@
        "workshop_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:409"
+      "where": "db/nexus.sql:414"
      },
      {
       "columns": [
@@ -1894,10 +1924,10 @@
        "workshop_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:410"
+      "where": "db/nexus.sql:415"
      }
     ],
-    "where": "db/nexus.sql:395",
+    "where": "db/nexus.sql:400",
     "terms": [
      "TERM-211"
     ]
@@ -1912,79 +1942,79 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:421"
+      "where": "db/nexus.sql:426"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:422"
+      "where": "db/nexus.sql:427"
      },
      {
       "name": "side",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:423"
+      "where": "db/nexus.sql:428"
      },
      {
       "name": "kind",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:424"
+      "where": "db/nexus.sql:429"
      },
      {
       "name": "diagram_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:427"
+      "where": "db/nexus.sql:432"
      },
      {
       "name": "thread_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:428"
+      "where": "db/nexus.sql:433"
      },
      {
       "name": "change_set_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:429"
+      "where": "db/nexus.sql:434"
      },
      {
       "name": "confirmation_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:430"
+      "where": "db/nexus.sql:435"
      },
      {
       "name": "workshop_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:431"
+      "where": "db/nexus.sql:436"
      },
      {
       "name": "step",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:432"
+      "where": "db/nexus.sql:437"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:433"
+      "where": "db/nexus.sql:438"
      },
      {
       "name": "closed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:434"
+      "where": "db/nexus.sql:439"
      },
      {
       "name": "close_reason",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:435"
+      "where": "db/nexus.sql:440"
      }
     ],
     "primary_key": [
@@ -2009,7 +2039,7 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:422"
+      "where": "db/nexus.sql:427"
      },
      {
       "columns": [
@@ -2022,7 +2052,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:445"
+      "where": "db/nexus.sql:450"
      },
      {
       "columns": [
@@ -2035,7 +2065,7 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:446"
+      "where": "db/nexus.sql:451"
      },
      {
       "columns": [
@@ -2048,7 +2078,7 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:447"
+      "where": "db/nexus.sql:452"
      },
      {
       "columns": [
@@ -2061,7 +2091,7 @@
        "diagram_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:448"
+      "where": "db/nexus.sql:453"
      },
      {
       "columns": [
@@ -2074,7 +2104,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:449"
+      "where": "db/nexus.sql:454"
      },
      {
       "columns": [
@@ -2087,10 +2117,10 @@
        "step"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:450"
+      "where": "db/nexus.sql:455"
      }
     ],
-    "where": "db/nexus.sql:415",
+    "where": "db/nexus.sql:420",
     "terms": []
    },
    {
@@ -2103,61 +2133,61 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:466"
+      "where": "db/nexus.sql:471"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:467"
+      "where": "db/nexus.sql:472"
      },
      {
       "name": "todo_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:468"
+      "where": "db/nexus.sql:473"
      },
      {
       "name": "session",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:469"
+      "where": "db/nexus.sql:474"
      },
      {
       "name": "credential_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:470"
+      "where": "db/nexus.sql:475"
      },
      {
       "name": "claimed_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:471"
+      "where": "db/nexus.sql:476"
      },
      {
       "name": "last_write_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:472"
+      "where": "db/nexus.sql:477"
      },
      {
       "name": "pull_request_id",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:473"
+      "where": "db/nexus.sql:478"
      },
      {
       "name": "released_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:474"
+      "where": "db/nexus.sql:479"
      },
      {
       "name": "release_reason",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:475"
+      "where": "db/nexus.sql:480"
      }
     ],
     "primary_key": [
@@ -2181,7 +2211,7 @@
        "id"
       ],
       "on_delete": "restrict",
-      "where": "db/nexus.sql:470"
+      "where": "db/nexus.sql:475"
      },
      {
       "columns": [
@@ -2194,7 +2224,7 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:477"
+      "where": "db/nexus.sql:482"
      },
      {
       "columns": [
@@ -2207,10 +2237,10 @@
        "project_id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:478"
+      "where": "db/nexus.sql:483"
      }
     ],
-    "where": "db/nexus.sql:461",
+    "where": "db/nexus.sql:466",
     "terms": [
      "TERM-217"
     ]
@@ -2225,55 +2255,61 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:490"
+      "where": "db/nexus.sql:495"
      },
      {
       "name": "project_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:491"
+      "where": "db/nexus.sql:496"
      },
      {
       "name": "scope",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:492"
+      "where": "db/nexus.sql:497"
      },
      {
       "name": "tool",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:493"
+      "where": "db/nexus.sql:498"
      },
      {
       "name": "url",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:494"
+      "where": "db/nexus.sql:499"
      },
      {
       "name": "status",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:495"
+      "where": "db/nexus.sql:500"
      },
      {
       "name": "status_read_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:496"
+      "where": "db/nexus.sql:501"
      },
      {
       "name": "added_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:497"
+      "where": "db/nexus.sql:502"
      },
      {
       "name": "removed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:498"
+      "where": "db/nexus.sql:503"
+     },
+     {
+      "name": "legacy_stage",
+      "type": "TEXT",
+      "null": true,
+      "where": "db/nexus.sql:504"
      }
     ],
     "primary_key": [
@@ -2299,10 +2335,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:491"
+      "where": "db/nexus.sql:496"
      }
     ],
-    "where": "db/nexus.sql:485",
+    "where": "db/nexus.sql:490",
     "terms": [
      "TERM-218"
     ]
@@ -2317,37 +2353,37 @@
       "name": "actor",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:507"
+      "where": "db/nexus.sql:513"
      },
      {
       "name": "request_key",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:508"
+      "where": "db/nexus.sql:514"
      },
      {
       "name": "action",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:509"
+      "where": "db/nexus.sql:515"
      },
      {
       "name": "status_code",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:510"
+      "where": "db/nexus.sql:516"
      },
      {
       "name": "answer",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:511"
+      "where": "db/nexus.sql:517"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:512"
+      "where": "db/nexus.sql:518"
      }
     ],
     "primary_key": [
@@ -2356,7 +2392,7 @@
     ],
     "unique": [],
     "foreign_keys": [],
-    "where": "db/nexus.sql:503",
+    "where": "db/nexus.sql:509",
     "terms": []
    },
    {
@@ -2369,49 +2405,49 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:521"
+      "where": "db/nexus.sql:527"
      },
      {
       "name": "name",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:522"
+      "where": "db/nexus.sql:528"
      },
      {
       "name": "attempt",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:523"
+      "where": "db/nexus.sql:529"
      },
      {
       "name": "state",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:524"
+      "where": "db/nexus.sql:530"
      },
      {
       "name": "bytes",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:525"
+      "where": "db/nexus.sql:531"
      },
      {
       "name": "started_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:526"
+      "where": "db/nexus.sql:532"
      },
      {
       "name": "finished_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:527"
+      "where": "db/nexus.sql:533"
      },
      {
       "name": "removed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:528"
+      "where": "db/nexus.sql:534"
      }
     ],
     "primary_key": [
@@ -2427,7 +2463,7 @@
      }
     ],
     "foreign_keys": [],
-    "where": "db/nexus.sql:517",
+    "where": "db/nexus.sql:523",
     "terms": []
    },
    {
@@ -2440,37 +2476,37 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:536"
+      "where": "db/nexus.sql:542"
      },
      {
       "name": "release",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:537"
+      "where": "db/nexus.sql:543"
      },
      {
       "name": "backup_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:538"
+      "where": "db/nexus.sql:544"
      },
      {
       "name": "result",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:539"
+      "where": "db/nexus.sql:545"
      },
      {
       "name": "rehearsed_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:540"
+      "where": "db/nexus.sql:546"
      },
      {
       "name": "note",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:541"
+      "where": "db/nexus.sql:547"
      }
     ],
     "primary_key": [
@@ -2487,10 +2523,10 @@
        "id"
       ],
       "on_delete": "restrict",
-      "where": "db/nexus.sql:538"
+      "where": "db/nexus.sql:544"
      }
     ],
-    "where": "db/nexus.sql:533",
+    "where": "db/nexus.sql:539",
     "terms": []
    },
    {
@@ -2503,31 +2539,31 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:550"
+      "where": "db/nexus.sql:556"
      },
      {
       "name": "thread_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:551"
+      "where": "db/nexus.sql:557"
      },
      {
       "name": "event",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:552"
+      "where": "db/nexus.sql:558"
      },
      {
       "name": "detail",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:553"
+      "where": "db/nexus.sql:559"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:554"
+      "where": "db/nexus.sql:560"
      }
     ],
     "primary_key": [
@@ -2544,10 +2580,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:551"
+      "where": "db/nexus.sql:557"
      }
     ],
-    "where": "db/nexus.sql:545",
+    "where": "db/nexus.sql:551",
     "terms": [
      "TERM-200"
     ]
@@ -2562,79 +2598,79 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:560"
+      "where": "db/nexus.sql:566"
      },
      {
       "name": "diagram_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:561"
+      "where": "db/nexus.sql:567"
      },
      {
       "name": "drawing_id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:562"
+      "where": "db/nexus.sql:568"
      },
      {
       "name": "x",
       "type": "REAL",
       "null": false,
-      "where": "db/nexus.sql:563"
+      "where": "db/nexus.sql:569"
      },
      {
       "name": "y",
       "type": "REAL",
       "null": false,
-      "where": "db/nexus.sql:564"
+      "where": "db/nexus.sql:570"
      },
      {
       "name": "screen",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:565"
+      "where": "db/nexus.sql:571"
      },
      {
       "name": "note",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:566"
+      "where": "db/nexus.sql:572"
      },
      {
       "name": "author",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:567"
+      "where": "db/nexus.sql:573"
      },
      {
       "name": "created_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:568"
+      "where": "db/nexus.sql:574"
      },
      {
       "name": "fix_note",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:569"
+      "where": "db/nexus.sql:575"
      },
      {
       "name": "fix_pr",
       "type": "INTEGER",
       "null": true,
-      "where": "db/nexus.sql:570"
+      "where": "db/nexus.sql:576"
      },
      {
       "name": "fixed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:571"
+      "where": "db/nexus.sql:577"
      },
      {
       "name": "closed_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:572"
+      "where": "db/nexus.sql:578"
      }
     ],
     "primary_key": [
@@ -2651,7 +2687,7 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:561"
+      "where": "db/nexus.sql:567"
      },
      {
       "columns": [
@@ -2662,10 +2698,10 @@
        "id"
       ],
       "on_delete": "cascade",
-      "where": "db/nexus.sql:562"
+      "where": "db/nexus.sql:568"
      }
     ],
-    "where": "db/nexus.sql:557",
+    "where": "db/nexus.sql:563",
     "terms": []
    },
    {
@@ -2678,31 +2714,31 @@
       "name": "id",
       "type": "INTEGER",
       "null": false,
-      "where": "db/nexus.sql:584"
+      "where": "db/nexus.sql:590"
      },
      {
       "name": "name",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:585"
+      "where": "db/nexus.sql:591"
      },
      {
       "name": "secret_digest",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:586"
+      "where": "db/nexus.sql:592"
      },
      {
       "name": "issued_at",
       "type": "TEXT",
       "null": false,
-      "where": "db/nexus.sql:587"
+      "where": "db/nexus.sql:593"
      },
      {
       "name": "revoked_at",
       "type": "TEXT",
       "null": true,
-      "where": "db/nexus.sql:588"
+      "where": "db/nexus.sql:594"
      }
     ],
     "primary_key": [
@@ -2723,7 +2759,7 @@
      }
     ],
     "foreign_keys": [],
-    "where": "db/nexus.sql:581",
+    "where": "db/nexus.sql:587",
     "terms": [
      "TERM-227"
     ]

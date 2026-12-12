@@ -1,4 +1,4 @@
-// The snapshot formats NEXUS takes, corthex-hub/0.2 and corthex-hub/0.3 (API-242, SPEC-014), their rules, and the
+// The snapshot formats NEXUS takes, corthex-hub/0.2, 0.3 and 0.4 (API-242, SPEC-014), their rules, and the
 // documents NEXUS keeps of a snapshot (TBL-149, TBL-150; TASK-418).
 //
 // readSnapshot(body) checks a snapshot against components.schemas.Snapshot of api/openapi.yaml, the rules of its
@@ -41,22 +41,33 @@
 
 import { invalidRequest, Problem } from './problem.js';
 import { sensitiveText, sensitiveValue } from './sensitive.js';
+import { canonicalSourceKey, canonicalStage, isFlowMapPath, LEGACY_STAGES, STAGE_KEYS } from '../web/stage-keys.js';
 
 // The formats, oldest first, with the picture stages each carries.
 const CARRIED = Object.freeze({
   'corthex-hub/0.2': Object.freeze(['01-domain', '05-erd', '07-sitemap']),
   'corthex-hub/0.3': Object.freeze(['01-domain', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states', '09-mockup']),
+  'corthex-hub/0.4': Object.freeze(['domain', 'user-flow', 'service-flow', 'erd', 'wireframe', 'integration', 'mockup']),
 });
 export const FORMATS = Object.freeze(Object.keys(CARRIED));
-
-export const STAGES = Object.freeze([
-  '01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap', '08-screen-states',
-  '09-mockup', '10-wbs', '11-development', '12-qa', '13-presentation',
-]);
+export const STAGES = STAGE_KEYS;
+const CURRENT = 'corthex-hub/0.4';
+const LEGACY_KEYS = Object.keys(LEGACY_STAGES);
 const STAGE_SET = new Set(STAGES);
-// The contract's PictureStage, and the stages whose pictures are one per file, each with its key and its file's text.
-const PICTURE_STAGES = new Set(CARRIED['corthex-hub/0.3']);
-const KEYED_STAGES = new Set(['03-user-flow', '08-screen-states', '09-mockup']);
+const KEYED_STAGES = new Set(['03-user-flow', '08-screen-states', '09-mockup', 'user-flow', 'service-flow', 'integration', 'mockup']);
+const keyedPicture = (picture) => KEYED_STAGES.has(picture.stage)
+  || (picture.stage === 'wireframe' && Object.hasOwn(picture, 'key'));
+// The sitemap and the screen files are independently carried. A 0.2 push
+// must not remove a screen file previously received in 0.3 or 0.4.
+export const SCREEN_SLOT = 'wireframe:screens';
+// HTML wireframes first appeared in 0.4; a 0.3 sender can carry screen
+// definitions but cannot claim that an omitted HTML page has been deleted.
+export const WIREFRAME_PAGE_SLOT = 'wireframe:pages';
+// The 0.3 scanner did not carry the overall user-flow map.
+export const USER_FLOW_MAP_SLOT = 'user-flow:map';
+const slotOf = (stage, keyed, key = null) => stage === 'user-flow' && keyed && isFlowMapPath(key)
+  ? USER_FLOW_MAP_SLOT : stage === 'wireframe' && keyed && /\.html?$/i.test(key ?? '')
+  ? WIREFRAME_PAGE_SLOT : stage === '08-screen-states' || (stage === 'wireframe' && keyed) ? SCREEN_SLOT : canonicalStage(stage);
 
 // The Snapshot schema's required fields, and its other fields, in its order.
 const REQUIRED = ['schema', 'generator', 'generated_at', 'project', 'repos', 'stages', 'items', 'checks', 'pictures'];
@@ -168,8 +179,53 @@ function checkSchema(body, format) {
   }
 
   for (const name of ['ids', 'repos', 'stages']) if (Object.hasOwn(body, name)) checkObject(body[name], name);
+  if (format === CURRENT) {
+    if (Object.keys(body.stages).length !== STAGES.length) throw invalid('stages', '0.4 has all fifteen current stages');
+    STAGES.forEach((stage, index) => {
+      const field = `stages.${stage}`;
+      checkObject(body.stages[stage], field);
+      if (body.stages[stage].order !== index + 1) throw invalid(field + '.order', 'stage order must match the fifteen-stage table');
+      checkLegacyCheckpoints(body.stages[stage], stage, field);
+    });
+    const wireframe = body.stages.wireframe;
+    const field = 'stages.wireframe';
+    if (Object.hasOwn(wireframe, 'screens')) {
+      checkText(wireframe.screens, field + '.screens', { min: 1, max: 300 });
+      checkUnicode(wireframe.screens, field + '.screens');
+    }
+    if (Object.hasOwn(wireframe, 'screen_source')) {
+      const metadata = wireframe.screen_source;
+      const prefix = field + '.screen_source';
+      checkObject(metadata, prefix);
+      if (Object.hasOwn(metadata, 'source')) {
+        checkText(metadata.source, prefix + '.source', { min: 1, max: 300 });
+        if (metadata.source !== wireframe.screens) {
+          throw invalid(field + '.screen_source.source', 'the screen source must name the screens path');
+        }
+      }
+      for (const name of ['source_state', 'repo']) if (Object.hasOwn(metadata, name)) {
+        checkText(metadata[name], prefix + '.' + name, { max: 300 });
+      }
+      for (const name of ['default_source', 'skip', 'read']) if (Object.hasOwn(metadata, name) && typeof metadata[name] !== 'boolean') {
+        throw invalid(prefix + '.' + name, 'the screen source flag must be true or false');
+      }
+      const count = (value) => Number.isSafeInteger(value) && value >= 0;
+      for (const name of ['files', 'items']) if (Object.hasOwn(metadata, name) && !count(metadata[name])) {
+        throw invalid(prefix + '.' + name, 'the screen source count must be a non-negative integer');
+      }
+      if (Object.hasOwn(metadata, 'skipped')) {
+        checkObject(metadata.skipped, prefix + '.skipped');
+        if (!Object.values(metadata.skipped).every(count)) throw invalid(prefix + '.skipped', 'omission counts must be non-negative integers');
+      }
+    }
+  }
   checkArray(body.items, 'items', 3000, { objects: true });
   checkArray(body.checks, 'checks', 2001, { objects: true });
+  if (format === CURRENT) {
+    for (const name of ['items', 'checks']) body[name].forEach((record, index) => {
+      if (Object.hasOwn(record, 'stage') && !STAGE_SET.has(record.stage)) throw invalid(`${name}[${index}].stage`, '0.4 uses current stage keys');
+    });
+  }
   if (Object.hasOwn(body, 'summary')) checkObject(body.summary, 'summary');
   if (Object.hasOwn(body, 'truncated') && typeof body.truncated !== 'boolean') throw invalid('truncated', 'truncated must be true or false');
   for (const name of ['records', 'ask_before']) if (Object.hasOwn(body, name)) checkObject(body[name], name);
@@ -178,7 +234,31 @@ function checkSchema(body, format) {
   body.pictures.forEach((picture, index) => checkPicture(picture, `pictures[${index}]`, format));
 
   if (Object.hasOwn(body, 'left_out')) checkArray(body.left_out, 'left_out', 1000, { objects: true });
+  if (format === CURRENT) (body.left_out ?? []).forEach((entry, index) => {
+    if (!STAGE_SET.has(entry.stage)) throw invalid(`left_out[${index}].stage`, '0.4 uses current stage keys');
+    if (Object.hasOwn(entry, 'key')) {
+      checkText(entry.key, `left_out[${index}].key`, { min: 1, max: 300 });
+      checkUnicode(entry.key, `left_out[${index}].key`);
+      checkRepositoryPath(entry.key, `left_out[${index}].key`);
+      if (!keyedPicture(entry)) throw invalid(`left_out[${index}].key`, 'only file pictures have keys');
+    }
+  });
   if (Object.hasOwn(body, 'replaces')) checkText(body.replaces, 'replaces', { max: 64, form: COMMIT, what: 'a commit in lowercase hex' });
+}
+
+function checkLegacyCheckpoints(record, stage, field) {
+  const check = (value) => {
+    if (!Array.isArray(value?.checkpoints)) return;
+    for (const checkpoint of value.checkpoints) {
+      if (isObject(checkpoint) && Object.hasOwn(checkpoint, 'legacy')
+          && (typeof checkpoint.legacy !== 'string' || !Object.hasOwn(LEGACY_STAGES, checkpoint.legacy)
+            || LEGACY_STAGES[checkpoint.legacy] !== stage)) {
+        throw invalid(field + '.checkpoints', 'legacy approval must belong to its original stage scope');
+      }
+    }
+  };
+  check(record);
+  if (isObject(record.parts)) Object.values(record.parts).forEach(check);
 }
 
 function checkPicture(picture, at, format) {
@@ -188,19 +268,17 @@ function checkPicture(picture, at, format) {
   }
   checkText(picture.part, `${at}.part`, { max: 100, form: PART, what: 'a part: lowercase letters, digits and hyphens, or empty' });
   const { stage } = picture;
-  if (typeof stage !== 'string' || !PICTURE_STAGES.has(stage)) {
-    throw invalid(`${at}.stage`, `${at}.stage must be a stage the hub sends a picture of`);
-  }
-  // corthex-hub/0.2 carries the pictures of stages 01, 05 and 07 only.
   if (!CARRIED[format].includes(stage)) throw invalid(`${at}.stage`, `${format} carries no picture of this stage`);
   if (Object.hasOwn(picture, 'key')) checkText(picture.key, `${at}.key`, { min: 1, max: 300 });
   checkText(picture.commit, `${at}.commit`, { max: 64, form: COMMIT, what: 'a commit in lowercase hex' });
   checkObject(picture.source, `${at}.source`);
   if (Object.hasOwn(picture.source, 'text')) checkText(picture.source.text, `${at}.source.text`, { max: 1_048_576 });
   // A picture of stage 03, 08 or 09 is one file: its key and its whole text.
-  if (KEYED_STAGES.has(stage)) {
+  if (keyedPicture(picture)) {
     if (!Object.hasOwn(picture, 'key')) throw invalid(`${at}.key`, `a picture of this stage needs key, its file's path`);
     if (!Object.hasOwn(picture.source, 'text')) throw invalid(`${at}.source.text`, `a picture of this stage needs source.text, its file's text`);
+  } else if (format === CURRENT && Object.hasOwn(picture, 'key')) {
+    throw invalid(`${at}.key`, 'an interpreted picture has no key');
   }
 }
 
@@ -234,7 +312,7 @@ function checkKept(body) {
       checkRepositoryPath(picture.key, `${at}.key`);
     }
     if (Object.hasOwn(picture.source, 'text')) checkUnicode(picture.source.text, `${at}.source.text`);
-    if (KEYED_STAGES.has(picture.stage)) {
+    if (keyedPicture(picture)) {
       if (keys.has(picture.key)) throw invalid(`${at}.key`, `${at}.key names a file another picture names`);
       keys.add(picture.key);
     } else {
@@ -249,16 +327,16 @@ function checkKept(body) {
 // The rest of the snapshot: every field as it came, its pictures without their sources and its items without those
 // of a stage. A picture of stage 03, 08 or 09 keeps the members of its source other than text, which its document
 // does not hold. Built as own members, so that a member named __proto__ stays a member.
-function restOf(body) {
+function restOf(body, keys) {
   return Object.fromEntries(Object.entries(body).map(([name, value]) => {
-    if (name === 'items') return [name, value.filter((item) => !STAGE_SET.has(item.stage))];
+    if (name === 'items') return [name, value.filter((item) => !keys.includes(item.stage))];
     if (name === 'pictures') return [name, value.map(restOfPicture)];
     return [name, value];
   }));
 }
 
 function restOfPicture({ source, ...picture }) {
-  if (!KEYED_STAGES.has(picture.stage)) return picture;
+  if (!keyedPicture(picture)) return picture;
   const { text, ...others } = source;
   return Object.keys(others).length === 0 ? picture : { ...picture, source: others };
 }
@@ -291,15 +369,15 @@ function sourceOf(body, stage) {
 // The documents of the snapshot (see the top of this file), each { path, stage, part, key, kind, text, where, why }:
 // kind is picture, items or snapshot; text is what the store keeps; where is what a refusal names; why is null, or
 // secret or email when it is left out (REQ-077).
-function documentsOf(body, rest) {
+function documentsOf(body, rest, keys) {
   const documents = [];
   for (const picture of body.pictures) {
     const { stage, part } = picture;
-    if (KEYED_STAGES.has(stage)) {
+    if (keyedPicture(picture)) {
       const { text } = picture.source;
-      documents.push({ path: picture.key, stage, part, key: picture.key, kind: 'picture', text, where: picture.key, why: sensitiveText(text) });
+      documents.push(indexDocument({ path: picture.key, stage, part, key: picture.key, kind: 'picture', text, where: picture.key, why: sensitiveText(text) }));
     } else {
-      documents.push({
+      documents.push(indexDocument({
         path: part === '' ? `/pictures/${stage}` : `/pictures/${stage}/${part}`,
         stage,
         part,
@@ -308,19 +386,35 @@ function documentsOf(body, rest) {
         text: JSON.stringify(picture.source),
         where: sourceOf(body, stage),
         why: sensitiveValue(picture.source),
-      });
+      }));
     }
   }
-  for (const stage of STAGES) {
+  for (const stage of keys) {
     const items = body.items.filter((item) => item.stage === stage);
     // A truncated snapshot may have lost all of a stage's items, so it claims no read stage empty.
     if (items.length === 0 && !(wasRead(body, stage) && body.truncated !== true)) continue;
-    documents.push({
+    documents.push(indexDocument({
       path: `/items/${stage}`, stage, part: '', key: null, kind: 'items', text: JSON.stringify(items), where: sourceOf(body, stage), why: sensitiveValue(items),
-    });
+    }));
   }
   documents.push({ path: '/snapshot', stage: '', part: '', key: null, kind: 'snapshot', text: JSON.stringify(rest), where: '', why: null });
   return documents;
+}
+
+// Keep exact historical source and approval bytes; only the typed indexes and
+// synthetic paths are canonical. The former path remains available for digest
+// comparison and a lossless rollback. Repository paths are never renamed.
+function indexDocument(document) {
+  const { stage, path, key, kind } = document;
+  const legacyStage = Object.hasOwn(LEGACY_STAGES, stage) ? stage : null;
+  return {
+    ...document,
+    stage: canonicalStage(stage),
+    path: key === null ? canonicalSourceKey(stage, path) : path,
+    legacyStage,
+    legacyPath: legacyStage ? path : null,
+    slot: slotOf(stage, key !== null || (kind === 'items' && stage === '08-screen-states'), key),
+  };
 }
 
 // The sources the snapshot leaves out (see the top of this file), each { stage, part, key, path, where, every }:
@@ -330,14 +424,30 @@ function documentsOf(body, rest) {
 //   names it, and every true for an other-repository entry, which names every part of its stage.
 function leftOutOf(body, format, documents) {
   const sources = documents.filter((document) => document.why !== null)
-    .map(({ stage, part, key, path, where }) => Object.freeze({ stage, part, key, path, where, every: false }));
+    .map(({ stage, part, key, path, where, slot }) => Object.freeze({ stage, part, key, path, where, slot, every: false }));
   for (const entry of Object.hasOwn(body, 'left_out') ? body.left_out : []) {
     const { stage, part } = entry;
     if (typeof stage !== 'string' || !CARRIED[format].includes(stage) || typeof part !== 'string' || !PART.test(part)) continue;
-    const keyed = KEYED_STAGES.has(stage) && Object.hasOwn(entry, 'key');
+    const keyed = keyedPicture(entry) && Object.hasOwn(entry, 'key');
     if (keyed && typeof entry.key !== 'string') continue;
     const every = entry.why === 'other-repository';
-    sources.push(Object.freeze({ stage, part, key: keyed ? entry.key : null, path: null, where: sourceOf(body, stage), every }));
+    const slots = [slotOf(stage, keyed, entry.key)];
+    if (stage === 'user-flow' && !keyed) slots.push(USER_FLOW_MAP_SLOT);
+    if (stage === 'wireframe' && !keyed && every) {
+      // A repository-level omission does not carry a file key. The 0.4
+      // metadata distinguishes which of the two sources lives elsewhere.
+      const record = body.stages.wireframe;
+      const remote = (value) => typeof value === 'string' && value.includes(':');
+      slots.length = 0;
+      if (remote(record?.source)) slots.push('wireframe');
+      if (remote(record?.screens ?? record?.screen_source?.source)) slots.push(SCREEN_SLOT, WIREFRAME_PAGE_SLOT);
+      if (!slots.length) slots.push('wireframe');
+    }
+    for (const slot of slots) sources.push(Object.freeze({
+      stage: canonicalStage(stage), part, key: keyed ? entry.key : null, path: null,
+      where: [SCREEN_SLOT, WIREFRAME_PAGE_SLOT].includes(slot) && stage === 'wireframe' ? body.stages.wireframe?.screens ?? sourceOf(body, stage) : sourceOf(body, stage),
+      slot, every,
+    }));
   }
   return Object.freeze(sources);
 }
@@ -356,12 +466,13 @@ export function readSnapshot(body) {
   }
   checkSchema(body, format);
   const { commit, repository } = checkKept(body);
-  const rest = restOf(body);
+  const keys = format === CURRENT ? STAGES : LEGACY_KEYS;
+  const rest = restOf(body, keys);
   checkRest(rest);
-  const documents = documentsOf(body, rest);
+  const documents = documentsOf(body, rest, keys);
   return {
     format,
-    carries: CARRIED[format],
+    carries: carriedBy(format),
     project: body.project.name,
     commit,
     replaces: Object.hasOwn(body, 'replaces') ? body.replaces : null,
@@ -378,5 +489,7 @@ export function isNewer(format, other) {
 
 // The picture stages a format carries.
 export function carriedBy(format) {
-  return CARRIED[format] ?? [];
+  const slots = (CARRIED[format] ?? []).map((stage) => slotOf(stage, false));
+  if (format === CURRENT) slots.push(SCREEN_SLOT, WIREFRAME_PAGE_SLOT, USER_FLOW_MAP_SLOT);
+  return slots;
 }

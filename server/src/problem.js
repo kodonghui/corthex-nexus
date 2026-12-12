@@ -294,6 +294,7 @@ const ENTRIES = {
     status: 404,
     title: 'No such project',
     detail: 'no project space has this name',
+    optionalMembers: ['formats'],
     message: 'This project is not in NEXUS.',
     message_ko: 'NEXUS에 없는 프로젝트예요.',
   },
@@ -478,7 +479,7 @@ export class Problem extends Error {
       if (members[name] === undefined) throw new TypeError(`a ${code} Problem needs ${name}`);
     }
     for (const name of Object.keys(members)) {
-      if (!names.includes(name)) throw new TypeError(`a ${code} Problem has no ${name}`);
+      if (!names.includes(name) && !entry.optionalMembers?.includes(name)) throw new TypeError(`a ${code} Problem has no ${name}`);
     }
     super(entry.message);
     this.name = 'Problem';

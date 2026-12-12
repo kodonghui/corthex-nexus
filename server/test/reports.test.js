@@ -100,7 +100,7 @@ describe('reports from the agent', () => {
     return { space, erd };
   }
   // The stage's item table, drawn.
-  const itemTable = (space, stage = '05-erd') => s.diagram(space, { stage, sourceKey: `/items/${stage}`, kind: 'item_table', name: 'Items' });
+  const itemTable = (space, stage = 'erd') => s.diagram(space, { stage, sourceKey: `/items/${stage}`, kind: 'item_table', name: 'Items' });
   // An accepted direct edit of one step, with its reflection entry as the owner's edit leaves it (TASK-445).
   function edit(space, where, step = { op: 'rename', element: 'TBL-146', name: 'agent_keys' }, options = {}) {
     const id = s.changeSet(space, where, options);
@@ -143,12 +143,12 @@ describe('reports from the agent', () => {
     const early = confirmed(space, items, { at: '2026-11-23T05:00:00.000Z' });
     s.record(early);
     confirmationsChanged(db, { project: space.id, diagram: items.id, time: TIME });
-    s.diagram(space, { sourceKey: '/pictures/05-erd/old', removed: true });
-    itemTable(space, '02-prd');
+    s.diagram(space, { sourceKey: '/pictures/erd/old', removed: true });
+    itemTable(space, 'requirements');
     const last = confirmed(space, erd, { at: '2026-11-23T03:00:00.000Z' });
     const [entry] = entries(space, 'record_confirmation');
     const checkpoint = (more) => ({
-      id: nk(last), part: '', stage: '05-erd', diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing), version: space.commit,
+      id: nk(last), part: '', stage: 'erd', diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing), version: space.commit,
       state: 'passed', confirmation: 'confirmed', passed_at: '2026-11-23T03:00:00.000Z', withdrawn_at: null, recorded_at: null,
       cancel_recorded_at: null, record_state: 'waiting', pull_request: null, claim: null, ...more,
     });
@@ -164,7 +164,7 @@ describe('reports from the agent', () => {
     assert.deepEqual(merged.json, {
       checkpoint: checkpoint({ recorded_at: at(clock), record_state: 'recorded', pull_request: link(21) }), changed: true,
     });
-    assert.deepEqual(passesOf(space), [{ stage: '05-erd', passed_at: '2026-11-23T03:00:00.000Z', changed_at: null }]);
+    assert.deepEqual(passesOf(space), [{ stage: 'erd', passed_at: '2026-11-23T03:00:00.000Z', changed_at: null }]);
     // Its entry is done and the claim released as done (SPEC-032); the pull request is the record's, merged.
     assert.deepEqual(entryRow(entry), { closed_at: at(clock), close_reason: 'done' });
     assert.deepEqual(claimsOf(entry), [{ session: S1, released: 'done', pull_request: 21 }]);
@@ -179,10 +179,10 @@ describe('reports from the agent', () => {
 
   test('a pass needs every diagram of the stage live and recorded, rests on them once, and a recorded cancel marks those it rested on', () => {
     const { space, erd } = erdProject();
-    const stage = '05-erd';
+    const stage = 'erd';
     const pass = () => passStage(db, { project: space.id, stage });
     // A stage with nothing to confirm, or with a diagram not recorded yet, has not passed.
-    assert.equal(passStage(db, { project: space.id, stage: '07-sitemap' }), null);
+    assert.equal(passStage(db, { project: space.id, stage: 'wireframe' }), null);
     const first = s.confirm(space, erd, { at: '2026-11-23T02:00:00.000Z' });
     assert.equal(pass(), null);
     // Recorded, then invalidated: it is recorded at its version (SPEC-032) and counts for no pass.
@@ -244,7 +244,7 @@ describe('reports from the agent', () => {
     const set = edit(space, erd);
     const [entry] = entries(space, 'reflect');
     const reflection = (more) => ({
-      id: ne(entry), part: '', stage: '05-erd', diagram: idOf('dg', erd.id), task: 'reflect', state: 'in_review',
+      id: ne(entry), part: '', stage: 'erd', diagram: idOf('dg', erd.id), task: 'reflect', state: 'in_review',
       change_sets: [idOf('np', set)], pull_request: link(12), commit: null, made_at: TIME, closed_at: null, claim: null, ...more,
     });
     // No pull request yet: a report without one gets pull_request_needed, and writes nothing.
@@ -411,7 +411,7 @@ describe('reports from the agent', () => {
 
     clock = START + 5 * MINUTE;
     const removal = (more) => ({
-      id: ne(entry), part: '', stage: '05-erd', diagram: idOf('dg', erd.id), task: 'remove', state: 'done', change_sets: [idOf('np', cancelled)],
+      id: ne(entry), part: '', stage: 'erd', diagram: idOf('dg', erd.id), task: 'remove', state: 'done', change_sets: [idOf('np', cancelled)],
       pull_request: link(50), commit: null, made_at: TIME, closed_at: at(clock), claim: null, ...more,
     });
     const done = await reportEdit(space, entry, { event: 'closed', pull_request: link(50) });
@@ -430,15 +430,15 @@ describe('reports from the agent', () => {
 
   test('a late merge report resolves a decision already present in the held drawing', async () => {
     const space = s.project('late-record');
-    const path = '/pictures/01-domain/nexus';
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: path, kind: 'ddd_board' });
+    const path = '/pictures/domain/nexus';
+    const board = s.diagram(space, { stage: 'domain', sourceKey: path, kind: 'ddd_board' });
     const text = 'The approved answer.';
-    s.document(space, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ answer: '' }] }));
+    s.document(space, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ answer: '' }] }));
     const thread = s.thread(board, { target: 'diagram', body: text });
     s.comment(thread, { body: text });
     db.prepare('UPDATE comments SET detail = ? WHERE thread_id = ? AND seq = 2').run(JSON.stringify({ link: link(97) }), thread);
     s.snapshot(space, { at: '2026-11-23T01:01:00.000Z' });
-    s.document(space, path, '01-domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }] }));
+    s.document(space, path, 'domain', JSON.stringify({ format: 1, hotspots: [{ answer: text }] }));
     s.drawing(space, board.id);
     const pull = s.pullRequest(space, { number: 97 });
     const set = s.changeSet(space, board, { pullRequestId: pull });
@@ -584,7 +584,7 @@ describe('reports from the agent', () => {
     assert.deepEqual(entryRow(entry), { closed_at: at(clock), close_reason: 'done' });
     assert.deepEqual(claimsOf(entry), [{ session: S1, released: 'done', pull_request: 61 }]);
     // The stage has passed: its one diagram has its recorded confirmation.
-    assert.deepEqual(passesOf(space), [{ stage: '05-erd', passed_at: TIME, changed_at: null }]);
+    assert.deepEqual(passesOf(space), [{ stage: 'erd', passed_at: TIME, changed_at: null }]);
     // Nothing is due now: its pull request answers changed false, another pull_request_mismatch naming it.
     const repeat = await reportCheckpoint(space, confirmation, { event: 'opened', pull_request: link(61) });
     assert.deepEqual([repeat.status, repeat.json.changed], [200, false]);
@@ -611,9 +611,9 @@ describe('reports from the agent', () => {
     s.record(confirmation);
     const recordedBy = s.pullRequest(space, { number: 70, state: 'merged', purpose: 'record' });
     db.prepare('UPDATE confirmations SET record_pull_request_id = ? WHERE id = ?').run(recordedBy, confirmation);
-    const before = s.pass(space, '05-erd', { passedAt: '2026-11-21T00:00:00.000Z' });
-    const resting = s.pass(space, '05-erd', { passedAt: '2026-11-22T00:00:00.000Z' });
-    const later = s.pass(space, '05-erd', { passedAt: '2026-11-23T02:00:00.000Z' });
+    const before = s.pass(space, 'erd', { passedAt: '2026-11-21T00:00:00.000Z' });
+    const resting = s.pass(space, 'erd', { passedAt: '2026-11-22T00:00:00.000Z' });
+    const later = s.pass(space, 'erd', { passedAt: '2026-11-23T02:00:00.000Z' });
     s.cancel(confirmation);
     confirmationsChanged(db, { project: space.id, diagram: erd.id, time: TIME });
     const [entry] = entries(space, 'record_cancel');
@@ -640,7 +640,7 @@ describe('reports from the agent', () => {
     const merged = await reportCheckpoint(space, confirmation, { event: 'merged', pull_request: link(71) });
     assert.deepEqual(merged.json, {
       checkpoint: {
-        id: nk(confirmation), part: '', stage: '05-erd', diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing), version: space.commit,
+        id: nk(confirmation), part: '', stage: 'erd', diagram: idOf('dg', erd.id), drawing: idOf('dw', erd.drawing), version: space.commit,
         state: 'withdrawn', confirmation: 'cancelled', passed_at: '2026-11-22T00:00:00.000Z', withdrawn_at: TIME, recorded_at: TIME,
         cancel_recorded_at: at(clock), record_state: 'recorded', pull_request: link(71), claim: null,
       },
@@ -745,17 +745,17 @@ describe('reports from the agent', () => {
   test('a flow file\'s reflection and record name its part from the snapshot, as API-248 and API-249 read them', async () => {
     clock = START;
     const key = 'docs/03-user-flow/FL-001-put-a-project-on-nexus.md';
-    const space = s.project(`flows-${randomBytes(3).toString('hex')}`, { parts: ['nexus'], pictures: [{ stage: '03-user-flow', key, part: 'nexus' }] });
-    const flow = s.diagram(space, { stage: '03-user-flow', sourceKey: key, kind: 'user_flow', name: 'FL-001' });
+    const space = s.project(`flows-${randomBytes(3).toString('hex')}`, { parts: ['nexus'], pictures: [{ stage: 'user-flow', key, part: 'nexus' }] });
+    const flow = s.diagram(space, { stage: 'user-flow', sourceKey: key, kind: 'user_flow', name: 'FL-001' });
     s.elements(flow.drawing, [{ key: 'A', kind: 'node', name: 'Push' }]);
     edit(space, flow, { op: 'rename', element: 'A', name: 'Push a snapshot' });
     const [entry] = entries(space, 'reflect');
     const confirmation = confirmed(space, flow);
     const reflection = await reportEdit(space, entry, { event: 'opened', pull_request: link(120) });
-    assert.deepEqual([reflection.status, reflection.json.edit.part, reflection.json.edit.stage], [200, 'nexus', '03-user-flow']);
+    assert.deepEqual([reflection.status, reflection.json.edit.part, reflection.json.edit.stage], [200, 'nexus', 'user-flow']);
     assert.deepEqual(await readEdit(space, entry), { ...reflection.json.edit, claim: { ...reflection.json.edit.claim, mine: false } });
     const record = await reportCheckpoint(space, confirmation, { event: 'opened', pull_request: link(121) });
-    assert.deepEqual([record.status, record.json.checkpoint.part, record.json.checkpoint.stage], [200, 'nexus', '03-user-flow']);
+    assert.deepEqual([record.status, record.json.checkpoint.part, record.json.checkpoint.stage], [200, 'nexus', 'user-flow']);
   });
 
   test('refuses a report that is not in its form, of another repository, or of an entry that is not there', async () => {
@@ -899,7 +899,7 @@ describe('reports from the agent', () => {
     const where = failing.diagram(space);
     failing.changeSet(space, where);
     changeSetsChanged(store, { project: space.id, diagram: where.id, time: TIME });
-    const items = failing.diagram(space, { sourceKey: '/items/05-erd', kind: 'item_table', name: 'Items' });
+    const items = failing.diagram(space, { sourceKey: '/items/erd', kind: 'item_table', name: 'Items' });
     const confirmation = failing.confirm(space, items);
     confirmationsChanged(store, { project: space.id, diagram: items.id, time: TIME });
     const entry = Number(store.prepare("SELECT id FROM todos WHERE kind = 'reflect'").get().id);

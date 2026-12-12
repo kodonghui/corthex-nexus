@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // After a drawing (TASK-435; SPEC-025, SPEC-027, SPEC-033, SPEC-035): what the hub's push (API-242) changes once it has
 // drawn its snapshot. The snapshots are this repository's, built by test/snapshots.js, with their pictures and items
 // replaced here by a few made for each test. The push draws with the test drawers of test/drawers.js, and an ERD drawer
@@ -115,7 +116,7 @@ describe('after a drawing', () => {
 
   const time = () => at(clock.now);
   const diagram = (space, source) => {
-    const row = db.prepare('SELECT id, removed_at FROM diagrams WHERE project_id = ? AND source_key = ?').get(space.id, source);
+    const row = db.prepare('SELECT id, removed_at FROM diagrams WHERE project_id = ? AND source_key = ?').get(space.id, canonicalSourceKey(/^\/(?:items|pictures)\/([^/]+)/.exec(source)?.[1], source));
     const drawing = db.prepare('SELECT max(id) AS id FROM drawings WHERE diagram_id = ?').get(row.id).id;
     return { id: Number(row.id), drawing: Number(drawing), removed: row.removed_at !== null };
   };
@@ -134,7 +135,7 @@ describe('after a drawing', () => {
     confirmationsChanged(db, { project: space.id, diagram: where.id, time: SEEDED });
     return id;
   };
-  const stageRow = (space, stage) => readProject(db, space.name).stages.find((row) => row.stage === stage && row.part === 'nexus')
+  const stageRow = (space, stage) => readProject(db, space.name).stages.find((row) => row.stage === canonicalStage(stage) && row.part === 'nexus')
     ?? readProject(db, space.name).stages.find((row) => row.stage === stage);
 
   test('a later snapshot records its authenticated agent as the resolver', async () => {
@@ -426,7 +427,7 @@ describe('after a drawing', () => {
     const flows = [flow(FLOW_A, 'FL-001 Put a project on NEXUS'), flow(FLOW_B, 'FL-002 Draw the stages')];
     await space.push({ flows });
     rows.record(confirm(space, diagram(space, FLOW_A), { at: '2026-11-23T03:00:00.000Z' }));
-    const passes = () => db.prepare("SELECT passed_at, changed_at FROM stage_passes WHERE project_id = ? AND stage = '03-user-flow'")
+    const passes = () => db.prepare("SELECT passed_at, changed_at FROM stage_passes WHERE project_id = ? AND stage = 'user-flow'")
       .all(space.id).map((row) => ({ ...row }));
     // The historical flow confirmation does not create a picture checkpoint when another flow is removed.
     assert.deepEqual(passes(), []);
@@ -444,9 +445,9 @@ describe('after a drawing', () => {
     const tables = [table('TBL-146', 'agent_credentials')];
     await space.push({ tables });
     const erdNow = diagram(space, ERD);
-    const before = rows.pass(space, '05-erd', { passedAt: '2026-11-22T00:00:00.000Z' });
+    const before = rows.pass(space, canonicalStage('05-erd'), { passedAt: '2026-11-22T00:00:00.000Z' });
     const first = confirm(space, erdNow, { at: '2026-11-23T00:00:00.000Z' });
-    const since = rows.pass(space, '05-erd', { passedAt: '2026-11-23T02:00:00.000Z' });
+    const since = rows.pass(space, canonicalStage('05-erd'), { passedAt: '2026-11-23T02:00:00.000Z' });
     rows.record(first);
     assert.equal(stageRow(space, '05-erd').state, 'passed');
 
@@ -465,7 +466,7 @@ describe('after a drawing', () => {
     const first = diagram(space, FLOW_A);
     rows.record(confirm(space, first));
     rows.record(confirm(space, diagram(space, FLOW_B)));
-    const pass = rows.pass(space, '03-user-flow', { passedAt: SEEDED });
+    const pass = rows.pass(space, canonicalStage('03-user-flow'), { passedAt: SEEDED });
 
     // Removing a diagram changes no pass, since a removed diagram counts for none (SPEC-027).
     await space.push({ flows: [flows[1]] });
@@ -486,7 +487,7 @@ describe('after a drawing', () => {
     const items = [item('FL-001', '03-user-flow', 'Put a project on NEXUS')];
     await space.push({ flows, items });
     rows.record(confirm(space, diagram(space, FLOW_A)));
-    const pass = rows.pass(space, '03-user-flow', { passedAt: SEEDED });
+    const pass = rows.pass(space, canonicalStage('03-user-flow'), { passedAt: SEEDED });
 
     await space.push({ items });
     const table = diagram(space, '/items/03-user-flow');
@@ -553,7 +554,7 @@ describe('after a drawing', () => {
     await madeWay.push({ format: FORMAT_02, items: [item('FL-001', '03-user-flow', 'Put a project on NEXUS')] });
     const itemTable = diagram(madeWay, '/items/03-user-flow');
     const onRow = rows.thread(itemTable, { target: 'row', elementKey: 'FL-001' });
-    const pass = rows.pass(madeWay, '03-user-flow', { passedAt: SEEDED });
+    const pass = rows.pass(madeWay, canonicalStage('03-user-flow'), { passedAt: SEEDED });
     const completed = await madeWay.push({ same: true, flows: [flow(FLOW_A, 'FL-001 Put a project on NEXUS')], items: [item('FL-001', '03-user-flow', 'Put a project on NEXUS')] });
     assert.deepEqual([completed.same_commit, completed.diagrams.removed, completed.threads_moved], [true, 1, 0]);
     assert.equal(diagram(madeWay, '/items/03-user-flow').removed, true);

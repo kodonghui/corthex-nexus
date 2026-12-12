@@ -26,7 +26,7 @@ import { fill, h, s } from './dom.js';
 import { headOf, PAD, pathOf, WORDS } from './picture.js';
 import { straight } from './relayout.js';
 
-export const DOMAIN_STAGE = '01-domain';
+export const DOMAIN_STAGE = 'domain';
 // The contract's Step, in event storming's order. Step 1 is the mockup's "1-a".
 export const STEPS = Object.freeze(['0', '1', '1-b', '2', '3', '4', '5', '6', '7', '8', '9']);
 // Each step's label and name, as the mockup's step strip writes them.

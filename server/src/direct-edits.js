@@ -202,7 +202,7 @@ function editableDiagram(statements, project, id) {
   const key = keyOf('dg', id);
   const row = key === null ? undefined : statements.diagram.get(key, project.id);
   if (row === undefined || row.removed_at !== null || !STAGE_SET.has(row.stage)) throw new Problem('diagram_not_found');
-  if (row.kind === MOCKUP) throw invalidRequest('op', 'a mockup takes no direct edit');
+  if ([MOCKUP, 'wireframe_page', 'integration_document'].includes(row.kind)) throw invalidRequest('op', 'this source document takes no direct edit');
   return { id: Number(row.id), kind: row.kind };
 }
 

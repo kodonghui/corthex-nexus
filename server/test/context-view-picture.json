@@ -1,6 +1,6 @@
 {
  "about": "Synthetic library domain parsed by hub format 1 with context-card fields.",
- "domain_reader_sha256": "b569417c04e80403b714febaf2ae127ec4693d3ea64b36a4876cd20af00e6d4b",
+ "domain_reader_sha256": "8cd97ba3956570335474260a524147cd716ee4c4365412b5ab5c1b49efae90ec",
  "source": "context-view-domain.md",
  "source_sha256": "5dd71d44197cbf514e818cd08d6db66266be283bf21aa3a9657e23c4651c168a",
  "part": "example",

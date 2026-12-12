@@ -8,7 +8,7 @@ import { localGate, newId, startServer, testStore } from './support.js';
 import { checkTables, recordTables } from './tables.js';
 
 const TIME = '2026-11-29T12:00:00.000Z';
-const BOARD = { stage: '01-domain', kind: 'ddd_board', sourceKey: '/pictures/01-domain', name: 'DDD board' };
+const BOARD = { stage: 'domain', kind: 'ddd_board', sourceKey: '/pictures/domain', name: 'DDD board' };
 
 test('the picture review holds pinned notes, enforces actor transitions and makes cancellation durable', async (t) => {
   const db = testStore(t);
@@ -16,8 +16,8 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   const s = seed(db, { time: TIME });
   const project = s.project('review');
   const board = s.diagram(project, BOARD);
-  const table = s.diagram(project, { stage: BOARD.stage, kind: 'item_table', sourceKey: '/items/01-domain' });
-  const mockup = s.diagram(project, { stage: '09-mockup', kind: 'mockup', sourceKey: 'mockup.html' });
+  const table = s.diagram(project, { stage: BOARD.stage, kind: 'item_table', sourceKey: '/items/domain' });
+  const mockup = s.diagram(project, { stage: 'mockup', kind: 'mockup', sourceKey: 'mockup.html' });
   for (const picture of [board, table, mockup]) confirmationsChanged(db, { project: project.id, diagram: picture.id, time: TIME });
   const gate = localGate();
   const owner = { 'Cf-Access-Jwt-Assertion': gate.token(), 'Sec-Fetch-Site': 'same-origin' };
@@ -76,7 +76,7 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   s.snapshot(project);
   const failed = s.drawing(project, mockup.id, { status: 'failed' });
   confirmationsChanged(db, { project: project.id, diagram: mockup.id, time: TIME });
-  assert.equal((await get(ownerProject)).stages.find((row) => row.stage === '09-mockup')?.review, undefined);
+  assert.equal((await get(ownerProject)).stages.find((row) => row.stage === 'mockup')?.review, undefined);
   const fallbackPin = await post(`${diagram(ownerProject, mockup)}/pins`, {
     ...addBody, drawing: idOf('dw', mockup.drawing), note: 'Last visible drawing',
   });
@@ -113,6 +113,27 @@ test('the picture review holds pinned notes, enforces actor transitions and make
   assert.equal((await post(pins, { ...addBody, screen: 'contexts:12' })).status, 400);
   assert.equal((await post(pins, { ...addBody, screen: 'unknown-view' })).status, 400);
   assert.deepEqual(new Set((await get(pins)).pins.map((entry) => entry.screen)), new Set(['contexts:12', 'flow', null]));
+
+  // Service flows take pins, without enabling the picture-confirmation gate
+  // or changing ordinary user-flow review policy.
+  const service = s.diagram(project, { stage: 'service-flow', kind: 'user_flow', sourceKey: 'service.md' });
+  const userFlow = s.diagram(project, { stage: 'user-flow', kind: 'user_flow', sourceKey: 'user.md' });
+  s.elements(service.drawing, [
+    { key: 'lane', kind: 'lane' }, { key: 'A', kind: 'step', parent: 'lane' },
+    ...['removed', 'unreadable', 'left_out'].map(status => ({ key: status, kind: 'step', parent: 'lane', status })),
+  ]);
+  const servicePins = diagram(ownerProject, service) + '/pins';
+  const serviceBody = { ...addBody, drawing: idOf('dw', service.drawing), screen: 'service:1', x: 0.5, y: 0.25 };
+  const ownerService = await post(servicePins, serviceBody);
+  assert.equal(ownerService.status, 201);
+  assert.equal(ownerService.json.pin.screen, 'service:1');
+  assert.ok((await agentTodo()).pins.some(pin => pin.id === ownerService.json.pin.id));
+  assert.equal((await post(diagram(agentProject, service) + '/pins', serviceBody, agent)).status, 201);
+  for (const body of [...[0,2,3,4].map(slot => ({ ...serviceBody, screen: 'service:' + slot })), { ...serviceBody, screen: 'service:999' }, { ...serviceBody, x: 2 }, { ...serviceBody, screen: 'contexts:1' }]) {
+    assert.equal((await post(servicePins, body)).status, 400);
+  }
+  assert.equal((await post(diagram(ownerProject, userFlow) + '/pins', { ...serviceBody, drawing: idOf('dw', userFlow.drawing) })).status, 404);
+  assert.equal((await post(diagram(ownerProject, service) + '/confirmation', { drawing: serviceBody.drawing })).status, 400);
 
   checkTables(recorder, 'listPicturePins');
   checkTables(recorder, 'changeOwnerPin');

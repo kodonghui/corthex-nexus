@@ -10,6 +10,13 @@ server/**
 db/**
 !db/migrations/
 !db/migrations/**
+!db/checks/
+!db/checks/stage_keys.sql
+!db/rollback/
+!db/rollback/0005_stage_keys.sql
+!tools/
+tools/**
+!tools/stage_keys.mjs
 !deploy/
 deploy/**
 !deploy/seoul/

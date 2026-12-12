@@ -100,10 +100,10 @@ describe('deleting a project space', () => {
     const file = (snapshot, path, text) => {
       db.prepare('INSERT INTO document_blobs (sha256, body, bytes) VALUES (?, ?, ?) ON CONFLICT (sha256) DO NOTHING')
         .run(sha256(text), text, Buffer.byteLength(text));
-      db.prepare("INSERT INTO snapshot_files (snapshot_id, path, stage, blob_sha256) VALUES (?, ?, '02-prd', ?)").run(snapshot, path, sha256(text));
+      db.prepare("INSERT INTO snapshot_files (snapshot_id, path, stage, blob_sha256) VALUES (?, ?, 'requirements', ?)").run(snapshot, path, sha256(text));
     };
     const erd = s.diagram(space);
-    const flow = s.diagram(space, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'user_flow', name: 'FL-001', removed: true });
+    const flow = s.diagram(space, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'user_flow', name: 'FL-001', removed: true });
     // A second snapshot, which redraws the ERD.
     s.snapshot(space);
     file(space.snapshot, 'docs/02-prd/requirements.md', 'The same requirements, word for word.');
@@ -142,7 +142,7 @@ describe('deleting a project space', () => {
     s.record(cancelled);
     s.cancel(cancelled);
     s.record(s.confirm(space, flow));
-    s.pass(space, '05-erd');
+    s.pass(space, 'erd');
 
     // A workshop with a confirmed step, two notes, one removed, and a line between them.
     const workshop = s.workshop(space);
@@ -255,8 +255,8 @@ describe('deleting a project space', () => {
 
   test('given a space with 3 diagrams and 5 comments, its deletion removes its 5 comments (SPEC-013)', async () => {
     const space = s.project('delta');
-    const diagrams = [s.diagram(space), s.diagram(space, { stage: '06-api', sourceKey: '/pictures/06-api', kind: 'erd', name: 'API' }),
-      s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: '02-prd' })];
+    const diagrams = [s.diagram(space), s.diagram(space, { stage: 'api', sourceKey: '/pictures/api', kind: 'erd', name: 'API' }),
+      s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'requirements' })];
     const thread = s.thread(diagrams[0]);
     for (let i = 0; i < 2; i += 1) s.comment(thread);
     s.comment(s.thread(diagrams[1]), { author: 'owner' });

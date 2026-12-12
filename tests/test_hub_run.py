@@ -52,7 +52,7 @@ PROJECT = "corthex-nexus"
 PULL = "https://github.com/kodonghui/corthex-nexus/pull/%d"
 # The stage page of a checkpoint in the address form of SCR-145, on a placeholder host. The hub needs an https link
 # for the TASK-449 explicit-link check; the local server has no https address.
-WHERE = "https://nexus.example.com/p/%s/nexus/01-domain" % PROJECT
+WHERE = "https://nexus.example.com/p/%s/nexus/domain" % PROJECT
 # The 32 characters of the contract's IDs, for a request key of the owner's writes.
 ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
 # The operations each command calls, as the server's log names them; status calls none. A push that sends nothing
@@ -202,6 +202,37 @@ class HubRunFixture(HubCheckoutCase):
         self.run_git("update-ref", "refs/remotes/origin/main", commit)
         return commit
 
+    def migrate_fixture_layout(self):
+        """Migrate the disposable test repository, not the product's stage records."""
+        mapping = {
+            "01-domain": "domain", "02-prd": "requirements", "03-user-flow": "user-flow",
+            "04-functional-spec": "functional-spec", "05-erd": "erd", "06-api": "api",
+            "07-sitemap": "wireframe", "08-screen-states": "wireframe", "09-mockup": "mockup",
+            "10-wbs": "wbs", "11-development": "development", "12-qa": "qa",
+            "13-presentation": "presentation",
+        }
+        settings_path = self.project / ".corthex" / "project.json"
+        settings = json.loads(settings_path.read_text(encoding="utf8"))
+        old = settings["stages"]
+        current = {mapping[key]: value for key, value in old.items() if key != "08-screen-states"}
+        current["wireframe"]["screens"] = old["08-screen-states"]["source"]
+        settings["stages"] = current
+        settings_path.write_text(json.dumps(settings), encoding="utf8")
+        record_path = self.project / ".corthex" / "stages" / "nexus.json"
+        records = json.loads(record_path.read_text(encoding="utf8"))
+        migrated = {}
+        for key, record in records["stages"].items():
+            record["checkpoints"] = [dict(checkpoint, legacy=key) for checkpoint in record["checkpoints"]]
+            if key == "08-screen-states":
+                prior = migrated["wireframe"]
+                record["checkpoints"] = prior["checkpoints"] + record["checkpoints"]
+                if prior["state"] != "done" or record["state"] != "done":
+                    record["state"] = "in_progress"
+            migrated[mapping[key]] = record
+        records["stages"] = migrated
+        record_path.write_text(json.dumps(records), encoding="utf8")
+        self.commit = self.commit_and_publish("Migrate only the test fixture's stage layout")
+
     # The owner's side, through the owner operations.
 
     def drawings(self, *stages):
@@ -210,7 +241,7 @@ class HubRunFixture(HubCheckoutCase):
         self.assertEqual(status, 200, project)
         found = []
         for stage in stages:
-            diagrams = [d for s in project["stages"] if s["stage"] == stage
+            diagrams = [d for s in project["stages"] if s["stage"] == stage.split("-", 1)[1].replace("prd", "requirements").replace("sitemap", "wireframe").replace("screen-states", "wireframe")
                         for d in s["diagrams"] if not d["removed"]
                         and (s["part"] == "nexus" or d["kind"] == "mockup")]
             self.assertEqual(len(diagrams), 1, diagrams)
@@ -247,7 +278,7 @@ class HubRunFixture(HubCheckoutCase):
                            "TBL-146", "--text", QUESTION, "--asks", "answer")
         self.assertRegex(thread["id"], r"^nc_")
         self.assertEqual((thread["stage"], thread["element"], thread["waits_on"], thread["entries"][0]["author"]),
-                         ("05-erd", "TBL-146", "owner", "agent"), thread)
+                         ("erd", "TBL-146", "owner", "agent"), thread)
         return thread["id"]
 
     def assert_private_log(self, *extra):
@@ -332,16 +363,19 @@ class HubRunTest(HubRunFixture):
                           recorded["checkpoint"]["pull_request"], recorded["changed"]),
                          (confirmation, "in_review", PULL % 2, True), recorded)
 
+        # The new hub reads old layouts, but deliberately refuses writes until
+        # that project's settings and records have migrated together.
+        self.migrate_fixture_layout()
         # status writes the stage record in the repository; the next push carries it to the server.
         checkpoint = {"approved": "The DDD board confirmed on NEXUS", "by": "the maintainer", "nexus": confirmation,
                       "where": WHERE, "date": "2026-11-24"}
-        status = self.read(self.session, "status", PROJECT, "01-domain", "--part", "nexus", "--repository",
+        status = self.read(self.session, "status", PROJECT, "domain", "--part", "nexus", "--repository",
                            "--state", "done", "--checkpoint", checkpoint["approved"], "--by", checkpoint["by"],
                            "--date", checkpoint["date"], "--nexus", confirmation, "--where", WHERE)
         self.assertEqual((status["stage"], status["from"], status["record"]["checkpoints"][-1]),
-                         ("01-domain", "repository", checkpoint), status)
+                         ("domain", "repository", checkpoint), status)
         stages = json.loads((self.project / ".corthex" / "stages" / "nexus.json").read_text(encoding="utf8"))
-        self.assertEqual(stages["stages"]["01-domain"]["checkpoints"][-1], checkpoint)
+        self.assertEqual(stages["stages"]["domain"]["checkpoints"][-1], checkpoint)
         self.commit = self.commit_and_publish("Record the confirmation of the DDD board")
 
         answer, home = self.push_job()
@@ -350,7 +384,8 @@ class HubRunTest(HubRunFixture):
                           pushed["refused"]), (True, 2, self.commit, first, [], []), answer)
         sent = json.loads((home / ".corthex" / "hub" / "snapshots" / ("%s.json" % PROJECT)).read_text(encoding="utf8"))
         self.assertEqual(sent["repos"]["."]["default"]["commit"], self.commit)
-        self.assertEqual(sent["stages"]["01-domain"]["parts"]["nexus"]["checkpoints"][-1]["nexus"], confirmation)
+        self.assertEqual(sent["schema"], "corthex-hub/0.4")
+        self.assertEqual(sent["stages"]["domain"]["parts"]["nexus"]["checkpoints"][-1]["nexus"], confirmation)
 
         self.assert_calls_and_log("push", "comment", "todo", "claim", "decide", "reflect", "record", "status", "push")
 
@@ -404,7 +439,7 @@ class HubRunTest(HubRunFixture):
         # The actual product draws the requirements even when the hub suppresses a warning.
         status, project = self.server.owner("GET", "/api/projects/" + PROJECT)
         self.assertEqual((status, project["revision"]), (200, 2))
-        tables = [d for stage in project["stages"] if stage["stage"] == "02-prd"
+        tables = [d for stage in project["stages"] if stage["stage"] == "requirements"
                   for d in stage["diagrams"] if d["kind"] == "item_table" and not d["removed"]]
         self.assertEqual(len(tables), 1, tables)
         status, diagram = self.server.owner("GET", "/api/projects/%s/diagrams/%s" % (PROJECT, tables[0]["id"]))

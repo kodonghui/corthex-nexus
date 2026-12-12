@@ -45,7 +45,7 @@ describe('answering an AI proposal', () => {
   const fresh = () => {
     projects += 1;
     const space = s.project(`answers-${projects}`, { parts: ['nexus'] });
-    const erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+    const erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
     s.elements(erd.drawing, [
       { key: 'TBL-146', trace_id: 'TBL-146', name: 'agent_credentials' },
       { key: 'TBL-147', trace_id: 'TBL-147', name: 'project_spaces' },
@@ -59,7 +59,7 @@ describe('answering an AI proposal', () => {
       method: 'POST',
       path: `/api/spaces/${space.name}/proposals`,
       headers: { ...s.agent.headers, 'Content-Type': 'application/json', 'Nexus-Session': S1, 'Idempotency-Key': `"${newId('nw')}"` },
-      body: JSON.stringify({ part: 'nexus', stage: '05-erd', items: ['TBL-146'], reason: REASON, change: CHANGE, source_text: 'CREATE TABLE agent_keys ();', ...extra }),
+      body: JSON.stringify({ part: 'nexus', stage: 'erd', items: ['TBL-146'], reason: REASON, change: CHANGE, source_text: 'CREATE TABLE agent_keys ();', ...extra }),
     });
     assert.equal(answer.status, 201, answer.text);
     return answer.json;
@@ -329,10 +329,10 @@ describe('answering an AI proposal', () => {
   test('a flow file\'s proposal names its part from the snapshot, and one reflected in a pull request names it', async () => {
     projects += 1;
     const key = 'docs/03-user-flow/FL-020-alpha.md';
-    const space = s.project(`answers-${projects}`, { parts: ['nexus'], pictures: [{ stage: '03-user-flow', key, part: 'nexus' }] });
-    const flow = s.diagram(space, { stage: '03-user-flow', sourceKey: key, kind: 'user_flow', name: 'FL-020 Alpha' });
+    const space = s.project(`answers-${projects}`, { parts: ['nexus'], pictures: [{ stage: 'user-flow', key, part: 'nexus' }] });
+    const flow = s.diagram(space, { stage: 'user-flow', sourceKey: key, kind: 'user_flow', name: 'FL-020 Alpha' });
     s.elements(flow.drawing, [{ key: 'A', kind: 'step', name: 'Alpha step' }]);
-    const flowProposal = { stage: '03-user-flow', items: ['FL-020'], change: 'Rename the step.', source_text: undefined };
+    const flowProposal = { stage: 'user-flow', items: ['FL-020'], change: 'Rename the step.', source_text: undefined };
     const taken = await propose(space, flowProposal);
     const accepted = await accept(space, taken.id);
     assert.deepEqual([accepted.status, accepted.json.change_set.part, accepted.json.change_set.diagram], [200, 'nexus', idOf('dg', flow.id)]);

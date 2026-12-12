@@ -1,7 +1,7 @@
 import { pullRequestLink } from './claims.js';
 import { idOf, keyOf } from './ids.js';
 import { invalidRequest, Problem } from './problem.js';
-import { needsPictureReview } from './picture-review.js';
+import { takesPicturePins } from './picture-review.js';
 
 const LIMIT = 500;
 const cache = new WeakMap();
@@ -10,7 +10,7 @@ function statementsOf(store) {
   if (cache.has(store)) return cache.get(store);
   const statements = {
     diagram: store.prepare(
-      `SELECT d.id, d.kind, d.removed_at, p.repository, w.id AS drawing, w.document_version
+      `SELECT d.id, d.kind, d.stage, d.removed_at, p.repository, w.id AS drawing, w.document_version
        FROM project_spaces p LEFT JOIN diagrams d ON d.project_id = p.id AND d.id = ?
        LEFT JOIN drawings w ON w.id = (SELECT max(id) FROM drawings WHERE diagram_id = d.id AND status = 'drawn')
        WHERE p.name = ?`,
@@ -23,6 +23,7 @@ function statementsOf(store) {
        WHERE d.project_id = ? AND d.removed_at IS NULL AND i.fixed_at IS NULL ORDER BY i.id LIMIT 5000`,
     ),
     pin: store.prepare('SELECT * FROM picture_pins WHERE id = ? AND diagram_id = ?'),
+    serviceElement: store.prepare('SELECT kind, status FROM elements WHERE drawing_id = ? ORDER BY id LIMIT 1 OFFSET ?'),
     add: store.prepare(
       'INSERT INTO picture_pins (diagram_id, drawing_id, x, y, screen, note, author, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     ),
@@ -55,7 +56,7 @@ function diagramOf(statements, params) {
   const id = keyOf('dg', params.diagram);
   const diagram = statements.diagram.get(id, params.project);
   if (diagram === undefined) throw new Problem('project_not_found');
-  if (diagram.id === null || !needsPictureReview(diagram.kind)) throw new Problem('diagram_not_found');
+  if (diagram.id === null || !takesPicturePins(diagram.kind, diagram.stage)) throw new Problem('diagram_not_found');
   return diagram;
 }
 
@@ -94,11 +95,18 @@ function createPin(statements, diagram, body, author, time) {
   const y = coordinate(body.y, 'y');
   const screen = body.screen == null ? null : note(body.screen, 'screen', 200);
   const anchored = screen !== null && /^contexts:(0|[1-9]\d{0,5})$/u.test(screen);
-  if (screen !== null && diagram.kind !== 'mockup' && !(diagram.kind === 'ddd_board' && (anchored || screen === 'flow'))) {
-    throw invalidRequest('screen', 'a DDD board takes contexts:<anchor> or flow; a mockup takes a screen name');
+  const serviceAnchor = diagram.stage === 'service-flow' && diagram.kind === 'user_flow'
+    && screen !== null && /^service:(0|[1-9]\d{0,5})$/u.test(screen);
+  if (screen !== null && diagram.kind !== 'mockup' && !(diagram.kind === 'ddd_board' && (anchored || screen === 'flow')) && !serviceAnchor) {
+    throw invalidRequest('screen', 'a DDD board takes contexts:<anchor> or flow; a mockup takes a screen name; a service flow takes service:<element slot>');
   }
-  if (diagram.kind === 'ddd_board' && anchored && (x < 0 || x > 1 || y < 0 || y > 1)) {
+  if ((diagram.kind === 'ddd_board' && anchored || serviceAnchor) && (x < 0 || x > 1 || y < 0 || y > 1)) {
     throw invalidRequest('body', 'a card pin uses relative coordinates from zero to one');
+  }
+  if (serviceAnchor) {
+    const element = statements.serviceElement.get(drawing, Number(screen.slice('service:'.length)));
+    if (!element || !['step', 'terminal', 'decision', 'document', 'store', 'llm', 'grading', 'arrow'].includes(element.kind)
+        || ['removed', 'unreadable', 'left_out'].includes(element.status)) throw invalidRequest('screen', 'a service pin names a displayed action or handoff');
   }
   const text = note(body.note, 'note', 2000);
   if (statements.count.get(diagram.id).total >= LIMIT) throw invalidRequest('body', 'this picture has reached its pin limit');

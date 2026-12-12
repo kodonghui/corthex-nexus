@@ -46,12 +46,12 @@ test('a verified decision recorded on the same diagram keeps its confirmation', 
   try {
     await push(first, picture);
     const project = Number(db.prepare('SELECT id FROM project_spaces WHERE name = ?').get('verified-record').id);
-    const diagram = Number(db.prepare("SELECT id FROM diagrams WHERE project_id = ? AND stage = '01-domain'").get(project).id);
+    const diagram = Number(db.prepare("SELECT id FROM diagrams WHERE project_id = ? AND stage = 'domain'").get(project).id);
     const drawing = Number(db.prepare('SELECT max(id) AS id FROM drawings WHERE diagram_id = ?').get(diagram).id);
     const hotspot = (index) => db.prepare("SELECT element_key FROM elements WHERE drawing_id = ? AND kind = 'hotspot' AND json_extract(detail, '$.number') = ?").get(drawing, picture.hotspots[index].number).element_key;
     const time = '2026-11-27T10:00:00.000Z';
     const confirmation = rows.confirm({ id: project }, { id: diagram, drawing }, { at: time });
-    const pass = rows.pass({ id: project }, '01-domain', { passedAt: '2026-11-27T10:00:30.000Z' });
+    const pass = rows.pass({ id: project }, 'domain', { passedAt: '2026-11-27T10:00:30.000Z' });
     confirmationsChanged(db, { project, diagram, time });
     const decided = 'Record the previously approved answer.';
     const thread = rows.thread({ id: diagram, drawing }, { elementKey: hotspot(0), body: decided, at: '2026-11-27T10:01:00.000Z' });
@@ -124,7 +124,7 @@ test('a verified decision recorded on the same diagram keeps its confirmation', 
       rows.snapshot(sample);
       const shifted = structuredClone(moved);
       shifted.contexts[0].where = shifted.contexts[0].where.replace(/:\d+$/, ':1000');
-      rows.document(sample, path, '01-domain', JSON.stringify(shifted));
+      rows.document(sample, path, 'domain', JSON.stringify(shifted));
       const shiftedDrawing = rows.drawing(sample, diagram);
       assert.equal(isDecisionRecord(db, { diagram, confirmedDrawing: drawing, baselineDrawing, drawing: shiftedDrawing,
         confirmedAt: time, time: '2026-11-27T11:00:00.000Z' }), false);
@@ -136,7 +136,7 @@ test('a verified decision recorded on the same diagram keeps its confirmation', 
       const candidate = structuredClone(moved);
       candidate.hotspots[4].answer = decided;
       candidate.hotspots[4].state = 'answered';
-      rows.document(sample, path, '01-domain', JSON.stringify(candidate));
+      rows.document(sample, path, 'domain', JSON.stringify(candidate));
       const candidateDrawing = rows.drawing(sample, diagram);
       const proof = { diagram, confirmedDrawing: drawing, baselineDrawing, drawing: candidateDrawing, confirmedAt: time, time: '2026-11-27T11:00:00.000Z' };
       assert.equal(isDecisionRecord(db, proof), false);
@@ -200,7 +200,7 @@ test('a real record with changes not proved by a decision needs confirmation aga
       const answer = await server.send({ method: 'POST', path: '/api/snapshots', headers: { 'Content-Type': 'application/json', ...rows.agent.headers }, body: JSON.stringify(snapshot) });
       assert.ok([200, 201].includes(answer.status), JSON.stringify(answer.json));
       const project = db.prepare('SELECT id FROM project_spaces WHERE name = ?').get('record-repro');
-      const diagram = db.prepare("SELECT id FROM diagrams WHERE project_id = ? AND stage = '01-domain'").get(project.id);
+      const diagram = db.prepare("SELECT id FROM diagrams WHERE project_id = ? AND stage = 'domain'").get(project.id);
       if (index === 0) {
         const drawing = db.prepare('SELECT max(id) AS id FROM drawings WHERE diagram_id = ?').get(diagram.id);
         rows.confirm({ id: Number(project.id) }, { id: Number(diagram.id), drawing: Number(drawing.id) });

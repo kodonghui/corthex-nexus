@@ -89,7 +89,7 @@ describe('the owner\'s projects and to-do', () => {
         { name: 'bravo', title: 'bravo', revision: 2, commit: bravo.commit, pushed_at: at(75), owner_todo: 2, stages_passed: 0 },
         // Sent at the same time: by name.
         { name: 'delta', title: 'delta', revision: 1, commit: delta.commit, pushed_at: at(60), owner_todo: 0, stages_passed: 0 },
-        { name: 'echo', title: 'echo', revision: 1, commit: echo.commit, pushed_at: at(60), owner_todo: 0, stages_passed: 13 },
+        { name: 'echo', title: 'echo', revision: 1, commit: echo.commit, pushed_at: at(60), owner_todo: 0, stages_passed: 14 },
         // A space that holds no snapshot yet comes last.
         { name: 'charlie', title: 'charlie', revision: null, commit: null, pushed_at: null, owner_todo: 0, stages_passed: 0 },
       ],
@@ -309,11 +309,11 @@ describe('the owner\'s projects and to-do', () => {
   // its part, a file picture whose part only its snapshot's /snapshot document names, and an item table; bravo, a
   // project as a whole; delta and echo sent at the same time; charlie, a space without a snapshot.
   function everyKind() {
-    const pictures = [{ part: 'nexus', stage: '03-user-flow', key: 'docs/03-user-flow/FL-001.md', commit: '' }];
+    const pictures = [{ part: 'nexus', stage: 'user-flow', key: 'docs/03-user-flow/FL-001.md', commit: '' }];
     const alpha = s.project('alpha', { pictures });
-    const erd = s.diagram(alpha, { sourceKey: '/pictures/05-erd/nexus', kind: 'ddd_board' });
-    const flow = s.diagram(alpha, { stage: '03-user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'mockup', name: 'FL-001' });
-    const table = s.diagram(alpha, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'ddd_board', name: '02-prd' });
+    const erd = s.diagram(alpha, { sourceKey: '/pictures/erd/nexus', kind: 'ddd_board' });
+    const flow = s.diagram(alpha, { stage: 'user-flow', sourceKey: 'docs/03-user-flow/FL-001.md', kind: 'mockup', name: 'FL-001' });
+    const table = s.diagram(alpha, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'ddd_board', name: 'requirements' });
     s.snapshot(alpha, { title: 'Alpha', pictures, at: at(90) });
 
     // Never confirmed, invalidated by a new drawing, and cancelled.
@@ -336,9 +336,9 @@ describe('the owner\'s projects and to-do', () => {
     s.comment(answered, { author: 'owner', at: at(16) });
     sync(threadChanged, alpha, { thread: answered }, at(16));
     // Two stages passed, and one whose pass changed since.
-    s.pass(alpha, '01-domain');
-    s.pass(alpha, '02-prd');
-    s.changePass(s.pass(alpha, '05-erd'));
+    s.pass(alpha, 'domain');
+    s.pass(alpha, 'requirements');
+    s.changePass(s.pass(alpha, 'erd'));
 
     const bravo = s.project('bravo');
     const bravoErd = s.diagram(bravo, { kind: 'ddd_board' });
@@ -350,8 +350,7 @@ describe('the owner\'s projects and to-do', () => {
     const delta = s.project('delta');
     const echo = s.project('echo');
     // Every stage passed, a stage that is none of the 13 counting for none.
-    for (const stage of ['01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap',
-      '08-screen-states', '09-mockup', '10-wbs', '11-development', '12-qa', '13-presentation', '14-other']) s.pass(echo, stage);
+    for (const stage of ['brief', 'domain', 'requirements', 'user-flow', 'wireframe', 'functional-spec', 'erd', 'api', 'integration', 'wbs', 'mockup', 'development', 'qa', 'presentation', '15-other']) s.pass(echo, stage);
     db.prepare(
       "INSERT INTO project_spaces (name, created_at, created_by_credential) VALUES ('charlie', '2026-11-23T00:00:00.000Z', ?)",
     ).run(s.agent.key);

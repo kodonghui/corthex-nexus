@@ -54,7 +54,8 @@ function statementsOf(store) {
       ),
       format: store.prepare('UPDATE snapshots SET format_version = ? WHERE id = ?'),
       blob: store.prepare('INSERT INTO document_blobs (sha256, body, bytes) VALUES (?, ?, ?) ON CONFLICT (sha256) DO NOTHING'),
-      file: store.prepare('INSERT INTO snapshot_files (snapshot_id, path, stage, blob_sha256) VALUES (?, ?, ?, ?)'),
+      file: store.prepare('INSERT INTO snapshot_files (snapshot_id, path, stage, blob_sha256, legacy_stage, legacy_path) VALUES (?, ?, ?, ?, ?, ?)'),
+      existingFile: store.prepare('SELECT blob_sha256 FROM snapshot_files WHERE snapshot_id = ? AND path = ?'),
       held: store.prepare(
         `SELECT p.name, p.held_commit, s.revision, s.format_version FROM project_spaces p
          LEFT JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit WHERE p.name = ?`,
@@ -78,9 +79,9 @@ function keep(statements, snapshotId, documents) {
     }
     const sha256 = createHash('sha256').update(document.text, 'utf8').digest('hex');
     statements.blob.run(sha256, document.text, Buffer.byteLength(document.text, 'utf8'));
-    statements.file.run(snapshotId, document.path, document.stage, sha256);
-    const { path, stage, part, key, kind, where } = document;
-    kept.push(Object.freeze({ path, stage, part, key, kind, sha256, where }));
+    statements.file.run(snapshotId, document.path, document.stage, sha256, document.legacyStage ?? null, document.legacyPath ?? null);
+    const { path, stage, part, key, kind, where, slot, legacyStage, legacyPath } = document;
+    kept.push(Object.freeze({ path, stage, part, key, kind, sha256, where, slot, legacyStage, legacyPath }));
   }
   return { kept, refused: refused.slice(0, REFUSED) };
 }
@@ -171,9 +172,29 @@ function again({ statements, store, project, held, snapshot, time, drawers, cred
   if (isNewer(snapshot.format, held.format_version)) {
     const carried = carriedBy(held.format_version);
     const before = new Set(carried);
-    const isAdded = (document) => document.kind === 'picture' && !before.has(document.stage);
+    const current = snapshot.format === 'corthex-hub/0.4';
+    // Completing a revision never overwrites a document from which a previous
+    // drawing or approval was made. 0.4 adds its own metadata alongside the
+    // original rest, and any missing source slots (including keyed wireframes).
+    const isAdded = (document) => current
+      ? document.kind === 'snapshot' || statements.existingFile.get(held.id, document.path) === undefined
+      : document.kind === 'picture' && !before.has(document.slot);
+    const added = snapshot.documents.filter(isAdded).map((document) => current && document.kind === 'snapshot'
+      ? { ...document, path: '/snapshot/0.4' } : document);
+    if (current) {
+      // The file's committed text must agree byte for byte. Interpreted
+      // pictures are scanner output, which may differ between hub versions;
+      // keep the original parsed document instead of rejecting a completion.
+      for (const document of sent.filter((document) => document.kind === 'picture' && document.key !== null && !isAdded(document))) {
+        const old = statements.existingFile.get(held.id, document.path);
+        if (old.blob_sha256 !== createHash('sha256').update(document.text, 'utf8').digest('hex')) {
+          throw invalidRequest('pictures', 'a newer format cannot change an existing file picture of the same commit', 'invalid_snapshot');
+        }
+      }
+    }
     statements.format.run(snapshot.format, held.id);
-    const kept = keep(statements, Number(held.id), snapshot.documents.filter(isAdded));
+    const earlier = sent.filter((document) => !isAdded(document));
+    const kept = keep(statements, Number(held.id), added);
     refused = kept.refused;
     drawn = drawSnapshot({
       store,
@@ -181,7 +202,7 @@ function again({ statements, store, project, held, snapshot, time, drawers, cred
       snapshot: { id: Number(held.id), revision, commit: snapshot.commit, format: snapshot.format, carries: snapshot.carries, carried },
       completed: true,
       documents: kept.kept,
-      earlier: sent.filter((document) => !isAdded(document)),
+      earlier,
       leftOut: snapshot.leftOut,
       time,
       drawers,
@@ -196,7 +217,7 @@ function again({ statements, store, project, held, snapshot, time, drawers, cred
 // API-243: the held commit, its revision and the format it came in, and the formats NEXUS takes.
 function getHeldCommit({ store, params }) {
   const row = statementsOf(store).held.get(params.project);
-  if (row === undefined) throw new Problem('project_not_found');
+  if (row === undefined) throw new Problem('project_not_found', undefined, {}, { formats: [...FORMATS] });
   return {
     body: {
       project: row.name,

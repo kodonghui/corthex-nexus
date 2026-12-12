@@ -65,16 +65,18 @@ import { invalidRequest, Problem } from './problem.js';
 import { DIAGRAM_ORDER, projectHead } from './project.js';
 import { changeSetOf } from './reads.js';
 import { diagramPart } from './todo.js';
+import { canonicalStage, oldScreenScope, matchesScreenScope } from '../web/stage-keys.js';
 
 // The contract's ProposalStage; the stages of it whose diagram is one file, which source_text draws; and those whose
 // source_text NEXUS reads into the hub's picture (TASK-466, TASK-470; picture-merge.js): the kind of entry the
 // picture must hold one of, and the kind of trace ID that the drawing's elements of each kind hold.
-const PROPOSAL_STAGES = Object.freeze(['01-domain', '03-user-flow', '05-erd', '07-sitemap', '08-screen-states']);
-const DRAWN_FROM_TEXT = new Set(['03-user-flow', '08-screen-states']);
+const PROPOSAL_STAGES = Object.freeze(['domain', 'user-flow', 'erd', 'wireframe']);
+const DRAWN_FROM_TEXT = new Set(['user_flow', 'screen_states']);
+const PROPOSAL_KINDS = new Set(['ddd_board', 'erd', 'sitemap', ...DRAWN_FROM_TEXT]);
 const READ_FROM_TEXT = new Map([
-  ['01-domain', Object.freeze({ kind: 'context', ids: Object.freeze({ context: 'context', aggregate: 'term', read_model: 'term' }) })],
-  ['05-erd', Object.freeze({ kind: 'table', ids: Object.freeze({ table: 'table' }) })],
-  ['07-sitemap', Object.freeze({ kind: 'screen', ids: Object.freeze({ screen: 'screen' }) })],
+  ['domain', Object.freeze({ kind: 'context', ids: Object.freeze({ context: 'context', aggregate: 'term', read_model: 'term' }) })],
+  ['erd', Object.freeze({ kind: 'table', ids: Object.freeze({ table: 'table' }) })],
+  ['wireframe', Object.freeze({ kind: 'screen', ids: Object.freeze({ screen: 'screen' }) })],
 ]);
 const ITEM_TABLE = 'item_table';
 // Elements that join two others: a connect when the proposed drawing adds one.
@@ -102,7 +104,7 @@ const PATH_UNKNOWN = 'source_path names no file the drawing reads';
 // The statements of each store, prepared on first use (see credentials.js).
 const prepared = new WeakMap();
 
-const DIAGRAM_COLUMNS = 'd.id, d.stage, d.source_key, d.kind, d.name, d.removed_at';
+const DIAGRAM_COLUMNS = 'd.id, d.stage, d.source_key, d.legacy_source_key, d.kind, d.name, d.removed_at';
 
 function statementsOf(store) {
   let statements = prepared.get(store);
@@ -134,7 +136,7 @@ function statementsOf(store) {
       elements: store.prepare('SELECT element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ? ORDER BY id'),
       // A document of the snapshot a drawing was drawn from: its picture, or the snapshot's rest with its checks.
       document: store.prepare(
-        `SELECT b.body FROM drawings w JOIN snapshot_files f ON f.snapshot_id = w.snapshot_id AND f.path = ?
+        `SELECT b.body, f.legacy_stage FROM drawings w JOIN snapshot_files f ON f.snapshot_id = w.snapshot_id AND f.path = ?
          JOIN document_blobs b ON b.sha256 = f.blob_sha256 WHERE w.id = ?`,
       ),
       insertChangeSet: store.prepare(
@@ -177,12 +179,14 @@ function proposalOf(body) {
   }
   const part = formOf(body, 'part', { pattern: PART, length: PART_LENGTH, required: true });
   if (!Object.hasOwn(body, 'stage')) throw invalidRequest('stage', 'stage is required');
-  if (!PROPOSAL_STAGES.includes(body.stage)) {
+  const stage = canonicalStage(body.stage);
+  if (!PROPOSAL_STAGES.includes(stage)) {
     throw invalidRequest('stage', `stage is one of ${PROPOSAL_STAGES.join(', ')}; comment on any other stage instead`);
   }
   return {
     part,
-    stage: body.stage,
+    stage,
+    screenScope: oldScreenScope(body.stage),
     diagram: formOf(body, 'diagram', { pattern: DIAGRAM, length: 15 }),
     commit: formOf(body, 'commit', { pattern: COMMIT, length: 64 }),
     discrepancy: formOf(body, 'discrepancy', { pattern: DISCREPANCY, length: 15 }),
@@ -259,7 +263,7 @@ function placeOf(statements, project, request, thread, inPart) {
     }
   }
   if (row !== undefined) {
-    const drawing = row.kind === ITEM_TABLE ? null : statements.current.get(Number(row.id)) ?? null;
+    const drawing = !PROPOSAL_KINDS.has(row.kind) ? null : statements.current.get(Number(row.id)) ?? null;
     if (drawing === null) throw new Problem('not_drawn');
     const missing = request.items.filter((item) => !holds(drawing, item) && diagramTraceId(row) !== item);
     if (missing.length > 0) throw itemNotFound(missing);
@@ -267,11 +271,33 @@ function placeOf(statements, project, request, thread, inPart) {
   }
 
   // The items pick the one drawn picture of the stage and part that holds them all.
-  const drawn = statements.stage.all(project.id, request.stage)
-    .filter((each) => each.kind !== ITEM_TABLE && inPart(each))
+  let drawn = statements.stage.all(project.id, request.stage)
+    .filter((each) => PROPOSAL_KINDS.has(each.kind) && inPart(each))
     .map((each) => ({ row: each, drawing: statements.current.get(Number(each.id)) ?? null }))
     .filter(({ drawing }) => drawing !== null);
   if (drawn.length === 0) throw new Problem('not_drawn');
+  // Current wireframe merges two old scopes. The same SCR may appear in
+  // both the sitemap and its Markdown definition. The hub supplies the
+  // proposed repository path, not a diagram ID, so intersect by source
+  // before looking up the items. The path never overrides an explicit
+  // diagram, comment thread, part or old screen scope.
+  if (request.stage === 'wireframe' && request.screenScope === null && request.sourcePath !== undefined) {
+    const exact = drawn.filter(({ row }) => row.kind === 'screen_states' && row.source_key === request.sourcePath);
+    drawn = exact.length ? exact : drawn.filter(({ row, drawing }) => {
+      if (row.kind !== 'sitemap') return false;
+      try {
+        return readFiles(statements.elements.all(Number(drawing.id)).map((element) => ({
+          ...element, detail: parseDetail(element.detail),
+        }))).has(request.sourcePath);
+      } catch (error) {
+        // Corrupt historical detail cannot establish that a source belongs
+        // to this drawing. Do not route a proposal through that evidence.
+        if (!(error instanceof SyntaxError)) throw error;
+        return false;
+      }
+    });
+    if (!drawn.length) throw invalidRequest('source_path', PATH_UNKNOWN);
+  }
   const holders = new Map(request.items.map((item) => {
     const holding = drawn.filter(({ drawing }) => holds(drawing, item));
     return [item, holding.length > 0 ? holding : drawn.filter(({ row: each }) => diagramTraceId(each) === item)];
@@ -297,11 +323,15 @@ const nameOrNone = (name) => (name === '' ? null : name);
 const BYTE_ORDER_MARK = /^\uFEFF/u;
 // The snapshot's rest, which keeps its checks (snapshot.js), and as many warnings as a drawer gets (drawing.js).
 const REST = '/snapshot';
+const CURRENT_REST = '/snapshot/0.4';
 const MAX_WARNINGS = 500;
 
 // A JSON document of the snapshot the drawing was drawn from, or null when it holds none.
 function documentOf(statements, drawing, path) {
-  const row = statements.document.get(path, Number(drawing.id));
+  return parseDocument(statements.document.get(path, Number(drawing.id)));
+}
+
+function parseDocument(row) {
   if (row === undefined) return null;
   try {
     return JSON.parse(row.body);
@@ -314,16 +344,25 @@ function documentOf(statements, drawing, path) {
 // file's warning is a left_out element of the drawing, but the drawing does not read the file.
 const NOT_READ = /^(?:first of [0-9]+ (?:supported sources omitted|files not read) after |source object is unreadable)/u;
 
+function parseDetail(text) {
+  const detail = text === null ? null : JSON.parse(text);
+  return detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {};
+}
+
+function readFiles(elements) {
+  return new Set(elements
+    .filter((element) => !(element.status === 'left_out' && NOT_READ.test(element.name)))
+    .map(({ detail }) => fileOf(detail.where))
+    .filter((file) => file !== null));
+}
+
 // The proposed drawing of a text on stage 01, 05 or 07 (see the top of this file), as drawProposed gives it, or
 // { failure: { line, says } } for a text that does not read, or that leaves the picture no context, table or screen.
 // Refuses source_path when the drawing's elements name several files and it is missing, and when it names none of
 // the files they name.
 function readProposed(statements, request, diagram, drawing, current) {
   const reader = READ_FROM_TEXT.get(diagram.stage);
-  const files = new Set(current
-    .filter((element) => !(element.status === 'left_out' && NOT_READ.test(element.name)))
-    .map(({ detail }) => fileOf(detail.where))
-    .filter((file) => file !== null));
+  const files = readFiles(current);
   if (request.sourcePath === undefined && files.size > 1) throw invalidRequest('source_path', PATH_NEEDED);
   if (request.sourcePath !== undefined && !files.has(request.sourcePath)) throw invalidRequest('source_path', PATH_UNKNOWN);
   const [named = diagram.source_key] = files;
@@ -336,8 +375,14 @@ function readProposed(statements, request, diagram, drawing, current) {
   // The merge checks a whole list's limit again, so the push's check of one stays only when the hub's cut may lie in a
   // file the text does not replace (picture-merge.js's keepsListLimit).
   const limits = LIST_LIMITS.get(diagram.stage);
-  const picture = files.size > 0 ? documentOf(statements, drawing, diagram.source_key) : null;
-  const kept = picture === null ? [] : pictureWarnings(documentOf(statements, drawing, REST)?.checks, diagram.stage, request.part)
+  const source = files.size > 0 ? statements.document.get(diagram.source_key, Number(drawing.id)) : undefined;
+  const picture = parseDocument(source);
+  // New pictures added to a completed revision use its current warnings.
+  // An interpreted picture retained from the earlier format still describes
+  // the original drawing, so its original checks must also stay with it.
+  const rest = source?.legacy_stage ? documentOf(statements, drawing, REST)
+    : documentOf(statements, drawing, CURRENT_REST) ?? documentOf(statements, drawing, REST);
+  const kept = picture === null ? [] : pictureWarnings(rest?.checks, diagram.stage, request.part)
     .filter((warning) => (limits.has(warning.detail) ? keepsListLimit(picture, file, warning) : warning.path !== file));
   // A push reads a file without its byte order mark: the hub decodes it as utf-8-sig.
   const text = request.sourceText.replace(BYTE_ORDER_MARK, '');
@@ -358,15 +403,14 @@ function readProposed(statements, request, diagram, drawing, current) {
 // The changes a proposed document makes to the drawing (see the top of this file): each { op, element, name, target }.
 function changesOf(statements, request, diagram, drawing) {
   if (request.sourceText === undefined) return [];
-  if (!DRAWN_FROM_TEXT.has(diagram.stage) && !READ_FROM_TEXT.has(diagram.stage)) return [];
-  const current = statements.elements.all(Number(drawing.id)).map((element) => {
-    const detail = element.detail === null ? null : JSON.parse(element.detail);
-    return { ...element, detail: detail !== null && typeof detail === 'object' && !Array.isArray(detail) ? detail : {} };
-  });
-  if (DRAWN_FROM_TEXT.has(diagram.stage) && request.sourcePath !== undefined && request.sourcePath !== diagram.source_key) {
+  if (!DRAWN_FROM_TEXT.has(diagram.kind) && !READ_FROM_TEXT.has(diagram.stage)) return [];
+  const current = statements.elements.all(Number(drawing.id)).map((element) => ({
+    ...element, detail: parseDetail(element.detail),
+  }));
+  if (DRAWN_FROM_TEXT.has(diagram.kind) && request.sourcePath !== undefined && request.sourcePath !== diagram.source_key) {
     throw invalidRequest('source_path', PATH_UNKNOWN);
   }
-  const proposed = DRAWN_FROM_TEXT.has(diagram.stage)
+  const proposed = DRAWN_FROM_TEXT.has(diagram.kind)
     ? drawProposed({
       stage: diagram.stage, part: request.part, kind: diagram.kind, key: diagram.source_key, text: request.sourceText.replace(BYTE_ORDER_MARK, ''),
     })
@@ -426,7 +470,7 @@ function makeProposal({ store, params, request: incoming, body, credential, now 
   // NEXUS v3 opens no discrepancies, so none is ever found.
   if (request.discrepancy !== undefined) throw new Problem('discrepancy_not_found');
   const parts = new Map();
-  const inPart = (row) => diagramPart(store, { id: Number(row.id), stage: row.stage, kind: row.kind, source_key: row.source_key }, parts)
+  const inPart = (row) => matchesScreenScope(row, request.screenScope) && diagramPart(store, { id: Number(row.id), stage: row.stage, kind: row.kind, source_key: row.source_key }, parts)
     === request.part;
   const thread = request.comment === undefined ? null : threadOf(statements, project, request, inPart);
   const { diagram, drawing } = placeOf(statements, project, request, thread, inPart);

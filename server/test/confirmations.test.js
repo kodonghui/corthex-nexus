@@ -229,7 +229,7 @@ describe('confirmations', () => {
     })).status;
     // Two diagrams of one project, confirmed, and one pull request reported for both records.
     const { space, erd } = erdProject();
-    const other = s.diagram(space, { sourceKey: '/pictures/05-erd-second', name: 'ERD 2', kind: 'ddd_board' });
+    const other = s.diagram(space, { sourceKey: '/pictures/erd-second', name: 'ERD 2', kind: 'ddd_board' });
     s.elements(other.drawing, [table('TBL-146', 'agent_credentials')]);
     const one = (await confirm(space.name, erd.id, erd.drawing)).json.confirmation.id;
     const two = (await confirm(space.name, other.id, other.drawing)).json.confirmation.id;
@@ -262,7 +262,7 @@ describe('confirmations', () => {
       assert.deepEqual([answer.status, answer.json.code, answer.json.detail], [409, 'not_drawn', 'the diagram has no current drawing'], String(drawing));
     }
     // A diagram that never drew.
-    const never = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap', kind: 'ddd_board', name: 'Board', status: 'failed' });
+    const never = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe', kind: 'ddd_board', name: 'Board', status: 'failed' });
     const none = await confirm(space.name, never.id, never.drawing);
     assert.deepEqual([none.status, none.json.code], [409, 'not_drawn']);
     // A drawing of no drawing of the diagram.
@@ -297,16 +297,16 @@ describe('confirmations', () => {
     assert.equal((await read(removed.space.name, removed.erd.id)).removed, true);
     assert.equal(dump(), was);
     // An item table with no item: the confirmation names its drawing, which the diagram read shows empty (SPEC-005).
-    const items = s.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Requirements' });
+    const items = s.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'Requirements' });
     const empty = await confirm(space.name, items.id, items.drawing);
     assert.deepEqual([empty.status, empty.json.code], [400, 'invalid_request']);
     assert.deepEqual((await read(space.name, items.id)).elements, []);
     // The mockup page, and an item table of stage 09 drawn while the stage has none.
-    const mockup = s.diagram(space, { stage: '09-mockup', sourceKey: 'design/mockup/page.html', kind: 'mockup', name: 'Mockup' });
+    const mockup = s.diagram(space, { stage: 'mockup', sourceKey: 'design/mockup/page.html', kind: 'mockup', name: 'Mockup' });
     s.elements(mockup.drawing, [{ key: 'token:--corthex-blue', kind: 'token', name: '--corthex-blue' }]);
     assert.equal((await confirm(space.name, mockup.id, mockup.drawing)).status, 201);
     const other = s.project();
-    const nine = s.diagram(other, { stage: '09-mockup', sourceKey: '/items/09-mockup', kind: 'item_table', name: 'Mockup' });
+    const nine = s.diagram(other, { stage: 'mockup', sourceKey: '/items/mockup', kind: 'item_table', name: 'Mockup' });
     assert.equal((await confirm(other.name, nine.id, nine.drawing)).status, 400);
   });
 
@@ -333,7 +333,7 @@ describe('confirmations', () => {
     const { space, erd } = erdProject();
     const made = await confirm(space.name, erd.id, erd.drawing);
     const id = keyOf(made.json.confirmation.id);
-    const pass = s.pass(space, '05-erd');
+    const pass = s.pass(space, 'erd');
     const cancelled = await cancel(space.name, made.json.confirmation.id);
     const ended = { ...made.json.confirmation, state: 'cancelled', ended_at: NOW };
     assert.deepEqual([cancelled.status, cancelled.json], [200, { confirmation: ended, changed: true }]);
@@ -477,7 +477,7 @@ describe('confirmations', () => {
     const failing = seed(store);
     const space = failing.project('broken');
     const erd = failing.diagram(space, { kind: 'ddd_board' });
-    const live = failing.diagram(space, { stage: '02-prd', sourceKey: '/items/02-prd', kind: 'item_table', name: 'Requirements' });
+    const live = failing.diagram(space, { stage: 'requirements', sourceKey: '/items/requirements', kind: 'item_table', name: 'Requirements' });
     const confirmation = failing.confirm(space, live);
     confirmationsChanged(store, { project: space.id, diagram: erd.id, time: NOW });
     confirmationsChanged(store, { project: space.id, diagram: live.id, time: NOW });

@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // The mockup drawer and the mockup page (TASK-427; SPEC-009; API-293; TBL-149 to TBL-153). The done condition:
 // - A test page that uses 3 tokens lists 3 token elements: one element of kind token for each CSS custom property the
 //   page reads with var(), by the rules the coordinator chose (see src/mockup.js and the server's README).
@@ -288,7 +289,7 @@ describe('API-293, the mockup page', () => {
   };
   const diagramOf = (name, sourceKey = PAGE) => db.prepare(
     'SELECT d.* FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.source_key = ?',
-  ).get(name, sourceKey);
+  ).get(name, canonicalSourceKey(/^\/pictures\/([^/]+)/.exec(sourceKey)?.[1], sourceKey));
   const idOfDiagram = (name, sourceKey) => idOf('dg', Number(diagramOf(name, sourceKey).id));
   const drawings = (diagramId) => db.prepare('SELECT * FROM drawings WHERE diagram_id = ? ORDER BY id').all(diagramId);
   const elements = (drawingId) => db.prepare('SELECT element_key, kind, name, detail FROM elements WHERE drawing_id = ? ORDER BY id').all(drawingId);
@@ -316,7 +317,7 @@ describe('API-293, the mockup page', () => {
     const pushed = await push(snapshotWith(name, stored.picture.source.text));
     assert.equal(pushed.status, 201);
     const diagram = diagramOf(name);
-    assert.deepEqual([diagram.kind, diagram.name, diagram.stage], ['mockup', 'nexus-mockup.html', STAGE]);
+    assert.deepEqual([diagram.kind, diagram.name, diagram.stage], ['mockup', 'nexus-mockup.html', canonicalStage(STAGE)]);
     const [drawing] = drawings(diagram.id);
     assert.equal(drawing.status, 'drawn');
     // The server's own drawer drew the stored expected tokens.
@@ -341,7 +342,7 @@ describe('API-293, the mockup page', () => {
     const id = idOfDiagram(name, PAGE);
     const failing = await push(snapshotWith(name, manyTokens(5001), { replaces: commit }));
     assert.equal(failing.status, 200);
-    assert.deepEqual(failing.json.failures.filter((failure) => failure.stage === STAGE), [{ diagram: id, part: 'nexus', stage: STAGE, where: PAGE }]);
+    assert.deepEqual(failing.json.failures.filter((failure) => failure.stage === canonicalStage(STAGE)), [{ diagram: id, part: 'nexus', stage: canonicalStage(STAGE), where: PAGE }]);
     const [good, failed] = drawings(diagramOf(name).id);
     assert.deepEqual([good.status, failed.status, failed.failed_path, failed.failed_line], ['drawn', 'failed', PAGE, null]);
     const answer = await page(name, id);
@@ -353,7 +354,7 @@ describe('API-293, the mockup page', () => {
     const pushed = await push(snapshotWith(name, manyTokens(5001)));
     assert.equal(pushed.status, 201);
     const id = idOfDiagram(name, PAGE);
-    assert.deepEqual(pushed.json.failures.filter((failure) => failure.stage === STAGE), [{ diagram: id, part: 'nexus', stage: STAGE, where: PAGE }]);
+    assert.deepEqual(pushed.json.failures.filter((failure) => failure.stage === canonicalStage(STAGE)), [{ diagram: id, part: 'nexus', stage: canonicalStage(STAGE), where: PAGE }]);
     const answer = await page(name, id);
     assert.deepEqual([answer.status, answer.json.code], [409, 'not_drawn']);
     assert.equal(answer.json.detail, 'the mockup\'s document has never drawn; fix it and push again');

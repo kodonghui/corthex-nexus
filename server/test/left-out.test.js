@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // Left-out sources: a source the hub's push (API-242) names as left out keeps its diagram and its last good drawing,
 // as a failed drawing at its source with no line, and nothing moves; a source named only by a check's count still
 // counts as deleted (see src/drawing.js). The maintainer approved the rule through the delegate they named for
@@ -111,14 +112,14 @@ describe('left-out sources', () => {
   }
 
   const diagram = (space, source) => {
-    const row = db.prepare('SELECT id, removed_at FROM diagrams WHERE project_id = ? AND source_key = ?').get(space.id, source);
+    const row = db.prepare('SELECT id, removed_at FROM diagrams WHERE project_id = ? AND source_key = ?').get(space.id, canonicalSourceKey(/^\/(?:pictures|items)\/([^/]+)/.exec(source)?.[1], source));
     const drawing = db.prepare('SELECT max(id) AS id FROM drawings WHERE diagram_id = ?').get(row.id).id;
     return { id: Number(row.id), drawing: Number(drawing), removed: row.removed_at !== null };
   };
   // Each drawing of a diagram, oldest first: its status and where it failed.
   const drawingsOf = (where) => db.prepare('SELECT status, failed_path, failed_line FROM drawings WHERE diagram_id = ? ORDER BY id')
     .all(where.id).map((row) => [row.status, row.failed_path, row.failed_line]);
-  const failure = (where, stage, at) => ({ diagram: idOf('dg', where.id), part: 'nexus', stage, where: at });
+  const failure = (where, stage, at) => ({ diagram: idOf('dg', where.id), part: 'nexus', stage: canonicalStage(stage), where: at });
   // The answer's drawn, failed and removed: every other diagram, the item tables of the stages read among them, is
   // unchanged.
   const counted = (answer) => [answer.diagrams.drawn, answer.diagrams.failed, answer.diagrams.removed];
@@ -126,11 +127,11 @@ describe('left-out sources', () => {
   const moved = (answer) => [answer.confirmations_invalidated, answer.change_sets_reflected, answer.threads_moved];
   // The project read's rows of a stage with diagrams, as [part, state, [id, removed, drawn] of each diagram].
   const listed = (space, stage) => readProject(db, space.name).stages
-    .filter((row) => row.stage === stage && row.diagrams.length > 0)
+    .filter((row) => row.stage === canonicalStage(stage) && row.diagrams.length > 0)
     .map((row) => [row.part, row.state, row.diagrams.map((each) => [each.id, each.removed, each.drawn])]);
   const liveItemTable = (space, stage) => db.prepare(
     "SELECT count(*) AS n FROM diagrams WHERE project_id = ? AND stage = ? AND kind = 'item_table' AND removed_at IS NULL",
-  ).get(space.id, stage).n;
+  ).get(space.id, canonicalStage(stage)).n;
 
   test('a picture whose source is in another repository keeps its diagram, failed at its source with no line', async () => {
     const space = project('other-repository');
@@ -219,9 +220,9 @@ describe('left-out sources', () => {
       items: [item('REQ-001', '02-prd', `Draw the stages ${email()}`)],
     });
     assert.deepEqual(answer.refused, [
-      { part: 'nexus', stage: '05-erd', where: ERD_SOURCE, why: 'email' },
-      { part: 'nexus', stage: FLOWS, where: FLOW_A, why: 'secret' },
-      { part: '', stage: '02-prd', where: PRD_SOURCE, why: 'email' },
+      { part: 'nexus', stage: 'erd', where: ERD_SOURCE, why: 'email' },
+      { part: 'nexus', stage: canonicalStage(FLOWS), where: FLOW_A, why: 'secret' },
+      { part: '', stage: 'requirements', where: PRD_SOURCE, why: 'email' },
     ]);
     assert.equal(answer.diagrams.removed, 0);
     assert.deepEqual(answer.failures, [
@@ -239,7 +240,7 @@ describe('left-out sources', () => {
     const a = diagram(space, FLOW_A);
     const confirmation = rows.confirm(space, a, { at: SEEDED });
     confirmationsChanged(db, { project: space.id, diagram: a.id, time: SEEDED });
-    const pass = rows.pass(space, FLOWS, { passedAt: SEEDED });
+    const pass = rows.pass(space, canonicalStage(FLOWS), { passedAt: SEEDED });
     const thread = rows.thread(a, { elementKey: 'FL-001' });
     const state = () => [
       db.prepare('SELECT state FROM confirmations WHERE id = ?').get(confirmation).state,

@@ -94,7 +94,7 @@ describe('claims', () => {
     // Every row is written straight into the store, outside any operation, as the operations of later tasks would.
     s = seed(db);
     space = s.project('demo');
-    erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+    erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
   });
 
   after(async () => {

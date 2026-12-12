@@ -51,7 +51,13 @@ def read_shape(db):
     objects = {}
     for kind, name, table, sql in db.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name"):
-        objects[name] = (kind, table, " ".join((sql or "").split()))
+        normalized = " ".join((sql or "").split())
+        # SQLite quotes the table name when ALTER TABLE RENAME is used and
+        # formats inserted column separators differently. Compare the same DDL.
+        normalized = re.sub(r'^CREATE TABLE "(\w+)"', r'CREATE TABLE \1', normalized)
+        normalized = re.sub(r' +,', ',', normalized)
+        normalized = re.sub(r' \)$', ')', normalized)
+        objects[name] = (kind, table, normalized)
     columns = {name: db.execute("PRAGMA table_xinfo(%s)" % name).fetchall()
                for name, (kind, _, _) in objects.items() if kind == "table"}
     keys = {name: db.execute("PRAGMA foreign_key_list(%s)" % name).fetchall() for name in columns}

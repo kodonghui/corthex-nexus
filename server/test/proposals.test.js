@@ -40,8 +40,8 @@ const SCR = 'docs/08-screens/SCR-144.md';
 const flow = (name) => `docs/03-user-flow/${name}.md`;
 // The project's /snapshot document lists its file pictures with their part, so that a diagram's part is found.
 const PICTURES = [
-  ...[FL3, flow('FL-020'), flow('FL-021'), flow('FL-009')].map((key) => ({ stage: '03-user-flow', key, part: 'nexus' })),
-  { stage: '08-screen-states', key: SCR, part: 'nexus' },
+  ...[FL3, flow('FL-020'), flow('FL-021'), flow('FL-009')].map((key) => ({ stage: 'user-flow', key, part: 'nexus' })),
+  { stage: 'wireframe', key: SCR, part: 'nexus' },
 ];
 const ACTIONS = ['makeProposal', 'withdrawProposal'];
 // The proposed flow: J renamed, a box W with two arrows added, and R3 removed with its two arrows.
@@ -92,24 +92,24 @@ const SPLIT_YAML = [
   ['docs/07-sitemap/b.yaml', '- id: SCR-303\n  name: Billing\n  children:\n    - id: SCR-304\n      name: Invoices\n'],
 ];
 const SPLIT = [
-  { stage: '01-domain', kind: 'ddd_board', name: 'DDD board', ...readDomainPicture(SPLIT_DOMAIN, { part: 'split' }), files: SPLIT_DOMAIN },
-  { stage: '05-erd', kind: 'erd', name: 'ERD', ...readSqlPicture(SPLIT_SQL, { part: 'split' }), files: SPLIT_SQL },
-  { stage: '07-sitemap', kind: 'sitemap', name: 'Sitemap', ...readSitemapPicture(SPLIT_YAML, { part: 'split' }), files: SPLIT_YAML },
+  { stage: 'domain', kind: 'ddd_board', name: 'DDD board', ...readDomainPicture(SPLIT_DOMAIN, { part: 'split' }), files: SPLIT_DOMAIN },
+  { stage: 'erd', kind: 'erd', name: 'ERD', ...readSqlPicture(SPLIT_SQL, { part: 'split' }), files: SPLIT_SQL },
+  { stage: 'wireframe', kind: 'sitemap', name: 'Sitemap', ...readSitemapPicture(SPLIT_YAML, { part: 'split' }), files: SPLIT_YAML },
 ];
 const SPLIT_LEFT_OUT = 'unique index has an unreadable column expression; rule omitted';
 // The Codex review's case: part cut's board, ERD and sitemap, each read from two files whose second takes the list one
 // past its limit, so that the hub cut it in that file and warned of it.
 const id3 = (n) => String(n).padStart(3, '0');
 const CUT = [
-  ['01-domain', 'ddd_board', 'DDD board', 'CTX-401', readDomainPicture, [
+  ['domain', 'ddd_board', 'DDD board', 'CTX-401', readDomainPicture, [
     ['docs/01-domain/a.md', '### CTX-401 A\n'],
     ['docs/01-domain/b.md', Array.from({ length: 200 }, (_, n) => `### CTX-${id3(402 + n)} B${n}\n`).join('\n')],
   ]],
-  ['05-erd', 'erd', 'ERD', 'TBL-401', readSqlPicture, [
+  ['erd', 'erd', 'ERD', 'TBL-401', readSqlPicture, [
     ['db/a.sql', '-- TBL-401 a one\nCREATE TABLE a_one (id INTEGER);\n'],
     ['db/b.sql', Array.from({ length: 500 }, (_, n) => `CREATE TABLE b${n} (id INTEGER);\n`).join('')],
   ]],
-  ['07-sitemap', 'sitemap', 'Sitemap', 'SCR-401', readSitemapPicture, [
+  ['wireframe', 'sitemap', 'Sitemap', 'SCR-401', readSitemapPicture, [
     ['docs/07-sitemap/a.yaml', '- id: SCR-401\n  name: A\n'],
     ['docs/07-sitemap/b.yaml', Array.from({ length: 500 }, (_, n) => `- id: SCR-${id3(402 + n)}\n  name: B${n}\n`).join('')],
   ]],
@@ -117,7 +117,7 @@ const CUT = [
 // The hub's warning of a file past its limit of files, which it did not read: a left_out element of part own's ERD,
 // whose file it does not make one of the drawing's files.
 const OWN_NOT_READ = {
-  rule: 'picture-partial', level: 'warn', message: 'db/zz.sql:1: first of 2 supported sources omitted after 500 files', by: 'scan', stage: '05-erd', part: 'own',
+  rule: 'picture-partial', level: 'warn', message: 'db/zz.sql:1: first of 2 supported sources omitted after 500 files', by: 'scan', stage: 'erd', part: 'own',
 };
 // The proposed schema: request_keys renamed, the elements' drawing_id referencing diagrams in place of drawings, a
 // column's type changed, restore_rehearsals removed, agent_notes added with a foreign key, a unique index on an
@@ -215,15 +215,15 @@ describe('agent proposals', () => {
   const getJson = async (path) => (await server.send({ method: 'GET', path, headers: s.agent.headers })).json;
 
   const erdProposal = (extra = {}) => ({
-    part: 'nexus', stage: '05-erd', items: ['TBL-146'], reason: 'The owner asked to name the table after the term.',
+    part: 'nexus', stage: 'erd', items: ['TBL-146'], reason: 'The owner asked to name the table after the term.',
     change: 'Rename agent_credentials to agent_keys.', ...extra,
   });
   const flowProposal = (extra = {}) => ({
-    part: 'nexus', stage: '03-user-flow', items: ['FL-003'], reason: 'The agent may withdraw a proposal.', change: 'Add the withdrawal.',
+    part: 'nexus', stage: 'user-flow', items: ['FL-003'], reason: 'The agent may withdraw a proposal.', change: 'Add the withdrawal.',
     ...extra,
   });
   const sourceProposal = (extra = {}) => propose({
-    part: 'nexus', stage: '05-erd', items: ['TBL-169'], reason: 'The schema reads better so.', change: 'Change the schema.', ...extra,
+    part: 'nexus', stage: 'erd', items: ['TBL-169'], reason: 'The schema reads better so.', change: 'Change the schema.', ...extra,
   }, { project: sources.name });
 
   // An owner's thread that waits on the agent, with its comment entry: { thread, id, entry }.
@@ -264,7 +264,7 @@ describe('agent proposals', () => {
     commits = [space.commit];
     // The ERD drew at the first snapshot, the second left it as it was, the third drew it again and the fourth left
     // that drawing.
-    erd = s.diagram(space, { sourceKey: '/pictures/05-erd/nexus' });
+    erd = s.diagram(space, { sourceKey: '/pictures/erd/nexus' });
     const firstErd = erd.drawing;
     element(firstErd, 'TBL-146', 'agent_credentials');
     element(firstErd, 'TBL-147', 'project_spaces');
@@ -279,21 +279,21 @@ describe('agent proposals', () => {
     // A part left out as unreadable: its element counts as gone (SPEC-027).
     s.elements(erd.drawing, [{ key: 'TBL-160', trace_id: 'TBL-160', kind: 'table', name: 'confirmations', status: 'unreadable' }]);
     // Stage 03: this repository's FL-003, drawn by its drawer; two flows whose boxes hold TERM-300, and a removed flow.
-    flow3 = s.diagram(space, { stage: '03-user-flow', sourceKey: FL3, kind: 'user_flow', name: 'FL-003 Comment and answer an AI proposal' });
-    drawFile(flow3.drawing, '03-user-flow', 'user_flow', FL3, FL3_TEXT);
-    flow20 = s.diagram(space, { stage: '03-user-flow', sourceKey: flow('FL-020'), kind: 'user_flow', name: 'FL-020 Alpha' });
+    flow3 = s.diagram(space, { stage: 'user-flow', sourceKey: FL3, kind: 'user_flow', name: 'FL-003 Comment and answer an AI proposal' });
+    drawFile(flow3.drawing, 'user-flow', 'user_flow', FL3, FL3_TEXT);
+    flow20 = s.diagram(space, { stage: 'user-flow', sourceKey: flow('FL-020'), kind: 'user_flow', name: 'FL-020 Alpha' });
     element(flow20.drawing, 'TERM-300', 'Alpha step', 'step');
-    flow21 = s.diagram(space, { stage: '03-user-flow', sourceKey: flow('FL-021'), kind: 'user_flow', name: 'FL-021 Beta' });
+    flow21 = s.diagram(space, { stage: 'user-flow', sourceKey: flow('FL-021'), kind: 'user_flow', name: 'FL-021 Beta' });
     element(flow21.drawing, 'TERM-300', 'Beta step', 'step');
-    removedFlow = s.diagram(space, { stage: '03-user-flow', sourceKey: flow('FL-009'), kind: 'user_flow', name: 'FL-009 Issue and revoke agent access', removed: true });
+    removedFlow = s.diagram(space, { stage: 'user-flow', sourceKey: flow('FL-009'), kind: 'user_flow', name: 'FL-009 Issue and revoke agent access', removed: true });
     element(removedFlow.drawing, 'TERM-301', 'Revoke', 'step');
     // Stage 08: this repository's SCR-144, drawn by its drawer.
-    screen = s.diagram(space, { stage: '08-screen-states', sourceKey: SCR, kind: 'screen_states', name: 'SCR-144 Project' });
-    drawFile(screen.drawing, '08-screen-states', 'screen_states', SCR, SCR_TEXT);
+    screen = s.diagram(space, { stage: 'wireframe', sourceKey: SCR, kind: 'screen_states', name: 'SCR-144 Project' });
+    drawFile(screen.drawing, 'wireframe', 'screen_states', SCR, SCR_TEXT);
     // Stage 01's board drew; stage 07's sitemap never drew.
-    board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/nexus', kind: 'ddd_board', name: 'DDD board' });
+    board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain/nexus', kind: 'ddd_board', name: 'DDD board' });
     element(board.drawing, 'CTX-038', 'Comments and changes', 'context');
-    sitemap = s.diagram(space, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap/nexus', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
+    sitemap = s.diagram(space, { stage: 'wireframe', sourceKey: '/pictures/wireframe/nexus', kind: 'sitemap', name: 'Sitemap', status: 'failed' });
     s.snapshot(space, { parts: ['nexus'], pictures: PICTURES });
     commits.push(space.commit);
     // TASK-466: a space whose ERD and sitemap are the pinned hub's pictures of this repository's schema and sitemap;
@@ -302,21 +302,21 @@ describe('agent proposals', () => {
     // keeps each picture as the push sent it, and the hub's checks.
     sources = s.project('sources', { parts: ['nexus', 'own', 'split'], checks: [...SPLIT.flatMap((each) => each.checks), OWN_NOT_READ] });
     const keep = (stage, part, picture) => s.document(sources, `/pictures/${stage}/${part}`, stage, JSON.stringify(picture));
-    const schema = s.diagram(sources, { sourceKey: '/pictures/05-erd/nexus' });
-    drawPicture(schema.drawing, '05-erd', 'erd', 'nexus', ERD_PICTURE);
-    keep('05-erd', 'nexus', ERD_PICTURE.picture);
-    const screens = s.diagram(sources, { stage: '07-sitemap', sourceKey: '/pictures/07-sitemap/nexus', kind: 'sitemap', name: 'Sitemap' });
-    drawPicture(screens.drawing, '07-sitemap', 'sitemap', 'nexus', SITEMAP_PICTURE);
-    keep('07-sitemap', 'nexus', SITEMAP_PICTURE.picture);
-    const domain = s.diagram(sources, { stage: '01-domain', sourceKey: '/pictures/01-domain/nexus', kind: 'ddd_board', name: 'DDD board' });
-    drawPicture(domain.drawing, '01-domain', 'ddd_board', 'nexus', DDD_PICTURE);
-    keep('01-domain', 'nexus', DDD_PICTURE.picture);
-    const own = s.diagram(sources, { sourceKey: '/pictures/05-erd/own' });
+    const schema = s.diagram(sources, { sourceKey: '/pictures/erd/nexus' });
+    drawPicture(schema.drawing, 'erd', 'erd', 'nexus', ERD_PICTURE);
+    keep('erd', 'nexus', ERD_PICTURE.picture);
+    const screens = s.diagram(sources, { stage: 'wireframe', sourceKey: '/pictures/wireframe/nexus', kind: 'sitemap', name: 'Sitemap' });
+    drawPicture(screens.drawing, 'wireframe', 'sitemap', 'nexus', SITEMAP_PICTURE);
+    keep('wireframe', 'nexus', SITEMAP_PICTURE.picture);
+    const domain = s.diagram(sources, { stage: 'domain', sourceKey: '/pictures/domain/nexus', kind: 'ddd_board', name: 'DDD board' });
+    drawPicture(domain.drawing, 'domain', 'ddd_board', 'nexus', DDD_PICTURE);
+    keep('domain', 'nexus', DDD_PICTURE.picture);
+    const own = s.diagram(sources, { sourceKey: '/pictures/erd/own' });
     const ownSql = '-- T-1 users of the own part\nCREATE TABLE users (id INTEGER PRIMARY KEY);\n';
     const ownPicture = readSqlPicture([['db/own.sql', ownSql]], { ids: idFormat([['T', 'table']]), part: 'own' });
     ownPicture.checks.push(OWN_NOT_READ);
-    drawPicture(own.drawing, '05-erd', 'erd', 'own', { source: 'db/own.sql', ...ownPicture });
-    keep('05-erd', 'own', ownPicture.picture);
+    drawPicture(own.drawing, 'erd', 'erd', 'own', { source: 'db/own.sql', ...ownPicture });
+    keep('erd', 'own', ownPicture.picture);
     for (const { stage, kind, name, picture, checks, files } of SPLIT) {
       const split = s.diagram(sources, { stage, sourceKey: `/pictures/${stage}/split`, kind, name });
       drawPicture(split.drawing, stage, kind, 'split', { source: files[0][0], picture, checks });
@@ -331,7 +331,7 @@ describe('agent proposals', () => {
     }
     // A space whose stage 08 shows its item table, and whose other stages drew nothing.
     bare = s.project('bare');
-    bareItems = s.diagram(bare, { stage: '08-screen-states', sourceKey: '/items/08-screen-states', kind: 'item_table', name: 'Item table' });
+    bareItems = s.diagram(bare, { stage: 'wireframe', sourceKey: '/items/wireframe/screens', kind: 'item_table', name: 'Item table' });
   });
 
   after(async () => {
@@ -349,7 +349,7 @@ describe('agent proposals', () => {
     assert.deepEqual(answer.json, {
       id: idOf('np', set),
       part: 'nexus',
-      stage: '05-erd',
+      stage: 'erd',
       diagram: idOf('dg', erd.id),
       drawing: idOf('dw', erd.drawing),
       version: commits[2],
@@ -409,7 +409,7 @@ describe('agent proposals', () => {
       .replace(/^\| SCR-144#loading \|.*\n/m, '')
       .replace(/^(\| SCR-144#empty \|)[^|]*\|/m, '$1 A space with nothing drawn yet. |')
       .replace(/^(\| SCR-144#permission \|.*\n)/m, '$1| SCR-144#offline | The page says it is offline. | - |\n');
-    const answer = await propose({ ...flowProposal({ stage: '08-screen-states', items: ['SCR-144'] }), source_text: text });
+    const answer = await propose({ ...flowProposal({ stage: 'wireframe', items: ['SCR-144'] }), source_text: text });
     assert.equal(answer.status, 201);
     assert.deepEqual([answer.json.diagram, answer.json.changes], [idOf('dg', screen.id), [
       { op: 'add', element: 'SCR-144#offline', name: 'SCR-144#offline', target: null },
@@ -422,10 +422,10 @@ describe('agent proposals', () => {
     const broken = SCR_TEXT.replace(/^\| SCR-144#loading \|.*\n/m, '| SCR-144#loading | two cells |\n');
     const line = SCR_TEXT.split('\n').findIndex((each) => each.startsWith('| SCR-144#loading |')) + 1;
     const cases = [
-      [{ ...flowProposal({ stage: '08-screen-states', items: ['SCR-144'] }), source_text: broken }, `source_text does not draw at its line ${line}`],
+      [{ ...flowProposal({ stage: 'wireframe', items: ['SCR-144'] }), source_text: broken }, `source_text does not draw at its line ${line}`],
       [flowProposal({ source_text: '# FL-003 No flowchart here' }), 'source_text does not draw'],
       [{
-        ...flowProposal({ stage: '08-screen-states', items: ['SCR-144'] }),
+        ...flowProposal({ stage: 'wireframe', items: ['SCR-144'] }),
         source_text: `# SCR-144 Project\n\n| State | What | From |\n| --- | --- | --- |\n${Array.from({ length: 501 }, (_, n) => `| SCR-144#s${n} | x | - |`).join('\n')}\n`,
       }, 'source_text makes more than 500 changes'],
     ];
@@ -438,7 +438,7 @@ describe('agent proposals', () => {
 
   test('with source_text on stage 01, NEXUS reads the Markdown as the pinned hub does, and the differences become changes (TASK-470)', async () => {
     clock = START + 3 * MINUTE;
-    const domainAt = (extra) => sourceProposal({ stage: '01-domain', items: ['CTX-038'], ...extra });
+    const domainAt = (extra) => sourceProposal({ stage: 'domain', items: ['CTX-038'], ...extra });
     const renamed = DOMAIN_TEXT.replace('### CTX-038 Review\n', '### CTX-038 Review and proposals\n');
     assert.notEqual(renamed, DOMAIN_TEXT);
     const answer = await domainAt({ source_text: renamed });
@@ -464,11 +464,11 @@ describe('agent proposals', () => {
     const markdown = readFileSync(new URL('./context-view-domain.md', import.meta.url), 'utf8');
     const name = 'context-proposal';
     const space = s.project(name, { parts: ['nexus'] });
-    const board = s.diagram(space, { stage: '01-domain', sourceKey: '/pictures/01-domain/nexus', kind: 'ddd_board', name: 'DDD board' });
+    const board = s.diagram(space, { stage: 'domain', sourceKey: '/pictures/domain/nexus', kind: 'ddd_board', name: 'DDD board' });
     const parsed = readDomainPicture([[file, markdown]]);
-    drawPicture(board.drawing, '01-domain', 'ddd_board', 'nexus', { source: file, ...parsed });
-    s.document(space, '/pictures/01-domain/nexus', '01-domain', JSON.stringify(parsed.picture));
-    const make = (source_text) => propose({ part: 'nexus', stage: '01-domain', items: ['CTX-003'], reason: 'Check one card.', change: 'Review rules.', source_text }, { project: name });
+    drawPicture(board.drawing, 'domain', 'ddd_board', 'nexus', { source: file, ...parsed });
+    s.document(space, '/pictures/domain/nexus', 'domain', JSON.stringify(parsed.picture));
+    const make = (source_text) => propose({ part: 'nexus', stage: 'domain', items: ['CTX-003'], reason: 'Check one card.', change: 'Review rules.', source_text }, { project: name });
     // Retain old per-command aggregate keys in a simulated persisted drawing.
     const aggregates = db.prepare("SELECT element_key, name, parent_key, detail FROM elements WHERE drawing_id=? AND kind='aggregate'").all(board.drawing);
     db.prepare("DELETE FROM elements WHERE drawing_id=? AND kind='aggregate'").run(board.drawing);
@@ -488,25 +488,25 @@ describe('agent proposals', () => {
     const splitAt = (stage, items, path, text) => sourceProposal({ part: 'split', stage, items, source_path: path, source_text: text });
     const [domain, sql, yaml] = SPLIT.map((each) => Object.fromEntries(each.files));
     // Stage 01: a context of b.md renamed; a.md's context and stickies stay.
-    const board = await splitAt('01-domain', ['CTX-302'], 'docs/01-domain/b.md', domain['docs/01-domain/b.md'].replace('CTX-302 Billing', 'CTX-302 Payments'));
+    const board = await splitAt('domain', ['CTX-302'], 'docs/01-domain/b.md', domain['docs/01-domain/b.md'].replace('CTX-302 Billing', 'CTX-302 Payments'));
     assert.deepEqual([board.status, board.json.changes], [201, [{ op: 'rename', element: 'CTX-302', name: 'Payments', target: null }]]);
     // Stage 05: a table added to db/right.sql with a foreign key; the foreign key db/left.sql gives its table and the
     // unique index the hub left out of db/left.sql stay.
     const added = `${sql['db/right.sql']}-- TBL-303 extras\nCREATE TABLE extras (id INTEGER PRIMARY KEY, right_id INTEGER REFERENCES right_items (id));\n`;
-    const right = await splitAt('05-erd', ['TBL-302'], 'db/right.sql', added);
+    const right = await splitAt('erd', ['TBL-302'], 'db/right.sql', added);
     assert.deepEqual([right.status, right.json.changes], [201, [
       { op: 'add', element: 'TBL-303', name: 'extras', target: null },
       { op: 'connect', element: 'TBL-303', name: 'right_id', target: 'TBL-302' },
     ]]);
     // A table of db/left.sql renamed, the table its ALTER TABLE reaches in db/right.sql keeping its foreign key.
-    const left = await splitAt('05-erd', ['TBL-301'], 'db/left.sql', sql['db/left.sql'].replaceAll('left_items', 'left_rows'));
+    const left = await splitAt('erd', ['TBL-301'], 'db/left.sql', sql['db/left.sql'].replaceAll('left_items', 'left_rows'));
     assert.deepEqual([left.status, left.json.changes], [201, [{ op: 'rename', element: 'TBL-301', name: 'left_rows', target: null }]]);
     // Without the unique index, what the hub left out of it goes.
-    const index = await splitAt('05-erd', ['TBL-301'], 'db/left.sql', sql['db/left.sql'].replace(/CREATE UNIQUE INDEX[^\n]*\n/u, ''));
+    const index = await splitAt('erd', ['TBL-301'], 'db/left.sql', sql['db/left.sql'].replace(/CREATE UNIQUE INDEX[^\n]*\n/u, ''));
     assert.deepEqual([index.status, index.json.changes], [201, [{ op: 'remove', element: `statement:${SPLIT_LEFT_OUT}`, name: null, target: null }]]);
     // Stage 07: a screen added in a.yaml, which moves b.yaml's screens down the hub's list; they make no change.
     const screens = `${yaml['docs/07-sitemap/a.yaml']}    - id: SCR-305\n      name: Baskets\n`;
-    const sitemap = await splitAt('07-sitemap', ['SCR-301'], 'docs/07-sitemap/a.yaml', screens);
+    const sitemap = await splitAt('wireframe', ['SCR-301'], 'docs/07-sitemap/a.yaml', screens);
     assert.deepEqual([sitemap.status, sitemap.json.changes], [201, [
       { op: 'add', element: 'SCR-305', name: 'Baskets', target: null },
       { op: 'connect', element: 'SCR-301', name: 'Baskets', target: 'SCR-305' },
@@ -514,9 +514,9 @@ describe('agent proposals', () => {
     // A file left with none of its own entries still takes its place: what it gave the picture goes, and the other
     // file's entries stay.
     for (const [stage, path, text, gone, other] of [
-      ['01-domain', 'docs/01-domain/b.md', '# Billing\n\nNot yet.\n', 'CTX-302', 'CTX-301'],
-      ['05-erd', 'db/right.sql', '-- no table yet\n', 'TBL-302', 'TBL-301'],
-      ['07-sitemap', 'docs/07-sitemap/b.yaml', '# no screen yet\n', 'SCR-303', 'SCR-301'],
+      ['domain', 'docs/01-domain/b.md', '# Billing\n\nNot yet.\n', 'CTX-302', 'CTX-301'],
+      ['erd', 'db/right.sql', '-- no table yet\n', 'TBL-302', 'TBL-301'],
+      ['wireframe', 'docs/07-sitemap/b.yaml', '# no screen yet\n', 'SCR-303', 'SCR-301'],
     ]) {
       const emptied = await splitAt(stage, [gone], path, text);
       assert.equal(emptied.status, 201, path);
@@ -526,7 +526,7 @@ describe('agent proposals', () => {
     // Each file as it is makes no change.
     for (const { stage, files } of SPLIT) {
       for (const [path, text] of files) {
-        const items = [{ '01-domain': 'CTX-301', '05-erd': 'TBL-301', '07-sitemap': 'SCR-301' }[stage]];
+        const items = [{ 'domain': 'CTX-301', 'erd': 'TBL-301', 'wireframe': 'SCR-301' }[stage]];
         const same = await splitAt(stage, items, path, text);
         assert.deepEqual([same.status, same.json.changes], [201, []], path);
       }
@@ -536,11 +536,11 @@ describe('agent proposals', () => {
   test('a text with a byte order mark reads as the hub reads the same file in a push, on a drawing of one file and of several (TASK-470)', async () => {
     clock = START + 3 * MINUTE;
     // The hub decodes a push's files as utf-8-sig, so each file as it is, with a byte order mark, makes no change.
-    const one = await sourceProposal({ stage: '01-domain', items: ['CTX-038'], source_text: `\uFEFF${DOMAIN_TEXT}` });
+    const one = await sourceProposal({ stage: 'domain', items: ['CTX-038'], source_text: `\uFEFF${DOMAIN_TEXT}` });
     assert.deepEqual([one.status, one.json.changes], [201, []]);
     for (const { stage, files } of SPLIT) {
       for (const [path, text] of files) {
-        const items = [{ '01-domain': 'CTX-301', '05-erd': 'TBL-301', '07-sitemap': 'SCR-301' }[stage]];
+        const items = [{ 'domain': 'CTX-301', 'erd': 'TBL-301', 'wireframe': 'SCR-301' }[stage]];
         const marked = await sourceProposal({ part: 'split', stage, items, source_path: path, source_text: `\uFEFF${text}` });
         assert.deepEqual([marked.status, marked.json.changes], [201, []], path);
       }
@@ -582,23 +582,23 @@ describe('agent proposals', () => {
     const unknown = 'source_path names no file the drawing reads';
     for (const [body, options, detail] of [
       [{ part: 'split', items: ['TBL-301'], source_text: SPLIT_SQL[0][1] }, { project: sources.name }, needed],
-      [{ part: 'split', stage: '01-domain', items: ['CTX-301'], source_text: SPLIT_DOMAIN[0][1] }, { project: sources.name }, needed],
-      [{ part: 'split', stage: '07-sitemap', items: ['SCR-301'], source_text: SPLIT_YAML[0][1] }, { project: sources.name }, needed],
+      [{ part: 'split', stage: 'domain', items: ['CTX-301'], source_text: SPLIT_DOMAIN[0][1] }, { project: sources.name }, needed],
+      [{ part: 'split', stage: 'wireframe', items: ['SCR-301'], source_text: SPLIT_YAML[0][1] }, { project: sources.name }, needed],
       [{ part: 'split', items: ['TBL-301'], source_text: SPLIT_SQL[0][1], source_path: 'db/other.sql' }, { project: sources.name }, unknown],
       // A path that differs from the file only in case, or that names the picture's key.
       [{ part: 'split', items: ['TBL-301'], source_text: SPLIT_SQL[0][1], source_path: 'db/LEFT.sql' }, { project: sources.name }, unknown],
-      [{ part: 'split', items: ['TBL-301'], source_text: SPLIT_SQL[0][1], source_path: '/pictures/05-erd/split' }, { project: sources.name }, unknown],
+      [{ part: 'split', items: ['TBL-301'], source_text: SPLIT_SQL[0][1], source_path: '/pictures/erd/split' }, { project: sources.name }, unknown],
       // A file the hub did not read, of which the drawing holds only the hub's warning.
       [{ part: 'own', items: ['T-1'], source_text: '-- T-1 users\nCREATE TABLE users (id INTEGER PRIMARY KEY);\n', source_path: 'db/zz.sql' }, { project: sources.name }, unknown],
       // A drawing of one file, and one whose elements name no file.
       [{ items: ['TBL-169'], source_text: SQL_TEXT, source_path: 'db/other.sql' }, { project: sources.name }, unknown],
-      [{ stage: '01-domain', items: ['CTX-038'], source_text: '### CTX-038 Review\n', source_path: DOMAIN_FILE }, {}, unknown],
+      [{ stage: 'domain', items: ['CTX-038'], source_text: '### CTX-038 Review\n', source_path: DOMAIN_FILE }, {}, unknown],
       // Stage 03 and 08 draw the file at the diagram's key.
-      [{ stage: '03-user-flow', items: ['FL-003'], source_text: FL3_TEXT, source_path: flow('FL-020') }, {}, unknown],
-      [{ stage: '08-screen-states', items: ['SCR-144'], source_text: SCR_TEXT, source_path: 'docs/08-screens/SCR-145.md' }, {}, unknown],
+      [{ stage: 'user-flow', items: ['FL-003'], source_text: FL3_TEXT, source_path: flow('FL-020') }, {}, unknown],
+      [{ stage: 'wireframe', items: ['SCR-144'], source_text: SCR_TEXT, source_path: 'docs/08-screens/SCR-145.md' }, {}, unknown],
     ]) {
       const refused = await propose({ ...erdProposal(), ...body }, options);
-      const where = `${body.stage ?? '05-erd'} ${body.source_path ?? 'no path'}`;
+      const where = `${body.stage ?? 'erd'} ${body.source_path ?? 'no path'}`;
       assert.deepEqual([refused.status, refused.json.code, refused.json.field, refused.json.detail], [400, 'invalid_request', 'source_path', detail], where);
       assert.equal(refused.text.includes(body.source_text.trim().split('\n')[0]), false, where);
     }
@@ -634,16 +634,16 @@ describe('agent proposals', () => {
   test('with source_text on stage 07, NEXUS reads the YAML as the pinned hub does: a moved screen moves its line (TASK-466)', async () => {
     clock = START + 3 * MINUTE;
     assert.ok(YAML_PROPOSED.includes('\n        - id: SCR-146\n          name: Changes since confirmation\n'));
-    const answer = await sourceProposal({ stage: '07-sitemap', items: ['SCR-146'], source_text: YAML_PROPOSED });
+    const answer = await sourceProposal({ stage: 'wireframe', items: ['SCR-146'], source_text: YAML_PROPOSED });
     assert.equal(answer.status, 201);
     assert.deepEqual([answer.json.items, answer.json.changes], [['SCR-146'], YAML_CHANGES]);
-    const same = await sourceProposal({ stage: '07-sitemap', items: ['SCR-146'], source_text: `${YAML_TEXT}# a comment\n` });
+    const same = await sourceProposal({ stage: 'wireframe', items: ['SCR-146'], source_text: `${YAML_TEXT}# a comment\n` });
     assert.deepEqual([same.status, same.json.changes], [201, []]);
   });
 
   test('SQL that reads no table, YAML that reads no screen or does not read, get invalid_request on source_text (TASK-466)', async () => {
     const sets = count('change_sets');
-    const sitemapAt = (text) => ({ stage: '07-sitemap', items: ['SCR-146'], source_text: text });
+    const sitemapAt = (text) => ({ stage: 'wireframe', items: ['SCR-146'], source_text: text });
     for (const [body, detail] of [
       [{ source_text: 'INSERT INTO request_keys VALUES (1);\nCREATE VIEW v AS SELECT 1;\n' }, 'source_text reads no table'],
       [sitemapAt('# no screen here\n---\n'), 'source_text reads no screen'],
@@ -662,9 +662,9 @@ describe('agent proposals', () => {
   test('stage 09, and a stage or diagram with no drawn picture, are refused, and nothing is written (SPEC-018)', async () => {
     const sets = count('change_sets');
     const threads = count('comment_threads');
-    const mockup = await propose(flowProposal({ stage: '09-mockup', items: ['TOKEN-1'] }));
+    const mockup = await propose(flowProposal({ stage: 'mockup', items: ['TOKEN-1'] }));
     assert.deepEqual([mockup.status, mockup.json.code, mockup.json.field], [400, 'invalid_request', 'stage']);
-    for (const stage of ['02-prd', '06-api', '14-later']) {
+    for (const stage of ['requirements', 'api', '14-later']) {
       const refused = await propose(flowProposal({ stage }));
       assert.deepEqual([refused.status, refused.json.code, refused.json.field], [400, 'invalid_request', 'stage'], stage);
     }
@@ -673,8 +673,8 @@ describe('agent proposals', () => {
       [flowProposal({ stage: '07-sitemap', items: ['SCR-142'] }), {}],
       [flowProposal({ stage: '07-sitemap', items: ['SCR-142'], diagram: idOf('dg', sitemap.id) }), {}],
       // A stage shown as its item table, by items and named; and a stage that drew nothing.
-      [flowProposal({ part: '', stage: '08-screen-states', items: ['SCR-144'] }), { project: 'bare' }],
-      [flowProposal({ part: '', stage: '08-screen-states', items: ['SCR-144'], diagram: idOf('dg', bareItems.id) }), { project: 'bare' }],
+      [flowProposal({ part: '', stage: 'wireframe', items: ['SCR-144'] }), { project: 'bare' }],
+      [flowProposal({ part: '', stage: 'wireframe', items: ['SCR-144'], diagram: idOf('dg', bareItems.id) }), { project: 'bare' }],
       [erdProposal({ part: '' }), { project: 'bare' }],
     ];
     for (const [body, options] of refusals) {
@@ -994,7 +994,7 @@ describe('agent proposals', () => {
     t.after(() => other.close());
     const headers = { ...failing.agent.headers, 'Content-Type': 'application/json', 'Nexus-Session': S1 };
     const sent = [
-      ['makeProposal', '/api/spaces/broken/proposals', { part: '', stage: '05-erd', items: ['TBL-146'], reason: 'x', change: 'y' }],
+      ['makeProposal', '/api/spaces/broken/proposals', { part: '', stage: 'erd', items: ['TBL-146'], reason: 'x', change: 'y' }],
       ['withdrawProposal', `/api/spaces/broken/proposals/${idOf('np', proposed)}/withdraw`, {}],
     ];
     for (const [action, path, body] of sent) {

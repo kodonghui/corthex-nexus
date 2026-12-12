@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // Snapshot intake (TASK-418; SPEC-001, SPEC-002, SPEC-014, REQ-077, rule 5): the hub's push (API-242) and the held
 // commit (API-243), with corthex-hub/0.2 and 0.3 snapshots of this repository that test/snapshots.js builds when the
 // tests run. Secret-looking and email-looking values are made at run time from parts; no test holds one as a literal.
@@ -26,6 +27,7 @@ const START = Date.parse('2026-11-23T01:00:00.000Z');
 const MiB = 1024 * 1024;
 const JSON_TYPE = { 'Content-Type': 'application/json' };
 const FORMATS = [FORMAT_02, FORMAT_03];
+const SUPPORTED = [...FORMATS, 'corthex-hub/0.4'];
 const SNAPSHOT_SCHEMA = { $ref: '#/components/schemas/Snapshot' };
 const KEYED = new Set(['03-user-flow', '08-screen-states', '09-mockup']);
 const STAGES = ['01-domain', '02-prd', '03-user-flow', '04-functional-spec', '05-erd', '06-api', '07-sitemap',
@@ -170,18 +172,22 @@ describe('snapshot intake', () => {
   ).all(name).map((row) => ({ ...row }));
   // The documents a snapshot of the project keeps, by name: { stage, text }.
   const kept = (name, revision) => new Map(db().prepare(
-    `SELECT f.path, f.stage, b.body, b.bytes, b.sha256 FROM snapshot_files f JOIN document_blobs b ON b.sha256 = f.blob_sha256
+    `SELECT f.path, f.stage, f.legacy_stage, f.legacy_path, b.body, b.bytes, b.sha256 FROM snapshot_files f JOIN document_blobs b ON b.sha256 = f.blob_sha256
      JOIN snapshots s ON s.id = f.snapshot_id JOIN project_spaces p ON p.id = s.project_id WHERE p.name = ? AND s.revision = ?`,
   ).all(name, revision).map((row) => {
     assert.equal(row.sha256, sha256(row.body));
     assert.equal(row.bytes, Buffer.byteLength(row.body));
-    return [row.path, { stage: row.stage, text: row.body }];
+    if (row.legacy_stage) {
+      assert.equal(row.stage, canonicalStage(row.legacy_stage));
+      assert.equal(row.path, canonicalSourceKey(row.legacy_stage, row.legacy_path));
+    }
+    return [row.legacy_path ?? row.path, { stage: row.legacy_stage ?? row.stage, text: row.body }];
   }));
   const counts = () => Object.fromEntries(['project_spaces', 'snapshots', 'snapshot_files', 'document_blobs']
     .map((table) => [table, Number(db().prepare(`SELECT count(*) AS n FROM ${table}`).get().n)]));
 
   const heldAnswer = (name, commit, revision, format) => ({
-    project: name, default_commit: commit, revision, formats: FORMATS, format,
+    project: name, default_commit: commit, revision, formats: SUPPORTED, format,
   });
 
   test('the first send creates the space and keeps the snapshot, its documents and the held commit with its format', async () => {
@@ -381,8 +387,8 @@ describe('snapshot intake', () => {
       const answer = await push(snapshot);
       assert.equal(answer.status, 201);
       assert.deepEqual(answer.json.refused, [
-        { part: 'nexus', stage: '05-erd', where: 'db/nexus.sql', why: 'secret' },
-        { part: '', stage: '02-prd', where: 'docs/02-prd/requirements.md', why: 'email' },
+        { part: 'nexus', stage: 'erd', where: 'db/nexus.sql', why: 'secret' },
+        { part: '', stage: 'requirements', where: 'docs/02-prd/requirements.md', why: 'email' },
       ]);
       const expected = documentsOf(snapshot);
       expected.delete('/pictures/05-erd/nexus');
@@ -408,7 +414,7 @@ describe('snapshot intake', () => {
       // In the order of the snapshot's pictures.
       const why = new Map(leaks.map(([picture, , kind]) => [picture, kind]));
       assert.deepEqual(answer.json.refused, snapshot.pictures.filter((picture) => why.has(picture))
-        .map((picture) => ({ part: picture.part, stage: picture.stage, where: picture.key, why: why.get(picture) })));
+        .map((picture) => ({ part: picture.part, stage: canonicalStage(picture.stage), where: picture.key, why: why.get(picture) })));
       const documents = kept(name, 1);
       for (const [picture] of leaks) assert.equal(documents.has(picture.key), false);
       assert.equal(documents.size, documentsOf(snapshot).size - leaks.length);
@@ -423,7 +429,7 @@ describe('snapshot intake', () => {
       const mockup = snapshot.pictures.find((picture) => picture.stage === '09-mockup');
       mockup.source.text += `<!-- ${marker} ${email} -->`;
       const answer = await push(snapshot);
-      assert.deepEqual(answer.json.refused, [{ part: 'nexus', stage: '09-mockup', where: mockup.key, why: 'email' }]);
+      assert.deepEqual(answer.json.refused, [{ part: 'nexus', stage: 'mockup', where: mockup.key, why: 'email' }]);
       assert.equal(kept(name, 1).has(mockup.key), false);
       assert.deepEqual((await held(name)).json.format, FORMAT_03);
     });
@@ -464,12 +470,12 @@ describe('snapshot intake', () => {
 
   test('an unknown format gets unsupported_format, naming the formats NEXUS takes', async () => {
     const before = counts();
-    for (const format of ['corthex-hub/0.1', 'corthex-hub/0.4', 'corthex-hub/1.0', 'corthex-nexus/0.3', '']) {
+    for (const format of ['corthex-hub/0.1', 'corthex-hub/0.5', 'corthex-hub/1.0', 'corthex-nexus/0.3', '']) {
       const snapshot = repositorySnapshot(FORMAT_03, { name: 'unknown-format' });
       snapshot.schema = format;
       const answer = await push(snapshot);
-      assert.deepEqual([answer.status, answer.json.code, answer.json.versions], [400, 'unsupported_format', FORMATS], format);
-      assert.equal(answer.json.detail, 'NEXUS takes the snapshot formats corthex-hub/0.2 and corthex-hub/0.3');
+      assert.deepEqual([answer.status, answer.json.code, answer.json.versions], [400, 'unsupported_format', SUPPORTED], format);
+      assert.equal(answer.json.detail, 'NEXUS takes the snapshot formats corthex-hub/0.2 and corthex-hub/0.3 and corthex-hub/0.4');
     }
     assert.deepEqual(counts(), before);
   });

@@ -120,16 +120,18 @@ node src/main.js
 
 ## 스냅숏 받기
 
+**현재 수신 서버.** [15단계 스냅샷 호환](../docs/11-development/stage-key-compatibility.ko.md)에 0.4 계약, 단계 별칭, 승인 보존, 이전과 되돌리기를 적었어요. 아래의 이전 태스크 기록에 있는 번호 단계 이름은 당시 범위를 가리켜요.
+
 hub는 프로젝트마다 스냅숏을 push로 보내고, push하기 전마다 NEXUS가 보유한 커밋을 읽어요(`src/snapshots.js`, `src/snapshot.js`; SPEC-001, SPEC-002, SPEC-014). 둘 다 에이전트 오퍼레이션이에요. 프로젝트는 TBL-147 `project_spaces`의 행이고, 저장한 스냅숏은 저마다 TBL-148 `snapshots`의 행이에요. 스냅숏이 담은 내용은 TBL-149 `document_blobs`와 TBL-150 `snapshot_files`에 저장해요.
 
-- **형식.** NEXUS는 스냅숏의 `schema`가 가리키는 스냅숏 형식 `corthex-hub/0.2`와 `corthex-hub/0.3`을 받아요. 그 밖의 형식은 `versions`와 함께 `unsupported_format`(400)이에요. 0.2는 01, 05, 07단계의 그림을 실어요. 0.3은 여기에 03, 08, 09단계의 파일마다 그림 하나를 더하고, 파일의 경로를 `key`로, 파일의 전체 텍스트를 `source.text`로 실어요.
+- **형식.** NEXUS는 `schema`가 가리키는 `corthex-hub/0.2`·`0.3`·`0.4`를 받아요. 그 밖의 형식은 `versions`와 함께 `unsupported_format`(400)이에요. 0.2는 처음의 해석한 그림을 싣고 0.3은 키가 있는 파일을 더해요. 0.4는 15개의 새 키를 쓰고 키가 없는 사이트맵과 키가 있는 와이어프레임 파일을 구분하며 통합 명세 문서를 더해요. 옛 전송 형식 두 가지도 유지해요.
 - **push**(API-242, `POST /api/snapshots`, 본문 8 MiB까지). 스냅숏을 계약의 `Snapshot` 스키마로, 그 형식의 규칙까지 검사하고, 이어서 NEXUS가 저장하려고 더한 규칙으로 검사해요. 커밋은 고정한 hub가 보내는 자리인 `repos["."].default.commit`에 있어야 하고, `repos["."].url`이 있으면 https 주소여야 해요. 그림마다 그 커밋의 그림이어야 하고, `project.parts`가 적은 part이거나 part가 없어야 해요. 01, 05, 07단계는 단계와 part마다 그림 하나, 03, 08, 09단계는 파일마다 그림 하나예요. 키는 저장소 안의 경로여야 하고, JSON은 100단계보다 깊게 중첩되면 안 돼요. 규칙을 어기면 `invalid_snapshot`(400)이고, `field`가 어디인지 알려요. 값은 적지 않아요. `Idempotency-Key`를 보낸 push는 `invalid_request`예요. hub는 이 헤더를 보내지 않고, NEXUS는 같은 커밋이 다시 오는 것으로 반복을 알아보기 때문이에요.
 - **첫 전송**은 프로젝트의 공간을 만들고, 스냅숏의 커밋을 보유 커밋으로, 스냅숏을 리비전 1로 저장해요(SPEC-002). 응답은 201과 `created` true예요. 고정한 hub는 사용자가 동의한 뒤에만(`push --first`) 첫 전송을 보내요. 첫 전송 두 개가 한꺼번에 오면 하나씩 차례로 실행되므로, 두 번째는 같은 커밋이에요.
 - **다음 커밋**은 `replaces`에 보유 커밋을 적어야 해요(REQ-002). 적지 않으면 `held_commit`과 함께 `commit_not_replaced`(409)예요. 다음 커밋은 다음 리비전이자 보유 커밋이 되고, `replaced`가 그 앞의 커밋을 알려요.
 - **앞선 리비전에서 보유했던 커밋**은 그 `revision`과 함께 `older_snapshot`(409)이에요.
-- **보유 커밋이 다시 오면** 같은 리비전이고, 아무것도 다시 저장하지 않아요. 응답은 200과 `same_commit` true예요. 0.2 뒤의 0.3처럼 처음 받은 형식보다 새 형식이면 그 리비전을 채워요. 앞선 형식이 싣지 않던 그림 파일을 저장하고, 보유 커밋의 형식이 새 형식이 돼요. 리비전의 나머지는 처음 저장한 그대로예요.
+- **보유 커밋이 다시 오면** 같은 리비전이에요. 응답은 200과 `same_commit` true예요. 새 형식은 빠진 원본으로 그 리비전을 채워요. 0.4는 현재 메타데이터도 이전 나머지 문서 옆의 `/snapshot/0.4`에 저장해요. 이전 그림 문서를 덮어쓰지 않으며 같은 커밋의 키 있는 파일 원문이 모순되면 거절해요. 이미 보관한 해석 그림과 경고는 처음 저장한 그대로 유지해요.
 - **다른 저장소.** `repos["."].url`이 프로젝트의 저장소가 아닌 스냅숏은 `repository_mismatch`(409)예요. 프로젝트에 저장소가 있는데 이 값이 없는 스냅숏도 마찬가지예요.
-- **보유 커밋**(API-243, `GET /api/snapshots/{project}/held`)은 `default_commit`, 그 `revision`, 그 커밋이 온 `format`, NEXUS가 받는 `formats`로 응답해요. 그래서 hub는 같은 커밋을 새 형식으로 다시 보낼지 알 수 있어요. 공간이 없는 프로젝트는 `project_not_found`예요.
+- **보유 커밋**(API-243, `GET /api/snapshots/{project}/held`)은 `default_commit`, 그 `revision`, 보유한 `format`, 지원하는 `formats`로 응답해요. 인증된 없는 프로젝트의 `project_not_found`(404)도 지원 형식을 알려요. 고정한 허브는 새 구조의 첫 전송에 0.4 지원과 `--first`가 모두 필요해요.
 
 거절한 push는 쓰기의 트랜잭션 안에서 실행되므로 아무것도 바꾸지 않아요.
 
@@ -137,18 +139,18 @@ hub는 프로젝트마다 스냅숏을 push로 보내고, push하기 전마다 N
 
 | 경로 | 단계 | 텍스트 |
 | --- | --- | --- |
-| 그림의 `key` | 03, 08, 09 | 파일의 전체 텍스트, `source.text` |
-| `/pictures/<stage>`, part가 있으면 `/pictures/<stage>/<part>` | 01, 05, 07 | hub가 파싱한 그림 `source`의 JSON |
+| 그림의 `key` | user-flow, wireframe, integration, mockup | 파일의 전체 텍스트, `source.text` |
+| `/pictures/<stage>`, part가 있으면 `/pictures/<stage>/<part>` | domain, erd, wireframe | hub가 파싱한 그림 `source`의 JSON |
 | `/items/<stage>` | 그 단계 | 그 단계에 속한 스냅숏 항목의 JSON 배열. 항목이 있는 단계마다, 그리고 hub가 읽었다고 단계 기록이 적은 단계(`read`가 true)마다 있고, 항목이 없으면 빈 배열이에요. 잘린 스냅숏에서는 빈 배열을 두지 않아요 |
 | `/snapshot` | 없음 | 나머지를 받은 그대로: 다른 모든 필드, 원본을 뺀 그림(파일의 그림은 원본에서 `text` 밖의 멤버를 지녀요), 단계가 없는 항목 |
 
-스키마는 NEXUS가 읽는 필드만 적고, 다른 필드는 받은 그대로 저장한다고 말해요. `/snapshot`이 그 필드를 저장하고, 프로젝트의 title과 parts도 그 안에 있어요. 키는 `/`로 시작하지 않으므로 두 종류의 이름은 서로 만나지 않아요.
+서버 생성 경로와 단계 열에는 새 키를 쓰며 옛 경로와 범위를 따로 보존해요. 옛 화면 정의 항목 표는 별도의 `/items/wireframe/screens` 경로를 사용해요. 스키마는 NEXUS가 읽는 필드만 적고, 다른 필드는 받은 그대로 저장한다고 말해요. `/snapshot`이 그 필드를 저장하고, 프로젝트의 title과 parts도 그 안에 있어요. 키는 `/`로 시작하지 않으므로 두 종류의 이름은 서로 만나지 않아요.
 
 **시크릿과 이메일 주소**(REQ-077, `src/sensitive.js`). 텍스트에 시크릿(OpenAI 방식, GitHub, Slack, AWS 키, 또는 개인 키의 첫 줄)이나 이메일 주소로 보이는 것이 든 문서는 저장하지 않아요. 응답의 `refused`가 그 문서의 part, 단계, 출처(키, 또는 스냅숏의 단계 기록이 적은 그 단계의 원본), `why`(`secret`이나 `email`)를 500개까지 알려요. 패턴은 고정한 hub의 것과 같아요. hub는 보내기 전에 모든 텍스트를 가리므로, NEXUS가 빼는 것은 hub가 가리는 것보다 많지 않아요. 나머지 문서인 `/snapshot`에는 이름을 댈 단계가 없어요. 그래서 다른 필드에 그런 텍스트가 든 스냅숏은 그 필드를 적은 `invalid_snapshot`이에요. hub는 이런 스냅숏을 보내지 않아요. 어떤 응답이나 테이블에도 저장하지 않은 문서의 텍스트나 그 안에서 찾은 값이 들어가지 않고, 어떤 로그 줄에도 그 경로까지 들어가지 않아요(규칙 5).
 
 **그리기.** push는 스냅숏을 저장한 뒤 같은 트랜잭션 안에서 [그리기](#그리기)에 적은 대로 그려요. 응답의 `diagrams`와 `failures`가 무엇을 그렸는지 알려요. 같은 커밋이 같은 형식이나 더 오래된 형식으로 다시 오면 아무것도 그리지 않고, 모든 다이어그램이 `unchanged`예요. 다만 push의 원본이 실패했거나 빠진 다이어그램은 `failed`이고([그리기](#그리기) 참고), `failures`에 다시 적어요. 그린 뒤에 바뀌는 것은 [그린 뒤](#그린-뒤)에 적었고, 응답은 그것을 `confirmations_invalidated`, `change_sets_reflected`, `threads_moved`로 세어요.
 
-`test/snapshots.test.js`는 테스트를 실행할 때 `test/snapshots.js`가 이 저장소의 파일로 만드는 0.2와 0.3 스냅숏을 보내요. 그래서 Git에 스냅숏 파일을 두지 않아요. 서버 테스트는 Node만으로 실행하므로 0.2도 고정한 hub가 아니라 스키마로 만들어요. 시크릿이나 이메일 주소로 보이는 값은 모두 실행할 때 조각을 이어 만들어요. 이 테스트의 push는 `test/drawers.js`의 테스트용 그리기 함수로 그리므로, 응답이 다이어그램 수를 세요.
+`test/snapshots.test.js`는 테스트를 실행할 때 `test/snapshots.js`가 이 저장소의 파일로 만드는 0.2와 0.3 스냅숏을 보내요. 그래서 실제 저장소의 스냅숏 파일을 Git에 두지 않아요. 고정한 허브 계약의 시험 입력은 `test/fixtures/hub04/`에 둬요. 서버 테스트는 Node만으로 실행하므로 0.2도 고정한 hub가 아니라 스키마로 만들어요. 시크릿이나 이메일 주소로 보이는 값은 모두 실행할 때 조각을 이어 만들어요. 이 테스트의 push는 `test/drawers.js`의 테스트용 그리기 함수로 그리므로, 응답이 다이어그램 수를 세요.
 
 ## 그리기
 

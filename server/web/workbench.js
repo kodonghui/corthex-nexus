@@ -231,7 +231,7 @@ function build(ctx, row) {
     state.pictureBox,
   ];
   const panel = [...changes.sections];
-  if (diagram.kind === 'mockup') {
+  if (['mockup', 'wireframe_page'].includes(diagram.kind)) {
     state.frame?.end();
     state.frame = mockupFrame({ diagram, shell: ctx.shell });
     fill(state.pictureBox, state.frame.element);
@@ -239,7 +239,7 @@ function build(ctx, row) {
     // 그림", above its confirmation (changes.js); on a phone under the frame.
     const tokens = h('div', { class: 'tokens', on: { keydown: (event) => escape(state, event) } });
     state.tokenBox = tokens;
-    if (state.phone) body.push(tokens);
+    if (state.phone && diagram.kind === 'mockup') body.push(tokens);
     panel.push(h('section', { class: 'panel' }, h('div', { class: 'ph' }, h('h2', {}, WORKBENCH_WORDS.proposals)),
       h('p', { class: 'sec' }, WORKBENCH_WORDS.noProposals)));
   }
@@ -353,8 +353,8 @@ function drawPicture(state) {
   const kept = before !== undefined && before.isConnected !== false && state.scrolled === diagram.id;
   const scroll = kept ? { left: before.scrollLeft, top: before.scrollTop } : null;
   state.view = view;
-  if (diagram.kind === 'mockup') {
-    if (state.tokenBox !== null) fill(state.tokenBox, tokenList(view));
+  if (['mockup', 'wireframe_page'].includes(diagram.kind)) {
+    if (diagram.kind === 'mockup' && state.tokenBox !== null) fill(state.tokenBox, tokenList(view));
   } else {
     const tabs = diagram.kind === 'ddd_board' ? domainTabs(state.domainView, (next) => {
       if (state.domainView === next) return;

@@ -1,3 +1,4 @@
+import { canonicalStage, canonicalSourceKey } from '../web/stage-keys.js';
 // The item-table drawer (TASK-423; SPEC-005, SPEC-010, SPEC-027; TBL-151, TBL-152, TBL-153): a stage's items drawn as
 // a table, one row for each item, and when a stage of 03, 08 or 09 shows its table. The done condition: stage 02 of
 // this repository shows one row per requirement; removed items come last, marked; when pictures come, the table is
@@ -199,7 +200,7 @@ describe('item tables through the push', () => {
 
   const diagram = (name, source) => db.prepare(
     'SELECT d.* FROM diagrams d JOIN project_spaces p ON p.id = d.project_id WHERE p.name = ? AND d.source_key = ?',
-  ).get(name, source);
+  ).get(name, canonicalSourceKey(/^\/(?:items|pictures)\/([^/]+)/.exec(source)?.[1], source));
   const drawings = (diagramId) => db.prepare('SELECT * FROM drawings WHERE diagram_id = ? ORDER BY id').all(diagramId);
   const elements = (drawingId) => db.prepare(
     'SELECT element_key, trace_id, kind, name, parent_key, status, detail FROM elements WHERE drawing_id = ? ORDER BY id',
@@ -210,9 +211,9 @@ describe('item tables through the push', () => {
   const live = (name, stage) => db.prepare(
     `SELECT count(*) AS n FROM diagrams d JOIN project_spaces p ON p.id = d.project_id
      WHERE p.name = ? AND d.stage = ? AND d.kind <> 'item_table' AND d.removed_at IS NULL`,
-  ).get(name, stage).n;
+  ).get(name, canonicalStage(stage)).n;
   // The diagrams the project read lists for a stage, in their order: [kind, removed, open threads].
-  const listed = (name, stage) => readProject(db, name).stages.filter((row) => row.stage === stage)
+  const listed = (name, stage) => readProject(db, name).stages.filter((row) => row.stage === canonicalStage(stage))
     .flatMap((row) => row.diagrams.map((summary) => [summary.kind, summary.removed, summary.open_threads]));
 
   test('the push draws this repository\'s stage 02 with the server\'s own drawer: one row per requirement', async () => {
@@ -223,7 +224,7 @@ describe('item tables through the push', () => {
     const answer = await push(own, snapshot);
     assert.deepEqual(answer.failures, []);
     const table = diagram(name, '/items/02-prd');
-    assert.deepEqual([table.kind, table.name, table.stage, table.removed_at], ['item_table', 'Item table', '02-prd', null]);
+    assert.deepEqual([table.kind, table.name, table.stage, table.removed_at], ['item_table', 'Item table', 'requirements', null]);
     const [drawing, ...others] = drawings(table.id);
     assert.deepEqual([drawing.status, others], ['drawn', []]);
     const rows = elements(drawing.id);

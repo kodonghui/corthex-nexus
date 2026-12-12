@@ -35,8 +35,10 @@ export const PREVIEW_DEVICE_WIDTH = 824;
 
 export function mockupFrame({ diagram, shell, review = null, large = false, onEscape }) {
   const path = pagePath(diagram.project, diagram.id);
+  const subject = diagram.kind === 'wireframe_page' ? '와이어프레임' : '목업';
+  const words = Object.fromEntries(Object.entries(FRAME_WORDS).map(([key, text]) => [key, text.replaceAll('목업', subject)]));
   const framedPath = path + (review ? '?review=1' : '?preview=1');
-  const largeHref = pictureHref(diagram.project, diagram.part ?? '', diagram.stage ?? '09-mockup', diagram.id) + '&preview=large';
+  const largeHref = pictureHref(diagram.project, diagram.part ?? '', diagram.stage ?? 'mockup', diagram.id) + '&preview=large';
   let frameWindow = null;
   let placing = false;
   let pins = [];
@@ -72,16 +74,16 @@ export function mockupFrame({ diagram, shell, review = null, large = false, onEs
   globalThis.addEventListener?.('message', receive);
   const notice = h('div', { class: 'frame-note' });
   const slot = h('div', { class: 'frame-slot' }, h('span', { class: 'sk frame', 'aria-hidden': 'true' }));
-  const percent = h('output', { 'aria-label': '목업 배율' }, '100%');
-  const scrollPosition = h('progress', { class: 'frame-scroll-position', max: '1', value: '0', 'aria-label': '목업 세로 스크롤 위치', hidden: true });
+  const percent = h('output', { 'aria-label': subject + ' 배율' }, '100%');
+  const scrollPosition = h('progress', { class: 'frame-scroll-position', max: '1', value: '0', 'aria-label': subject + ' 세로 스크롤 위치', hidden: true });
   const mode = (label, value) => h('button', { class: 'btn tertiary', type: 'button', 'aria-pressed': String(fit === value), disabled: value && !canFit,
     on: { click: () => { fit = value; resize(); } } }, label);
   const original = mode('100%', false);
   const fitted = mode('너비에 맞춤', true);
-  const group = h('div', { class: 'isolated', 'data-preview-large': large ? '' : null, role: 'group', 'aria-label': FRAME_WORDS.group },
-    h('div', { class: 'isobar' }, h('span', { class: 'tag gray' }, FRAME_WORDS.tag), h('span', {}, FRAME_WORDS.bar)),
+  const group = h('div', { class: 'isolated', 'data-preview-large': large ? '' : null, role: 'group', 'aria-label': words.group },
+    h('div', { class: 'isobar' }, h('span', { class: 'tag gray' }, words.tag), h('span', {}, words.bar)),
     notice,
-    h('div', { class: 'frame-controls', 'aria-label': '목업 미리보기 크기' }, original, fitted, percent,
+    h('div', { class: 'frame-controls', 'aria-label': subject + ' 미리보기 크기' }, original, fitted, percent,
       h('a', { class: 'btn tertiary', href: largeHref, target: '_blank', rel: 'noopener' }, '새 창에서 크게')),
     scrollPosition, slot);
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
@@ -138,7 +140,7 @@ export function mockupFrame({ diagram, shell, review = null, large = false, onEs
       scrollPosition.hidden = true;
       if (!reopened) {
         reopened = true;
-        notice.replaceChildren(h('div', { class: 'nt warn', role: 'status' }, h('div', { class: 'b' }, h('b', {}, FRAME_WORDS.reopened))));
+        notice.replaceChildren(h('div', { class: 'nt warn', role: 'status' }, h('div', { class: 'b' }, h('b', {}, words.reopened))));
         own = true;
         iframe.setAttribute('src', framedPath);
         return;
@@ -152,8 +154,8 @@ export function mockupFrame({ diagram, shell, review = null, large = false, onEs
   function stop() {
     notice.replaceChildren();
     slot.replaceChildren(h('div', { class: 'nt warn', role: 'alert' },
-      h('div', { class: 'b' }, h('b', {}, FRAME_WORDS.stopped)),
-      h('button', { type: 'button', class: 'btn tertiary sm', on: { click: () => open() } }, FRAME_WORDS.again)));
+      h('div', { class: 'b' }, h('b', {}, words.stopped)),
+      h('button', { type: 'button', class: 'btn tertiary sm', on: { click: () => open() } }, words.again)));
   }
 
   open();

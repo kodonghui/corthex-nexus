@@ -44,6 +44,8 @@ import { projectBody, projectDescription, projectSkeleton } from './project.js';
 import { projectsBody, projectsSkeleton } from './projects.js';
 import { SHARED_STATES } from './states.js';
 import { stageOf } from './stages.js';
+import { matchesScreenScope } from './stage-keys.js';
+import { stageEvidence } from './stage-evidence.js';
 import { todoBody } from './todo.js';
 import { descriptionOf, emptyPanel, panelSkeleton, workbenchOf } from './workbench.js';
 import { openPart, workshopMissing, workshopMode, workshopRead, workshopShown, workshopView } from './workshop.js';
@@ -68,10 +70,11 @@ export function stageRow(project, address) {
 
 // The diagram the workbench or the changes page opens: the one ?d= names, or else the stage's first that is not
 // removed (removed ones are listed last), or else its first; null when the stage has none or ?d= names none of them.
-export function chosenDiagram(row, diagram) {
+export function chosenDiagram(row, diagram, source = null) {
   const diagrams = row?.diagrams ?? [];
   if (diagram !== null) return diagrams.find((each) => each.id === diagram) ?? null;
-  return diagrams.find((each) => !each.removed) ?? diagrams[0] ?? null;
+  const scoped = source ? diagrams.filter((each) => matchesScreenScope(each, source)) : diagrams;
+  return scoped.find((each) => !each.removed) ?? scoped[0] ?? null;
 }
 
 // What a stage screen's data says is gone: the part, or the diagram of ?d=. A diagram's ID that the stage's list
@@ -95,7 +98,7 @@ export function stageGone({ address, data }) {
 function workbenchRead({ address, data }) {
   const row = stageRow(data.project, address);
   if (row === undefined) return {};
-  const chosen = address.view === 'picture' && address.diagram === null ? firstPicture(row) : chosenDiagram(row, address.diagram);
+  const chosen = address.view === 'picture' && address.diagram === null ? firstPicture(row, address.source) : chosenDiagram(row, address.diagram, address.source);
   if (chosen !== null) return { diagram: diagramPath(address, chosen.id) };
   const full = (row.diagrams ?? []).length >= LISTED_DIAGRAMS;
   return address.diagram !== null && full && isDiagramId(address.diagram) ? { diagram: diagramPath(address, address.diagram) } : {};
@@ -181,7 +184,7 @@ export const SCREENS = Object.freeze({
     title: (ctx) => {
       const { address, data } = ctx;
       if (workshopShown(ctx)) return workshopMode(ctx) ? workshopView(ctx).title : stageOf(address.stage).name;
-      const diagram = data.diagram ?? chosenDiagram(stageRow(data.project, address), address.diagram);
+      const diagram = data.diagram ?? chosenDiagram(stageRow(data.project, address), address.diagram, address.source);
       return diagram ? reviewName(diagram, address.stage, { stripReferences: address.view === 'picture' || isThreadId(address.thread) })
         : stageOf(address.stage).title;
     },
@@ -211,9 +214,11 @@ export const SCREENS = Object.freeze({
       const open = openPart(ctx);
       if (ctx.data.diagram === undefined || ctx.data.diagram === null) {
         reportPicture(null); reportSelection(null);
-        return [open, h('div', { class: 'empty' }, h('h2', {}, '아직 보낸 것이 없어요.'), h('p', {}, emptyStageGuidance(ctx.address.stage)))];
+        const row = stageRow(ctx.data.project, ctx.address);
+        if (row.stage === 'service-flow' && row.legacy_unsupplied) return [open, stageEvidence(row)];
+        return [open, stageEvidence(row), h('div', { class: 'empty' }, h('h2', {}, '아직 보낸 것이 없어요.'), h('p', {}, emptyStageGuidance(ctx.address.stage)))];
       }
-      return [open, ...workbenchOf(ctx, stageRow(ctx.data.project, ctx.address)).body];
+      return [open, stageEvidence(stageRow(ctx.data.project, ctx.address)), ...workbenchOf(ctx, stageRow(ctx.data.project, ctx.address)).body];
     },
     // A ?thread= that is no thread's ID reads as a thread that is gone; a thread's ID is the workbench's to open.
     panel: (ctx) => {
