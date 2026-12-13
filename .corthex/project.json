@@ -13,74 +13,102 @@
     "harness": "https://github.com/kodonghui/corthex"
   },
   "stages": {
-    "01-domain": {
+    "domain": {
       "human": "nexus",
       "source": "docs/01-domain/",
       "truth": "source",
-      "note": "The source is docs/01-domain/nexus.md, named after the part nexus because the hub gives a part only to files that start with it. Event storming runs inside NEXUS by the maintainer's decision of 2026-11-22; the v3 draft was reviewed on a private page in the project's records instead of Miro, and NEXUS draws the DDD board from this source. Way of working: one-pass draft, with checkpoints 1 to 3 asked together."
+      "note": "The source is docs/01-domain/nexus.md, named after the part nexus because the hub gives a part only to files that start with it. Event storming runs inside NEXUS by the maintainer's decision of 2026-11-22; the v3 draft was reviewed on a private page in the project's records instead of Miro, and NEXUS draws the DDD board from this source. Way of working: one-pass draft, with checkpoints 1 to 3 asked together.",
+      "legacy": "01-domain"
     },
-    "02-prd": {
+    "requirements": {
       "human": "nexus",
       "source": "docs/02-prd/requirements.md",
-      "truth": "source"
+      "truth": "source",
+      "legacy": "02-prd"
     },
-    "03-user-flow": {
+    "user-flow": {
       "human": "nexus",
       "source": "docs/03-user-flow/",
-      "truth": "source"
+      "truth": "source",
+      "legacy": "03-user-flow"
     },
-    "04-functional-spec": {
+    "functional-spec": {
       "human": "nexus",
       "source": "docs/04-functional-spec/spec.md",
-      "truth": "source"
+      "truth": "source",
+      "legacy": "04-functional-spec"
     },
-    "05-erd": {
+    "erd": {
       "human": "nexus",
       "source": "db/nexus.sql",
       "truth": "source",
-      "note": "The source is db/nexus.sql rather than the default db/schema.sql, because the hub gives a part only to files whose names start with the part name nexus. The migrations in db/migrations/ rebuild it from an empty database, and NEXUS draws the ERD from it."
+      "note": "The source is db/nexus.sql rather than the default db/schema.sql, because the hub gives a part only to files whose names start with the part name nexus. The migrations in db/migrations/ rebuild it from an empty database, and NEXUS draws the ERD from it.",
+      "legacy": "05-erd"
     },
-    "06-api": {
+    "api": {
       "human": "nexus",
       "source": "api/openapi.yaml",
-      "truth": "source"
-    },
-    "07-sitemap": {
-      "human": "nexus",
-      "source": "docs/07-sitemap/nexus.yaml",
       "truth": "source",
-      "note": "The source is docs/07-sitemap/nexus.yaml rather than sitemap.yaml, because the hub gives a part only to files whose names start with the part name nexus. docs/07-sitemap/README.md compares the screens with the click mockup of 2026-11-21."
+      "legacy": "06-api"
     },
-    "08-screen-states": {
-      "human": "nexus",
-      "source": "docs/08-screens/",
-      "truth": "source"
-    },
-    "09-mockup": {
+    "mockup": {
       "human": "nexus",
       "source": "design/base.tokens.json",
       "truth": "source",
-      "page": "design/mockup/nexus-mockup.html"
+      "page": "design/mockup/nexus-mockup.html",
+      "legacy": "09-mockup"
     },
-    "10-wbs": {
+    "wbs": {
       "human": "nexus",
       "source": "docs/10-wbs/wbs.md",
-      "truth": "source"
+      "truth": "source",
+      "legacy": "10-wbs"
     },
-    "11-development": {
+    "development": {
       "human": "pull request",
       "truth": "source",
-      "note": "The stage's default source is the code and its tests, which has no path yet. NEXUS v3 restarted from stage 01 on 2026-11-22."
+      "note": "The stage's default source is the code and its tests, which has no path yet. NEXUS v3 restarted from stage 01 on 2026-11-22.",
+      "legacy": "11-development"
     },
-    "12-qa": {
+    "qa": {
       "human": "nexus",
       "source": "docs/12-qa/test-plan.md",
-      "truth": "source"
+      "truth": "source",
+      "legacy": "12-qa"
     },
-    "13-presentation": {
+    "presentation": {
       "human": "nexus",
       "source": "docs/13-presentation/script.md",
-      "truth": "source"
+      "truth": "source",
+      "legacy": "13-presentation"
+    },
+    "wireframe": {
+      "human": "nexus",
+      "source": "docs/07-sitemap/nexus.yaml",
+      "truth": "source",
+      "note": "The source is docs/07-sitemap/nexus.yaml rather than sitemap.yaml, because the hub gives a part only to files whose names start with the part name nexus. docs/07-sitemap/README.md compares the screens with the click mockup of 2026-11-21.",
+      "screens": "docs/08-screens/",
+      "legacy": {
+        "07-sitemap": {
+          "human": "nexus",
+          "source": "docs/07-sitemap/nexus.yaml",
+          "truth": "source",
+          "note": "The source is docs/07-sitemap/nexus.yaml rather than sitemap.yaml, because the hub gives a part only to files whose names start with the part name nexus. docs/07-sitemap/README.md compares the screens with the click mockup of 2026-11-21."
+        },
+        "08-screen-states": {
+          "human": "nexus",
+          "source": "docs/08-screens/",
+          "truth": "source"
+        }
+      }
+    },
+    "service-flow": {
+      "skip": true,
+      "note": "Development began before the 15-stage migration. This stage is skipped for existing work and applies to new features (maintainer decision, 2026-12-12)."
+    },
+    "integration": {
+      "skip": true,
+      "note": "Development began before the 15-stage migration. This stage is skipped for existing work and applies to new features (maintainer decision, 2026-12-12)."
     }
   },
   "on_nexus": true

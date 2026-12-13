@@ -27,6 +27,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from hub_ref import locate_hub  # noqa: E402
+from legacy_project import legacy_project_settings  # noqa: E402
 
 SCRIPTS = "plugins/corthex-nexus/skills/corthex-hub/scripts"
 STAGE = "09-mockup"
@@ -64,7 +65,7 @@ def hub_picture():
     spec = importlib.util.spec_from_file_location("corthex_hub_pinned_mockup", locate_hub() / SCRIPTS / "hub.py")
     hub = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hub)
-    settings = json.loads((ROOT / ".corthex" / "project.json").read_text(encoding="utf-8"))
+    settings = legacy_project_settings(ROOT)
     page = settings["stages"][STAGE]["page"]
     folder = PurePosixPath(page).parent
     names = sorted(str(PurePosixPath(*path.relative_to(ROOT).parts)) for path in (ROOT / folder).rglob("*") if path.is_file())

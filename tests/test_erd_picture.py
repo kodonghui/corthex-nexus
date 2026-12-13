@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from hub_ref import locate_hub  # noqa: E402
+from legacy_project import legacy_project_settings  # noqa: E402
 
 SCRIPTS = "plugins/corthex-nexus/skills/corthex-hub/scripts"
 STAGE = "05-erd"
@@ -37,7 +38,7 @@ def hub_picture():
     spec = importlib.util.spec_from_file_location("corthex_hub_pinned_erd", locate_hub() / SCRIPTS / "hub.py")
     hub = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hub)
-    settings = json.loads((ROOT / ".corthex" / "project.json").read_text(encoding="utf-8"))
+    settings = legacy_project_settings(ROOT)
     source = settings["stages"][STAGE]["source"]
     data = (ROOT / source).read_bytes()
     # As the hub's snapshot reads a stage-05 source (its snapshot02.py): the project's trace ID formats, the part the

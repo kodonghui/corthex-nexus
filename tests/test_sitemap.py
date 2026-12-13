@@ -62,7 +62,7 @@ class SitemapTest(unittest.TestCase):
 
     def test_the_stage_reads_this_file(self):
         project = json.loads(read(".corthex", "project.json"))
-        self.assertEqual(project["stages"]["07-sitemap"]["source"], "docs/07-sitemap/nexus.yaml")
+        self.assertEqual(project["stages"]["wireframe"]["source"], "docs/07-sitemap/nexus.yaml")
 
     def test_every_screen_is_complete(self):
         for node, _ in self.all:
@@ -151,7 +151,7 @@ class SitemapTest(unittest.TestCase):
                                       board)
 
     def test_the_stage_note_fits_what_the_hub_keeps(self):
-        note = json.loads(read(".corthex", "project.json"))["stages"]["07-sitemap"].get("note", "")
+        note = json.loads(read(".corthex", "project.json"))["stages"]["wireframe"].get("note", "")
         self.assertLessEqual(len(note), 300, "the hub cuts notes at 300 characters")
 
 
