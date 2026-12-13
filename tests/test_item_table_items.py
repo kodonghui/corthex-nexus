@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from hub_ref import locate_hub  # noqa: E402
+from legacy_project import legacy_layout  # noqa: E402
 
 SCRIPTS = "plugins/corthex-nexus/skills/corthex-hub/scripts"
 STAGE = "02-prd"
@@ -48,6 +49,7 @@ def hub_items(hub):
     project, why = hub.open_project(ROOT)
     if project is None:
         raise AssertionError(why)
+    project.settings = legacy_layout(project.settings)
     source = project.settings["stages"][STAGE]["source"]
     # As the hub's make_snapshot reads a project: every stage, with the project's trace ID formats, then the items in
     # the snapshot's order.

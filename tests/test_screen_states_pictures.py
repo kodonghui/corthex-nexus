@@ -29,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from hub_ref import locate_hub  # noqa: E402
+from legacy_project import legacy_project_settings  # noqa: E402
 
 SCRIPTS = "plugins/corthex-nexus/skills/corthex-hub/scripts"
 STAGE = "08-screen-states"
@@ -74,7 +75,7 @@ def hub_pictures():
     spec = importlib.util.spec_from_file_location("corthex_hub_pinned_screens", locate_hub() / SCRIPTS / "hub.py")
     hub = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hub)
-    settings = json.loads((ROOT / ".corthex" / "project.json").read_text(encoding="utf-8"))
+    settings = legacy_project_settings(ROOT)
     # Only stage 08: the other stages of corthex-hub/0.3, 03 and 09, are skipped as a project's settings skip a stage.
     stages = {key: {"skip": True} for key, *_ in hub.LEGACY_STAGES if key != STAGE}
     stages[STAGE] = settings["stages"][STAGE]

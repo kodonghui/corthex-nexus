@@ -131,6 +131,8 @@ class LocalServer:
 
 
 class HubRunFixture(HubCheckoutCase):
+    use_legacy_layout = True
+
     def setUp(self):
         self.node = node_program(self, "the hub run")
         super().setUp()
@@ -466,6 +468,28 @@ class HubRunTest(HubRunFixture):
         self.assertEqual(uncovered(before), examples)
         self.assertEqual(uncovered(after), {"REQ-901", "REQ-903"})
         self.assertEqual(after["checks"], sent["checks"])
+        self.assert_calls_and_log("push", "push")
+
+    def test_main_push_accepts_the_migrated_project(self):
+        first = self.read(self.session, "push", PROJECT, "--first")
+        for name in ("project.json", "stages/nexus.json"):
+            source = Path(".corthex") / name
+            (self.project / source).write_bytes((ROOT / source).read_bytes())
+        self.commit = self.commit_and_publish("Use the repository's migrated stage settings and records")
+
+        answer, _ = self.push_job()
+        self.assertIs(answer["sent"], True)
+        pushed = answer["pushed"]
+        self.assertEqual((pushed["commit"], pushed["replaced"], pushed["failures"]),
+                         (self.commit, first["commit"], []))
+        database = (self.server.data / "nexus-v3.sqlite").resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(database, uri=True)) as store:
+            held = store.execute(
+                "SELECT s.format_version FROM snapshots s JOIN project_spaces p ON s.project_id = p.id "
+                "AND s.commit_sha = p.held_commit WHERE p.name = ? AND p.held_commit = ?",
+                (PROJECT, self.commit),
+            ).fetchone()
+        self.assertEqual(held, ("corthex-hub/0.4",))
         self.assert_calls_and_log("push", "push")
 
     def test_the_v3_push_job_after_header_cutover(self):

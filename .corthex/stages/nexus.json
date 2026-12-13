@@ -3,172 +3,204 @@
   "project": "corthex-nexus",
   "part": "nexus",
   "stages": {
-    "01-domain": {
+    "domain": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Checkpoints 1 to 3 of stage 01, asked together: the timeline, the contexts, the context map and the context tables, approved as drawn. Questions answered with the recommendations: the board is the source during a workshop; a confirmation is lifted when its document changes; cross-check between pictures, notifications and version history come later. The answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "01-domain"
         },
         {
           "approved": "The seven review corrections of the domain design (to-do inputs, the owner of Domain document updated, claim release, the agent route into the workshop, the claim and credential lane, credential commands, the comment close rule). The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "01-domain"
         },
         {
           "approved": "After the reviews of pull requests 96 and 97: the hotspot table names the stage-02 answers of hotspots 3 to 9 and 14, and hotspots 12 and 13 as carried into the requirements; hotspot 9 keeps one open question for the workshop release. No approved item changed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "01-domain"
         },
         {
           "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: TERM-194 and the list in section 1 name the user flow among the pictures NEXUS draws. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "01-domain"
         },
         {
           "approved": "No change, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): the domain design states no rule for listing or opening a removed diagram; Reject proposal and Cancel edit (CTX-038) and hotspot 3's answer stand as written. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "01-domain"
         },
         {
           "approved": "Item 242: the maintainer said 둘 다 바꿔 on 2026-11-27 for confirmation retention and automatic conversation resolution; the answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "01-domain"
         },
         {
           "approved": "The maintainer directly passed the follow-up phone decision: diagram confirmation and proposal acceptance or rejection are available on a phone after another question; direct editing stays on a PC. The earlier hotspot answer remains historical. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "01-domain"
         },
         {
           "approved": "Item 242 external owner answer evidence: source kind, location, exact text and time; verified record and no outstanding work are still required, and the owner can reopen. Stage difference: evidence carried by this stage. Approval basis: item 242 on 2026-11-28.",
           "by": "the maintainer",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "01-domain"
         }
       ],
       "next": "Stage 02: write the PRD from the domain design",
-      "updated": "2026-11-28T04:55:57+00:00"
+      "updated": "2026-11-28T04:55:57+00:00",
+      "legacy": "01-domain"
     },
-    "02-prd": {
+    "requirements": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Stage 02 scope freeze and version freeze, asked together: the first release is the 58 Must requirements; the wording of the 80 requirements is frozen, inferred targets included; stage-01 hotspots 3 to 9 and 14 answered with the recommendations. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "02-prd"
         },
         {
           "approved": "After the review of pull request 96: section 4 records an open question for the workshop release (ending a workshop early, and how REQ-042 reads while one is open), and section 5 names where the logging of refused requests went. No requirement changed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "02-prd"
         },
         {
           "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: the release table puts the pictures of stages 03, 07, 08 and 09 in the first release and REQ-007 to REQ-010 become Must. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "02-prd"
         },
         {
           "approved": "No change, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): no requirement lists or opens a removed diagram; REQ-024, REQ-028 and REQ-033 keep their words. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "02-prd"
         },
         {
           "approved": "REQ-082 adds guidance on the next action and the consequence of confirmation. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "02-prd"
         },
         {
           "approved": "Zoom requirement REQ-081 added; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "02-prd"
         },
         {
           "approved": "Item 242: REQ-034 and REQ-040 change as approved on 2026-11-27 by the delegate named by the maintainer; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "02-prd"
         },
         {
           "approved": "REQ-083 adds per-tab position undo and redo. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "02-prd"
         },
         {
           "approved": "The maintainer chose the project-first direction; REQ-052 changes accordingly and REQ-035 and REQ-068 allow phone decisions with another question. The maintainer approved stage 02 through the checkpoint delegate; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "02-prd"
         },
         {
           "approved": "REQ-052 records a project card link to its newest question after a measured three-click question path; this preserves the chosen project-first direction. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "02-prd"
         },
         {
           "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "02-prd"
         },
         {
           "approved": "Item 240: morning report and the ten-second undo for proposal decisions on PC and phone; confirmation retains a second question. Each affected approved item was answered separately, 2026-11-28. The answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "02-prd"
         }
       ],
       "next": "Stage 03: draw the user flows from the requirements",
-      "updated": "2026-11-28T04:55:57+00:00"
+      "updated": "2026-11-28T04:55:57+00:00",
+      "legacy": "02-prd"
     },
-    "03-user-flow": {
+    "user-flow": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Stage 03: the thirteen user flows with their main and failure paths; a failed daily backup becomes an exception of REQ-076 in stage 04 with a warning in the owner's to-do; the five cross-screen requirements go to stages 08, 09 and 12. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "No change, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): no flow walks a removed diagram; FL-007, FL-003's rejection and FL-004's cancel stand as drawn. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "FL-002 and FL-006 show the next action and the consequence of confirming. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "FL-002 adds zoom and fit; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "Item 242: FL-007 changes to retain a confirmation only for verified decision records; approved on 2026-11-27 by the delegate named by the maintainer.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "FL-002 adds undo and redo of a move. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "FL-002 starts at projects; FL-003, FL-006 and FL-008 allow the approved phone decisions after another question, retaining PC-only editing and confirmation cancellation. Approved through the checkpoint delegate; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "FL-002 records a project card link to its newest question after a measured three-click question path; this preserves the chosen project-first direction. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "03-user-flow"
         },
         {
           "approved": "Item 240: morning report entry, proposal undo and confirmation preview; each affected approved item was answered separately, 2026-11-28. The answer is in the project records. FL-008 wording follows the previously approved phone decision; the correction was confirmed through the checkpoint delegate on 2026-11-28.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "03-user-flow"
         }
       ],
       "next": "Stage 04: write the functional spec from the requirements and flows",
@@ -179,277 +211,331 @@
           "message": "Feature change of 2026-11-23: no change. FL-002 already branches on whether a stage has a picture, for REQ-004 to REQ-010.",
           "at": "2026-11-23"
         }
-      ]
+      ],
+      "legacy": "03-user-flow"
     },
-    "04-functional-spec": {
+    "functional-spec": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Stage 04 spec freeze for the first release: the fifty-two SPEC rows; a confirmation is refused while change sets wait for reflection; the limits and other choices of section 4 stand. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "The review corrections after pull requests 96 and 97, asked in two checkpoints: SPEC-016 and SPEC-017 put an agent's comment or reply in the owner's to-do as a question, and an open thread waits only on the side that did not write last; SPEC-023 cancels an edit already in an open reflection pull request, as REQ-028 says; SPEC-032 accepts the record of a confirmation invalidated while it waited and records a cancel that came meanwhile; SPEC-002 clarified; rule 8 logs refused requests; section 4 lists the choices of SPEC-018, SPEC-019, SPEC-023 and SPEC-032. Approved rows changed, each asked on its own: SPEC-016, SPEC-017, SPEC-023 and SPEC-032; no requirement or flow changed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "The API corrections found by the stage-06 contract against the pinned hub, each asked on its own: rule 3 names the writes the hub queues and every owner write, and a push repeats by its commit and a claim or a release by its session; SPEC-001 leaves the 1 MB file limit to the hub; SPEC-002 creates the space on a first send from a valid agent credential, the owner's confirmation being the hub's push --first, so REQ-003 is kept by that gate; SPEC-006, SPEC-008 and SPEC-009 are left out of the first release as their preconditions allow, and the rows stay active. Approved rows changed: rule 3, SPEC-001 and SPEC-002; no requirement or flow changed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: SPEC-006 to SPEC-009 become Must, SPEC-009 shows the mockup page in an isolated frame with its tokens listed, and the stage-06 exclusion of SPEC-006, SPEC-008 and SPEC-009 is marked as changed by this decision. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "After the review of pull request 104, at commit 16d28c7: SPEC-005 keeps the item tables of stages 03, 08 and 09 for a corthex-hub/0.2 snapshot; SPEC-009 names what the frame keeps out, the tokens as the mockup's elements and a page that leaves; SPEC-016 and SPEC-018 refuse a target that names no single diagram. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "After the second review of pull request 104, at commit e3fbd62: SPEC-001 names the revision a newer format completes; SPEC-005 keeps a stage's last pictures under a snapshot that does not carry them; SPEC-009 says what the frame cannot stop and reopens once; SPEC-016 sends a comment without item or diagram to the stage's first diagram; SPEC-018 takes proposals only on drawn pictures other than the mockup. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "After the fourth review of pull request 104, at commit 97ec500: SPEC-027 moves the threads when a new drawing of the element's diagram no longer has it, as REQ-033 says, so a snapshot that keeps a stage's pictures (SPEC-005) moves none. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "After the tenth review of pull request 104, at commit eb9c079: SPEC-027 says when an element leaves its stage document, counts an element of an unreadable part as gone until the part reads again, and keeps a removed diagram out of its stage's diagrams, listed last while it has open threads and open for its threads only. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-027's exception for a removed diagram, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): the approved text \"and is listed after the others, marked removed, only while it has open threads; it opens for reading, replying to and closing its threads only, and a new thread, a move, a direct edit, accepting a proposal and confirming are refused.\" becomes \"and is listed after the others, marked removed, only while it has an open thread, a proposed AI proposal or a direct edit waiting for reflection; it opens for reading, replying to and closing its threads, rejecting its AI proposals and cancelling its direct edits, and a new thread, a move, a new direct edit, accepting a proposal and confirming are refused.\" It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-054 explains empty-stage material, question replies and confirmation recording. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 defines zoom and fit; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 zoom and fit range corrected from 25–200% to 1–200%; fit explains when the picture cannot fit even at 1%. The maintainer approved the correction through the delegate named for checkpoints on 2026-11-27. Below 10%, buttons use smaller steps so the approved range is usable; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 corrects the new below-100% zoom state: double-click enlarges that point; at 100% and above double-click keeps the prior rename action and F2 still renames. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 adds a visible return to 100% from the new zoomed-out state after the goal-only task needed 11 plus presses. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 brings fit controls into view before measuring available height, reduces accidental low-zoom drags and explains a cancelled drag or uncancellable pan. The maintainer's checkpoint delegate authorized these corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 clarifies that minus uses the smaller step when the displayed scale rounds to 10%, avoiding a button that appears stuck. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 records the measured small correction: a wheel gesture explains a scale limit or an active drag, and returning within the low-zoom drag threshold saves no move. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 records the measured correction that a pinch cancelling an active drag explains the cancellation, and the wait-for-drag notice ends with the drag. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-053 clarifies that buttons, double-click and wheel wait during an active drag, and pinch counts fingers that began inside the picture. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "Item 242: SPEC-017, SPEC-028 and SPEC-033 change as approved on 2026-11-27 by the delegate named by the maintainer; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-055 defines position history and SPEC-012 now refuses conditional undo or redo when the position changed; ordinary moves still use last-write wins. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-055 clarifies interrupted writes and missing elements, and restores automatic placement when undoing a first move. This correction to the approved position-history behavior was authorized through the maintainer's checkpoint delegate on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-055 uses current drawing coordinates after reset, recovers from a rejected invalid move, and serializes a retry after a lost response. The maintainer's checkpoint delegate authorized these corrections on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-055 clarifies recovery after definite rejection or uncertain refresh, retaining the marker and blocking moves until an unfinished write is reread, serializing refresh with retry, the physical Z key and history-control focus. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-055 records the measured correction that a definite non-permission move rejection cancels that move and explains the reason; the checkpoint delegate authorized measured corrections in advance on 2026-11-27, with the basis in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-055 records the measured correction that a confirmed reset keeps redo when its reread is interrupted, and a blocked move explains the wait without arrow-key scrolling. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-019, SPEC-020, SPEC-029, SPEC-042 and SPEC-051 describe the project-first home and phone decisions; existing version, waiting and ownership safeguards remain. Approved through the checkpoint delegate; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-042 records a project card link to its newest question after a measured three-click question path; this preserves the chosen project-first direction. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "SPEC-042 records the measured correction that a failed refresh retains previous tasks marked old with retry and an opened stage group survives a redraw. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "Item 242 safety clarification: exact external answers can resolve; an unmatched answer stays open with its exact source and text and the owner can confirm and close once. Approved by the checkpoint delegate under the maintainer’s delegation. A choice that differs from the recorded decision stays open and shows the original and the agent’s decision side by side for owner confirmation; the checkpoint delegate confirmed this safety rule. The delegate confirmed the choice-mismatch follow-up in an Orca reply; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "04-functional-spec"
         },
         {
           "approved": "Item 240: morning cards, oldest-first inbox and proposal undo; confirmation blocking stays as SPEC-029. Each affected approved item was answered separately, 2026-11-28. The answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "04-functional-spec"
         }
       ],
       "next": "Stage 05: write the schema and its ERD from the spec",
-      "updated": "2026-11-28T05:52:10+00:00"
+      "updated": "2026-11-28T05:52:10+00:00",
+      "legacy": "04-functional-spec"
     },
-    "05-erd": {
+    "erd": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Stage 05 schema freeze before the API contract: the 26 tables TBL-146 to TBL-171 in db/nexus.sql; SQL that SQLite 3 runs, where it runs decided in stage 11; every snapshot kept with its documents once by hash and the elements of every drawing. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "The review corrections of pull request 98, before the schema was applied anywhere, so migration 0001 holds them: keys that include the project or the diagram keep drawings, threads, change sets, confirmations, workshop steps, to-dos and claims within one project and one diagram, and a reflected change set and an invalidated confirmation name a drawing of their diagram; a document hash is lowercase hex, only a failed drawing says where it failed, a sticky line joins notes of one workshop and names an agent's credential, a backup's retry is its own row, and every foreign key has an index; a test deletes one of two filled projects and checks the other is whole. Approved items removed, deferred or changed: none. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "The trace correction after the first push of the schema to NEXUS, which opened 22 differences with the DDD board: each table's comment names the aggregate of the domain design it belongs to, or none, rather than every glossary term it holds; the five read models are listed as without a table; a test checks that table terms are aggregates in the table's context and that every aggregate has a table. No table, column or constraint changed. Approved items removed, deferred or changed: none. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "The API corrections found by the stage-06 contract against the pinned hub, each asked on its own, before the schema was applied anywhere, so migration 0001 holds them: comments.detail and change_sets.detail, JSON objects for the hub's fields without a column; pull_requests may be merged without merge_commit. No table added or removed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "After the third review of pull request 104, at commit 9c7a003: TBL-151 sets removed_at only when a snapshot whose format carries the stage no longer holds the diagram, so a corthex-hub/0.2 snapshot keeps the pictures of stages 03, 08 and 09 (SPEC-005); no table, column or constraint changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "After the fourth review of pull request 104, at commit 97ec500: TBL-151 sets removed_at when a snapshot no longer holds the diagram, except that a picture of a stage whose pictures the snapshot's format does not carry stays as last drawn (SPEC-005); no table, column or constraint changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "After the tenth review of pull request 104, at commit eb9c079: TBL-151 also sets removed_at on an item table when the stage's pictures are drawn for the first time, and clears it when a snapshot holds a removed diagram's source again, except for an item table that made way; no table, column or constraint changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "Table reference correction, pull request 105, at commit ac7475e: nine spec rows join the trace lists of four tables (TBL-155, TBL-163, TBL-166, TBL-167), from the writes that change them; no table, column or constraint changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "05-erd"
         },
         {
           "approved": "Blobs of a deleted project, pull request 124, at commit c07bd88: TBL-149's trace line names SPEC-013 beside SPEC-001, since deleting a project space removes the project's blobs that no remaining snapshot file names; no table, column or constraint changed. The approved item it changes was answered on its own before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "05-erd"
         },
         {
           "approved": "A proposal's entry in its thread, pull request 137, at commit 4255159: TBL-156's trace line names SPEC-018 beside SPEC-016, SPEC-017, SPEC-025 and SPEC-051, since a proposal adds its change text to its thread as an agent entry; no table, column or constraint changed, and the ERD drawing is as it was. The approved item it changes was answered on its own before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "05-erd"
         },
         {
           "approved": "A reflection's threads, pull request 150, at commit b568e23: TBL-155 comment_threads' trace line in db/nexus.sql gains SPEC-025, so it reads \"-- TBL-155 comment_threads (CTX-038) ← SPEC-016, SPEC-017, SPEC-018, SPEC-025, SPEC-027, SPEC-028, SPEC-042, SPEC-043 | terms: TERM-200\" instead of the approved line without SPEC-025, since a reflection opens the note 26 thread and closes a proposal's thread. No table, column or constraint changed, and the ERD drawing is the same. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "05-erd"
         },
         {
           "approved": "TBL-151's comment in db/nexus.sql, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): the approved \"it stays listed while it has open threads (SPEC-027).\" becomes \"it stays listed while it has an open thread, a proposed AI proposal or a direct edit waiting for reflection (SPEC-027).\" No table, column or constraint changed, and TBL-158's trace line stays. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "05-erd"
         },
         {
           "approved": "No data change: the guidance uses existing stage, question and confirmation data. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "05-erd"
         },
         {
           "approved": "No change for zoom: view scale is local and needs no stored data; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "05-erd"
         },
         {
           "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "05-erd"
         },
         {
           "approved": "No table change: history stays in the tab and existing saved positions are reused. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "05-erd"
         },
         {
           "approved": "No data model change is needed for the approved project-first view and phone decisions; existing records are reused. Approved through the checkpoint delegate; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "05-erd"
         },
         {
           "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "05-erd"
         },
         {
           "approved": "Item 242 audit clarification: existing comment and resolution-event detail objects retain the authenticated evidence submitter, resolving credential and server-generated request ID. No schema or migration changes. The checkpoint delegate conveyed the maintainer’s decision in an Orca reply.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "05-erd"
         },
         {
           "approved": "Item 240: no schema change for the client-side undo. Approval through the checkpoint delegate, 2026-11-28. The answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "05-erd"
         }
       ],
       "next": "Stage 06: write the API contract from the spec and the schema",
@@ -460,690 +546,1097 @@
           "message": "Feature change of 2026-11-23: no change. TBL-151 already takes the kinds user_flow, screen_states and mockup, and TBL-149 keeps their sources.",
           "at": "2026-11-23"
         }
-      ]
+      ],
+      "legacy": "05-erd"
     },
-    "06-api": {
+    "api": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Stage 06 contract freeze for the first release: the 51 operations API-242 to API-292 in api/openapi.yaml, the agent family taking the pinned hub's wire unchanged and the owner family apart, the 59 error codes and the choices of section 3; the four items of section 6 answered with the recommendations, with the stage-04 spec and the stage-05 schema corrected in the same pull request. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: snapshot format corthex-hub/0.3 with the pictures of stages 03, 08 and 09 and their key, formats in the held commit of API-243, and API-293 for the mockup page with a sandbox Content-Security-Policy. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "After the review of pull request 104, at commit 16d28c7: the same commit in a newer format completes its revision; the held commit names its format and formats is any corthex-hub/N.N; comments and proposals take an optional diagram and refuse with diagram_ambiguous; a mockup's elements are its tokens; API-293 reads the status first, watches the frame and is UTF-8. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "After the second review of pull request 104, at commit e3fbd62: ProposalStage and not_drawn for a stage with no drawn picture; diagram_ambiguous only for an item several diagrams hold; an item-less comment goes on the first diagram; API-242 keeps pictures under 0.2 and traces SPEC-005 to SPEC-009; API-293 states the frame's limits, reopens once and is header-tested in stage 12; the 0.3 picture source is the file's text, with if/then rules and room for 1,000 pictures. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "After the third review of pull request 104, at commit 9c7a003: every answer of API-293 declares the sandbox header and nosniff; a 0.3 picture key is never empty; the proposal's diagram describes proposals only; not_drawn tells an agent to comment; the Korean README drops the old ambiguity sentence. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "After the tenth review of pull request 104, at commit eb9c079: DiagramSummary has a required removed; API-264 passes a stage on the diagrams that are not removed; a removed diagram takes no new thread, direct edit, move or confirmation (diagram_not_found) and no accepted proposal (document_changed); after a write the client reads the diagram again first. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "Table reference correction, pull request 105, at commit ac7475e: 27 operations name the tables of the schema, 23 two numbers down and API-244, API-261, API-264 and API-291 by what they do, and a test checks that each table a write lists is fed by one of its spec rows. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "Example correction, pull request 112, at commit f4b03be: API-292's 413 example gives the Miro export's 5242880 bytes instead of 2097152, and the server's limits test checks every body's 413 example, its code, limit and detail, against the answer the server builds. The approved item it changes was answered on its own before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "06-api"
         },
         {
           "approved": "Pinned hub correction, pull request 115, at commit 9b563e7: with the hub corthex-nexus 0.6.0 pinned in the push job, five sentences describe it: the agent family's description in info, API-243's description, the held commit's formats, section 5 and section 3's sentence on the size of the 0.3 snapshot. Sessions keep the published 0.5.x until 0.6.0 is published. No schema, operation, response, code or example changed. Each changed sentence was answered on its own before the stage passed, and the approved text of each is kept in the change's commit message. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Agent to-do table correction, pull request 118, at commit 56bdf93: API-245's x-corthex.tables lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-155, TBL-156, TBL-157, TBL-158, TBL-160, TBL-163, TBL-166 and TBL-167, the tables its answer reads, instead of the approved TBL-166 and TBL-167. No operation, field, response, code or spec row changed. The changed item was answered on its own before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Project table correction, pull request 119, at commit 50678e9: API-264's x-corthex.tables lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-155, TBL-158, TBL-160, TBL-161, TBL-162 and TBL-168, the tables its answer reads, instead of the approved TBL-147, TBL-151, TBL-155, TBL-160, TBL-161 and TBL-168. No operation, field, response, code or spec row changed. The changed item was answered on its own before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Claim table correction, pull request 120: API-250's and API-251's x-corthex.tables list TBL-147, TBL-157, TBL-166 and TBL-167, the tables each reads and writes, instead of the approved TBL-167; and API-251's description, which said \"A claim the session does not hold answers released false.\" while its responses list 409 claimed, says that the session answers released false when it holds no live claim, unless another session holds one, which answers 409 claimed. No field, response, code or spec row changed. Each changed item was answered on its own before the stage passed, with the change to the contract's test that moves the fed-by rule onto the tables a write changes. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Owner projects and to-do table correction, pull request 122, at commit 46e19e6: API-262's x-corthex.tables lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-161, TBL-166 and TBL-170 instead of the approved TBL-147, TBL-148 and TBL-170, and API-263's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-158, TBL-160, TBL-166 and TBL-170 instead of the approved TBL-166 and TBL-170: the tables each answer reads. No operation, field, response, code or spec row changed. Each changed item was answered on its own before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Agent comment table correction, pull request 123, at commit 428bb70: API-252's x-corthex.tables lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-155, TBL-156 and TBL-166 instead of the approved TBL-155, TBL-156 and TBL-166; API-253, API-254 and API-255 each list TBL-147, TBL-151, TBL-155, TBL-156, TBL-157, TBL-166 and TBL-167 instead of the approved [TBL-156, TBL-166, TBL-167], [TBL-155, TBL-166, TBL-167] and [TBL-156, TBL-166]; and diagram_not_found's client line adds what an agent does on that answer (note 11). No operation, field, response, code or spec row changed. Each changed item was answered on its own before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Project removal table correction, pull request 124, at commit c07bd88: API-277's x-corthex.tables lists TBL-147, TBL-148, TBL-151, TBL-152, TBL-154, TBL-155, TBL-156, TBL-158, TBL-160, TBL-162, TBL-164 and TBL-168 instead of the approved TBL-147; API-278's lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-154, TBL-155, TBL-156, TBL-158, TBL-160, TBL-162, TBL-164 and TBL-168 instead of the approved TBL-147. No operation, field, response, code or spec row changed. Each changed item was answered on its own before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Push table and spec correction, pull request 126, at commit b40e60d: API-242's x-corthex.tables lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-155, TBL-157, TBL-158, TBL-160, TBL-161 and TBL-166 instead of the approved TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152 and TBL-153; and its spec rows add SPEC-035 to the approved SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-009, SPEC-014, SPEC-025, SPEC-027 and SPEC-033 (note 14). No operation, field, response or code changed, and db/nexus.sql is as it was. Each changed item was answered on its own before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Mockup page table correction, pull request 129, at commit fbe4cce: API-293's x-corthex.tables lists TBL-147, TBL-149, TBL-150, TBL-151 and TBL-152 instead of the approved TBL-149, TBL-150, TBL-151 and TBL-152 (note 23). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. The changed item was answered on its own before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Agent read table correction, pull request 131, at commit 2f71674: API-244's x-corthex.tables lists TBL-147, TBL-148, TBL-151, TBL-152, TBL-154, TBL-155, TBL-156, TBL-158, TBL-160, TBL-162, TBL-164 and TBL-168 instead of the approved TBL-147, TBL-148, TBL-151, TBL-155, TBL-156, TBL-158 and TBL-160; API-246's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-155, TBL-156 and TBL-158 instead of TBL-155 and TBL-156; API-247's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-157, TBL-158, TBL-159 and TBL-166 instead of TBL-158 and TBL-159; API-248's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-157, TBL-158, TBL-166 and TBL-167 instead of TBL-166, TBL-158 and TBL-157; and API-249's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-157, TBL-160, TBL-166 and TBL-167 instead of TBL-160 (notes 18 and 23). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. Each changed item was answered on its own before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Diagram read table correction, pull request 133, at commit 2903853: API-265's x-corthex.tables lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-154, TBL-155, TBL-156, TBL-157, TBL-158, TBL-159, TBL-160 and TBL-166 instead of the approved TBL-151, TBL-152, TBL-153, TBL-154, TBL-155, TBL-158, TBL-159 and TBL-160 (note 23). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. The changed item was answered on its own before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Proposal table correction, pull request 137, at commit 4255159: API-256's x-corthex.tables lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-155, TBL-156, TBL-157, TBL-158, TBL-159, TBL-166 and TBL-167 instead of the approved TBL-158, TBL-159, TBL-155, TBL-166 and TBL-167, and API-257's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-157, TBL-158, TBL-159, TBL-166 and TBL-167 instead of the approved TBL-158 and TBL-166 (note 23). No operation, field, response, code or spec row changed; db/nexus.sql changes only TBL-156's trace line, passed at stage 05. The changed lists were shown together in one question, answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Owner thread table correction, pull request 139, at commit 51d79ae: API-266's x-corthex.tables lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-155, TBL-156 and TBL-158 instead of the approved TBL-155 and TBL-156; API-267's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-155, TBL-156 and TBL-166 instead of the approved TBL-155, TBL-156 and TBL-166; API-268's lists TBL-147, TBL-151, TBL-155, TBL-156 and TBL-166 instead of the approved TBL-156 and TBL-166; and API-269's lists TBL-147, TBL-151, TBL-155, TBL-156 and TBL-166 instead of the approved TBL-155 and TBL-166 (note 23; API-268's TBL-155 is note 16's waits_on). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. The changed lists were shown together in one question, answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Direct edit table correction, pull request 138, at commit 5913939: API-272's x-corthex.tables lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-158, TBL-159 and TBL-166 instead of the approved TBL-158, TBL-159 and TBL-166, and API-273's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-157, TBL-158, TBL-159 and TBL-166 instead of the approved TBL-158 and TBL-166 (note 23). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. The changed lists were shown together in one question, answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Tool link table correction, pull request 135, at commit 8a77b99: API-282's x-corthex.tables lists TBL-147 and TBL-168 instead of the approved TBL-168, and API-283's lists TBL-147 and TBL-168 instead of the approved TBL-168 (note 23). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. Both lists were shown in one question, answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Confirmation table correction, pull request 145, at commit b37b8ea: API-275's x-corthex.tables lists TBL-147, TBL-151, TBL-152, TBL-158, TBL-160 and TBL-166 instead of the approved TBL-160 and TBL-166, and API-276's lists TBL-147, TBL-151, TBL-152, TBL-160 and TBL-166 instead of the approved TBL-160 and TBL-166 (note 23). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. Each list was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Proposal answer table correction, pull request 142, at commit 1ae89b0: API-270's x-corthex.tables lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-157, TBL-158, TBL-159 and TBL-166 instead of the approved TBL-158 and TBL-166, and API-271's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-158, TBL-159 and TBL-166 instead of the approved TBL-158 and TBL-166 (note 23). No operation, field, response, code or spec row changed, and db/nexus.sql is as it was. Each list was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Move and position table and spec correction, pull request 144, at commit 6ad2570: API-274's x-corthex.tables lists TBL-147, TBL-151, TBL-152, TBL-153 and TBL-154 instead of the approved TBL-154; API-242's lists TBL-154 after TBL-153 besides the thirteen tables approved before; and API-242's x-corthex.spec lists SPEC-012 after SPEC-009 besides the fourteen rows approved before (note 23; db/nexus.sql feeds TBL-154 from SPEC-012 only). No operation, field, response or code changed, and db/nexus.sql is as it was. Each of the three lists was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Workshop table correction, pull request 149, at commit 28d60c2: the x-corthex.tables of the ten workshop operations change, each from its approved list (note 23). API-260 lists TBL-147, TBL-162, TBL-163, TBL-164 and TBL-165 instead of TBL-163 and TBL-164; API-261 lists TBL-147, TBL-157, TBL-162, TBL-163 and TBL-166 instead of TBL-163, TBL-162 and TBL-157, with no TBL-167; API-284 lists TBL-147, TBL-162 and TBL-163 instead of TBL-162 and TBL-163; API-285 lists TBL-147, TBL-162, TBL-163, TBL-164 and TBL-165 instead of TBL-163, TBL-164 and TBL-165; API-286 and API-287 each list TBL-147, TBL-162 and TBL-164 instead of TBL-164; API-288 lists TBL-147, TBL-162, TBL-164 and TBL-165 instead of TBL-164 and TBL-165; API-289 lists TBL-147, TBL-162, TBL-164 and TBL-165 instead of TBL-165; API-290 lists TBL-147, TBL-162 and TBL-165 instead of TBL-165; API-291 lists TBL-147, TBL-161, TBL-162, TBL-163, TBL-164 and TBL-166 instead of TBL-163, TBL-161 and TBL-166. API-260's 400 response gains a text_too_long example with field notes[0].text and limit 200. No operation, field, code or spec row changed. Each list and the example were asked as their own questions and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Report table and spec correction, pull request 150, at commit b568e23 (note 23): API-258's x-corthex.tables lists TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-155, TBL-156, TBL-157, TBL-158, TBL-159, TBL-166 and TBL-167 instead of the approved TBL-157, TBL-158, TBL-166 and TBL-167; API-259's lists TBL-147, TBL-149, TBL-150, TBL-151, TBL-152, TBL-157, TBL-160, TBL-161, TBL-166 and TBL-167 instead of the approved TBL-160, TBL-157, TBL-166 and TBL-167; API-259's x-corthex.spec lists SPEC-014, SPEC-032 and SPEC-035 instead of the approved SPEC-014 and SPEC-032; and API-242's lists TBL-156 and TBL-159 beside its approved TBL-147, TBL-148, TBL-149, TBL-150, TBL-151, TBL-152, TBL-153, TBL-154, TBL-155, TBL-157, TBL-158, TBL-160, TBL-161 and TBL-166. No operation, field, response or code changed. Each list was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Miro import table and example correction, pull request 152, at commit 096ac37 (note 23): API-292's x-corthex.tables lists TBL-147, TBL-162, TBL-164 and TBL-165 instead of the approved TBL-164 and TBL-165, and its 400 response gains a text_too_long example, field data[0].data.content and limit 200, beside the approved invalid_request. No operation, field, code or spec row changed. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "Four contract texts, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): API-264's description, the approved \"removed ones with open threads listed last (SPEC-005, SPEC-027)\"; DiagramSummary's removed description, the approved \"A removed diagram is listed after the others only while it has open threads\"; diagram_not_found's meaning, the approved \"No diagram has that ID, or the stage has nothing drawn yet, or the diagram that a direct edit, a move, a confirmation or a new thread names was removed (SPEC-027).\", with the API README's error table; and its client line, the approved \"after a write, read the diagram again first, since a removed one still listed opens for its threads only (SPEC-027).\" Each now names the three reasons, and the meaning names API-265's 404 for a removed diagram with none left. No operation, field, response, code or table list changed. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "The record's pull request on a confirmation, TASK-469, pull request 161, at commit 160ca69, approved before the code on the drafted text, which that commit holds unchanged (checked against the text asked): Confirmation, approved with id, diagram, drawing, version, state, confirmed_at, ended_at, recorded_at and cancel_recorded_at, gains pull_request (required, a Link or null, the shape of an overlay's pull_request in the same read), defined as the pull request of the record that is due, or of the last one recorded, as the agent reports it (API-259); the three examples that carry a confirmation gain pull_request: null; API-275's tables and API-276's tables gain TBL-157. No operation, status, code or spec row changes, and stage 05 does not change. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "A proposal's source path, TASK-470, pull request 163, at commit c0803cd, approved before the code on the drafted text, which that commit holds unchanged (checked against the text asked; no word of it changed up to f3a1f9c): ProposalRequest gains source_path, optional, 1 to 300 characters, allowed only with source_text, with its definition word for word; API-256's description reads the proposed document \"as the file source_path names where the drawing reads several\"; API-256's 400 response gains the examples source-path-unknown and source-path-needed, both invalid_request on source_path. API-256's tables, its operations, statuses, codes and spec rows, and stage 05 do not change: the path is not kept. Each of the three items was asked on its own, with the five rules TASK-470 needed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "06-api"
         },
         {
           "approved": "BUG-008 API correction, pull request 170, contract commit 0d7d14f, approved on the drafted correction before that commit: add a NEXUS agent header pair alongside the legacy pair; accept exactly one complete pair and refuse mixed, incomplete, duplicate or concurrent pairs, update the hub to send the new pair, and verify the Cloudflare route after implementation. The maintainer approved each item through their named checkpoint delegate; the answer and delegation are in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "06-api"
         },
         {
           "approved": "No API change: the guidance uses existing API-263, API-264 and API-265 data. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "06-api"
         },
         {
           "approved": "SPEC-053 needs no operation; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "06-api"
         },
         {
           "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "06-api"
         },
         {
           "approved": "API-274 optionally compares the expected saved position and refuses a changed position atomically. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "06-api"
         },
         {
           "approved": "API-274 adds an optional reset together with expected to restore automatic placement after an atomic position comparison; API-265 adds optional position_saved so clients distinguish automatic and saved positions. Existing requests retain their behavior. The maintainer's checkpoint delegate authorized this correction on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "06-api"
         },
         {
           "approved": "No API operation or wire-format change is needed for the approved project-first view and phone decisions; the existing owner operations and reads are reused. Approved through the checkpoint delegate; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "06-api"
         },
         {
           "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "06-api"
         },
         {
           "approved": "Optional reopened_at on API-246, API-266 and the API-294 reopen answer exposes the current conversation cycle for the owner-reopen behavior approved through the checkpoint delegate for item 242; it is omitted when not applicable. The delegate’s item 242 decision was given in an Orca reply; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "06-api"
         },
         {
           "approved": "Item 242 known-risk decision: retain automatic conversation resolution from agent-attested external answers, record the triggering credential and server-generated request ID in the existing audit history, and expose the submitting and resolving credentials. Resolution does not approve a drawing, proposal or stage; reopening remains available. The checkpoint delegate conveyed the maintainer’s risk acceptance in an Orca reply.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "06-api"
         },
         {
           "approved": "Item 240: API-263 provides a separately prioritized morning selection, oldest-first to-do, question and proposal content; API-270 and API-271 remain unchanged. Approved through the checkpoint delegate, 2026-11-28. The answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "06-api"
         }
       ],
       "next": "Stage 07: write the sitemap from the spec, the flows and the contract",
-      "updated": "2026-11-28T06:33:20+00:00"
+      "updated": "2026-11-28T06:33:20+00:00",
+      "legacy": "06-api"
     },
-    "07-sitemap": {
-      "state": "done",
-      "checkpoints": [
-        {
-          "approved": "Stage 07 navigation structure: the five screens SCR-142 to SCR-146 in docs/07-sitemap/nexus.yaml, from the owner's to-do at / through the projects, one project and the stage workbench to the changes since the last confirmation, starting from the click mockup of 2026-11-21. No approved item removed, deferred or changed. The nine differences from that mockup, each asked on its own, answered with the recommendations of section 4 of the README. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: difference 3 names the pictures of stages 01, 03, 05, 07, 08 and 09. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "After the review of pull request 104, at commit 16d28c7: SCR-145 and SCR-146 take the optional query ?diagram={diagram}. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "After the second review of pull request 104, at commit e3fbd62: SCR-145 and SCR-146 use the existing ?d= query instead of a new ?diagram=. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "After the third review of pull request 104, at commit 9c7a003: section 5 gives ?thread= to the workbench only and ?d= to the workbench and its changes page. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "After the tenth review of pull request 104, at commit eb9c079: the ?d= of SCR-145 and SCR-146 also takes a removed diagram that is still listed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "No change, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): ?d= already takes a removed diagram still listed (SPEC-027), whatever keeps it listed. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-24"
-        },
-        {
-          "approved": "No route change: guidance is added to existing screens. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "No change for zoom: no screen or route is added; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "No new screen or route is needed for position history. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-142 opens on projects, with the full owner to-do reachable in the same screen and SCR-143 and SCR-144 as its sibling destinations. Existing project and diagram addresses remain. Approved through the checkpoint delegate; the answer is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
-        },
-        {
-          "approved": "Item 240: the morning report opens at SCR-142; the full to-do and project list remain available. Approved through the checkpoint delegate, 2026-11-28. The answer is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
-        }
-      ],
-      "next": "Stage 08: write a screen definition with its states for each of the five screens",
-      "updated": "2026-11-28T04:55:57+00:00"
-    },
-    "08-screen-states": {
-      "state": "done",
-      "checkpoints": [
-        {
-          "approved": "Stage 08 screen states at commit 3ceffcd: one definition for each of the five screens SCR-142 to SCR-146 in docs/08-screens/, 37 states with the responses that lead to them, and grey wireframes of every state at 360 and 1440 pixels, starting from the click mockup of 2026-11-21. No approved item removed, deferred or changed; the narrower reading of SPEC-051 in section 6 of the README, asked on its own, answered with the recommendation. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "Stage 08 review fixes at commit 59a7d38: the screen definitions follow the approved contract, with 38 states, SCR-146 gaining a not-drawn state. The two stage-07 screen texts read more narrowly in section 6 of the README, SCR-143 showing the stages passed and the to-do count and SCR-146 linking to the confirmed version as the before, each asked on its own and answered with the recommendation; the stage-07 README follows them. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "Stage 08 second review fixes at commit ba58972: each 404 or 409 example leads to one state and the state tables name it where a code splits, SCR-146 gains a confirmed state for 39 states in all, and states that only a PC action leads to are drawn at 360 pixels as a narrow PC window. No approved item removed, deferred or changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: SCR-145 gains API-293 and its normal and not-drawn states describe the new pictures; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "After the review of pull request 104, at commit 16d28c7: SCR-145 lists the stage's diagrams and opens another one, and its normal state describes the tokens as elements, the status read first and a page that leaves; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "After the second review of pull request 104, at commit e3fbd62: the ?d= query; SCR-145's normal state names the frame's bar, no sign-in inside it, one reopening, no proposals on a mockup and selection by keyboard; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "After the tenth review of pull request 104, at commit eb9c079: SCR-145 lists a removed diagram last while it has open threads and opens it for its threads only, SCR-146 shows only its changes with no confirm button, and both read the diagram again after a 404 on a write; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-23"
-        },
-        {
-          "approved": "SCR-145 on a removed diagram, pull request 142, at commit 1ae89b0: SCR-145#normal says a removed diagram with open threads opens for its threads and its AI proposals only, its proposals showing Reject and never Accept, where it said for its threads only; SCR-145#error says a removed one still listed opens for its threads and its proposals' Reject only. The number of states is unchanged, and the Korean definition changes the same way. SPEC-027 stays as approved: its refusals name accepting a proposal, not rejecting one, as asked on its own. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-24"
-        },
-        {
-          "approved": "SCR-145's normal and error states, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): the approved normal text \"A removed diagram with open threads comes last, marked removed, and opens for its threads and its AI proposals only: its threads are read, answered and closed, its proposals show Reject and never Accept, and no new comment, move, direct edit or confirm button shows (SPEC-027).\" and error text \"a removed one still listed opens for its threads and its proposals' Reject only (SPEC-027)\" now name the three reasons, and the This diagram section lists the waiting direct edits with Cancel edit in place of the confirm button; no Cancel confirmation shows. SCR-146 and SCR-144 are unchanged. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-24"
-        },
-        {
-          "approved": "The name of opening another diagram, pull request 153, at commit 38969e3 (note 5 of the WBS): SCR-145's action, approved as \"Open another diagram of the stage\" / \"단계의 다른 그림 열기\", is now \"Open another diagram listed for the stage\" / \"단계에 나열된 다른 그림 열기\", since it also opens a removed diagram still listed (SPEC-027). Its operation, result, failure and the number of states are unchanged. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-24"
-        },
-        {
-          "approved": "Dropping \"the other way\", pull request 157, at commit db31b28: SCR-145's \"AI answers\" row and SCR-145#normal's \"AI proposals\" part, approved as showing a proposal's kind, text, reason and the other way (\"종류, 글, 이유, 다른 방법\"), now show its kind, text and reason, since the contract's ChangeSet and ProposalRequest carry a reason and a change only and an agent writes any other way inside its reason. Nothing else in SCR-145 and no number of states changes; the stage-07 README's carry-over line stays as the record of what passed then. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation, over a later contract change, through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-24"
-        },
-        {
-          "approved": "The workshop's eight sticky kinds, pull request 158, at commit ebff278: SCR-145#workshop, approved as \"free sticky notes in the six kinds\" (\"여섯 종류의 자유로운 스티커\"), now has free sticky notes in the eight kinds the tokens colour (the legend's six, actor and external system), since steps 2 and 5 of event storming start with the external-system and actor kinds; the legend stays the mockup's six. Nothing else in SCR-145 and no number of states changes; the stage-07 and stage-09 READMEs' carry-over lines stay as the record of what passed then. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-24"
-        },
-        {
-          "approved": "Every change set waiting for reflection, pull request 160, at commit cd81ed3: SCR-146#waiting, approved as \"Direct edits waiting for reflection: they come first, each with Cancel edit (on a phone, without it), and the confirm button is off with \"Reflect or cancel the waiting changes first\".\" (\"반영을 기다리는 직접 편집: …\"), now lists every change set waiting for reflection, each direct edit with Cancel edit (on a phone, without it) and each accepted AI proposal without it, since SPEC-029 refuses a confirmation while any change set waits, an accepted AI proposal included (API-275's 409 waiting_reflection). Nothing else in SCR-146 and no number of states changes. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
-          "by": "the maintainer",
-          "date": "2026-11-24"
-        },
-        {
-          "approved": "SCR-142 and SCR-145 add question, empty-stage and confirmation guidance; changes to the prior empty, confirmation and to-do wording were separately approved. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "The same confirmation explanation and corrected stage-pass wording also apply to SCR-146, which shares that action; SCR-145 omits the old suggestion that the next push arrives by itself, since it conflicts with the new request guidance. These small corrections to the approved guidance were made under the checkpoint delegate's 2026-11-27 authorization; their basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 advises fixing unreadable source rather than resending and does not solicit material for a removed diagram; SCR-146 gives the confirm explanation only when confirmation is available. The maintainer's checkpoint delegate authorized these small corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 adds zoom and fit controls; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 zoom controls corrected from 25–200% to 1–200% and an explanation is shown if 1% still cannot fit. The maintainer approved the correction through the delegate named for checkpoints on 2026-11-27. Smaller button steps below 10% make the range usable; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 explains the below-100% double-click and preserves rename by F2 or double-click at 100% and above. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 adds 글자 크게 보기 below 100% after the goal-only task needed 11 plus presses. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 records bringing fit controls into view, the low-zoom drag threshold and messages for an interrupted drag or uncancellable pan. The maintainer's checkpoint delegate authorized these corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 clarifies that minus uses the smaller step when the displayed scale rounds to 10%, avoiding a button that appears stuck. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 records the measured small correction: a wheel gesture explains a scale limit or an active drag, and returning within the low-zoom drag threshold saves no move. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 records the measured correction that a pinch cancelling an active drag explains the cancellation, and the wait-for-drag notice ends with the drag. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 clarifies that buttons, double-click and wheel wait during an active drag, and pinch counts fingers that began inside the picture. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "the maintainer",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 shows undo and redo, keyboard behavior, pending and conflict states. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 clarifies that undo restores automatic placement when applicable, following the stage-06 reset correction. The maintainer's checkpoint delegate authorized this correction on 2026-11-27; the basis is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 clarifies recovery after definite rejection or uncertain refresh, retaining the marker and blocking moves until an unfinished write is reread, serializing refresh with retry, the physical Z key and history-control focus. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 records the measured correction that a definite non-permission move rejection cancels that move and explains the reason; the checkpoint delegate authorized measured corrections in advance on 2026-11-27, with the basis in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-145 records the measured correction that a confirmed reset keeps redo when its reread is interrupted, and a blocked move explains the wait without arrow-key scrolling. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "The project-first home and phone confirmation and proposal states reflect the approved choice; phone direct editing and confirmation cancellation remain PC-only. Approved through the checkpoint delegate; the answer is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-142 records a project card link to its newest question after a measured three-click question path; this preserves the chosen project-first direction. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-142 and SCR-144 records the measured correction that a failed refresh retains previous tasks marked old with retry and an opened stage group survives a redraw. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "SCR-146 explains, like SCR-145, that remaining AI proposals are excluded before a diagram confirmation; this correction follows the approved phone confirmation flow. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
-        },
-        {
-          "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
-        },
-        {
-          "approved": "Item 242 safety clarification: exact external answers can resolve; an unmatched answer stays open with its exact source and text and the owner can confirm and close once. Approved by the checkpoint delegate under the maintainer’s delegation. A choice that differs from the recorded decision stays open and shows the original and the agent’s decision side by side for owner confirmation; the checkpoint delegate confirmed this safety rule. The delegate confirmed the choice-mismatch follow-up in an Orca reply; the answer is in the project records.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
-        },
-        {
-          "approved": "Item 242 known-risk decision: show the credential that supplied external evidence and the credential that resolved the conversation, retaining the latter after reopening. The checkpoint delegate conveyed the maintainer’s decision in an Orca reply.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
-        },
-        {
-          "approved": "Item 240: morning cards, ten-second client-side undo with send on leaving, confirmation preview and second question, and the phone edit restriction. Approved through the checkpoint delegate, 2026-11-28. The answer is in the project records. The SCR-145 proposal and phone wording follows the previously approved decision; the correction was confirmed through the checkpoint delegate on 2026-11-28.",
-          "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
-        }
-      ],
-      "next": "Stage 09: write the design tokens from the default base and draw the mockup from the 2026-11-21 mockup and the stage-08 wireframes",
-      "updated": "2026-11-28T06:33:20+00:00"
-    },
-    "09-mockup": {
+    "mockup": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Stage 09 mockup at commit 7fff711: the direction of the 2026-11-21 click mockup for the five screens SCR-142 to SCR-146, every one of the 39 states drawn at 360 and 1440 pixels in the light and dark themes, 78 frames in design/mockup/nexus-mockup.html; and the tokens frozen before development: IBM Carbon Gray 10 and Gray 100 with the CORTHEX layer unchanged, and the six nexus.shell tokens of design/base.tokens.json. No approved item removed, deferred or changed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "09-mockup"
         },
         {
           "approved": "Stage 09 review fixes at commit 91096a8: the phone header's theme switch names what it does in both themes, every link in the mockup's frames takes focus and Enter, and tests/test_design.py checks that source.json names every Carbon file and finds colours in every style, attribute and script style, colour names included. The direction, the frames' look and the tokens are as approved. No approved item removed, deferred or changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "09-mockup"
         },
         {
           "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: three stage views of SCR-145#normal at both widths in both themes, 84 frames with the 78 state frames unchanged; no token added or changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "09-mockup"
         },
         {
           "approved": "After the review of pull request 104, at commit 16d28c7: the 78 state frames are again identical to the stage-09 approval, which the record of the feature change said and was not yet true at 8dac12f, where their stage tabs pointed at the views; the views gain a token's thread and comment box and links between diagrams; no token added or changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "09-mockup"
         },
         {
           "approved": "After the second review of pull request 104, at commit e3fbd62: state panels and tokens are buttons that show the selection, by keyboard too; the frame's bar and the 09 view's proposals section say what the documents say; the 78 state frames are still identical to the stage-09 approval and no token is added or changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "09-mockup"
         },
         {
           "approved": "After the tenth review of pull request 104, at commit eb9c079: the mockup page's copy of SCR-145's and SCR-146's states follows stage 08; nothing else changed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "09-mockup"
         },
         {
           "approved": "The mockup page's Korean copy (META) of SCR-145's normal and error states, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): generated again from the stage-08 Korean definitions, which also catches up with TASK-444's Reject change of 2026-11-24; the approved copies were \"열린 스레드가 있는 지운 그림은 맨 뒤에 지움 표시로 나오고, 스레드를 보려고만 열림. 스레드 읽기·답하기·닫기만 있고, 새 댓글, 옮기기, 직접 편집, 제안 답하기, 확정 버튼은 없음(SPEC-027).\" and \"목록에 남은 지운 그림이면 스레드를 보려고만 엶(SPEC-027).\" No frame and no token changed. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "09-mockup"
         },
         {
           "approved": "Dropping \"the other way\", pull request 157, at commit db31b28: the mockup page's Korean copy of SCR-145's normal state (META) follows the stage-08 correction and is generated again from the stage-08 Korean definition; only that state's text changes, and no frame or token changes. The proposal cards in the 1440-pixel frames keep \"다른 방법: …\", as a difference that section 4 of the WBS records. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "09-mockup"
         },
         {
           "approved": "The workshop's eight sticky kinds, pull request 158, at commit ebff278: the mockup page's Korean copy of SCR-145's workshop state (META) follows the stage-08 correction and is generated again from the stage-08 Korean definition; only that state's text changes, and no frame, template or token changes. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "09-mockup"
         },
         {
           "approved": "Every change set waiting for reflection, pull request 160, at commit cd81ed3: the mockup page's Korean copy of SCR-146's waiting state (META) follows the stage-08 correction and is generated again from the stage-08 Korean definition; only that state's text changes, and no frame, template or token changes. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "09-mockup"
         },
         {
           "approved": "The maintainer directly selected option B, project first, on 2026-11-27. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "09-mockup"
         },
         {
           "approved": "the project-first mockup records a project card link to its newest question after a measured three-click question path; this preserves the chosen project-first direction. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "09-mockup"
         },
         {
           "approved": "SCR-146 description in the mockup follows the stage-08 correction about proposals excluded from confirmation; the selected project-first direction and frames are unchanged. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-27"
+          "date": "2026-11-27",
+          "legacy": "09-mockup"
         },
         {
           "approved": "Item 240: the maintainer selected the combination of morning report, to-do, diagram pins and timeline at the stage-09 mockup checkpoint, item 240, on 2026-11-28. The answer is in the project records.",
           "by": "the maintainer",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "09-mockup"
         }
       ],
       "next": "Stage 10: plan the work of the first release from the approved design of stages 01 to 09",
-      "updated": "2026-11-28T08:46:14Z"
+      "updated": "2026-11-28T08:46:14Z",
+      "legacy": "09-mockup"
     },
-    "10-wbs": {
+    "wbs": {
       "state": "done",
       "checkpoints": [
         {
           "approved": "Stage 10 WBS, pull request 106, at commit 74708c9: 53 tasks, TASK-413 to TASK-465, in three iterations and a release; the plan of iteration 1, TASK-413 to TASK-432 with the hub tasks TASK-428 to TASK-432; and the answers to questions 1 to 4, each its recommendation: Node 24 with node:http and node:sqlite and no runtime dependency, plain HTML, CSS and JavaScript modules, the layered layout written in this repository, and IBM Plex Sans KR and IBM Plex Mono served from a pinned copy. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-23"
+          "date": "2026-11-23",
+          "legacy": "10-wbs"
         },
         {
           "approved": "Note 26, pull request 126, at commit b40e60d: SPEC-025's exception, that a merged document lacking the change is reflected anyway with a comment saying what is missing, is split: TASK-435 marks such change sets reflected anyway and writes no comment, and TASK-447, which already carries SPEC-025, adds the comment once TASK-445 defines the change steps; who writes the comment and its Korean wording are proposed by that task. No task, dependency or done condition changed. The change was answered on its own before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "TASK-466 and the stage-01 difference, pull request 140, at commit 4290c0d: TASK-466 (Must; SPEC-018; API-256, TBL-158, TBL-159; after TASK-438; M) has NEXUS read a proposal's SQL and YAML on stages 05 and 07 so that the differences of source_text become changes, checked against the pictures the pinned hub made of this repository's files. Section 4 records that on stage 01 a proposal's source_text makes no changes, so the owner sees X marked with the change text rather than Y over X, until a hub change sends the path; it is looked at again at TASK-463, before the deploy, with the hub change. The approved items this changes, SPEC-018's acceptance and the contract's source_text on stage 01, and on 05 and 07 until TASK-466 lands, were answered on their own before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "TASK-467, pull request 143, at commit e65d74f: TASK-467 (Should; SPEC-046; TBL-168; after TASK-451; M) reads the status of each linked Notion page and Jira project with read-only tokens that only the server's environment holds, keeping the last known status and its time when a tool cannot be read (REQ-061); section 3's question 7 asks the maintainer directly for the tokens; section 4 records that no task read SPEC-046's status before. No spec row, operation, table or screen changes. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "SCR-142 against the stage-09 mockup, pull request 141, at commit bb521a4: the mockup draws, on each row, the element's name, a proposal's content or a question's text, and how many places changed since an undone confirmation; API-263's OwnerTodoEntry carries none of these, so TASK-455 shows only what API-263 gives. Section 4 records the difference; adding the fields to API-263 is a contract change on stage 06, left as a separate decision, and stage 12's QA looks at it again. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "Stages 05 and 07 drawn from several files, pull request 146, at commit da9416e: TASK-466 reads source_text as the one file the current drawing's elements name; when they name several, source_text is kept but makes no change, as on stage 01, so SPEC-018's \"the owner sees Y over X, marked as proposed\" is not met there. Section 4 records the difference beside stage 01's, with the same cause and fix, looked at again at TASK-463. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "Note 17 against TASK-452, pull request 149, at commit 28d60c2: note 17 says API-261 leaves out \"the to-do it closes and the claim it needs (TBL-166, TBL-167)\"; TASK-452 makes and keeps no claim on any workshop write, since a step has no entry ID that API-250 could claim, TodoStep shows no claim and API-261 lists no claimed response, so API-261 lists TBL-166 and not TBL-167, and API-260 keeps TBL-163 because note 23 counts reads. Section 4 records the difference. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "SCR-144 against the stage-09 mockup, pull request 148, at commit 9d744e2: a tool link's title is its address, not the mockup's name, since ToolLink carries none; while loading, the header shows grey shapes where the mockup draws the crumb, title, the line under it and the group's heading; a phone draws no #data while loading, which the 360-pixel loading frame draws (SPEC-051); and 잇기 stays off until the project's read answers, where the loading frame draws it on. Section 4 records the four differences, and stage 12's QA looks at them again. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "SCR-143 against the stage-09 mockup, pull request 147, at commit c84ebe7: the credentials keep API-279's order, the live ones first, each the newest first, where the mockup's sample lists the live ones oldest first; and the name field sets no maxlength, where the mockup's has maxlength=\"64\", which counts UTF-16 units and silently cuts a pasted name, so the server's refusal shows by the field. Section 4 records the two differences, and stage 12's QA looks at them again. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "TASK-468 added and TASK-458's row, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): TASK-468 (Must, S, a Claude worker, from SPEC-027, touching API-264, API-265, TBL-151, TBL-155 and TBL-158, after TASK-440, TASK-441, TASK-444 and TASK-445; TASK-464 and the removed-diagram case of TASK-458 and TASK-460 wait for it) builds the listing and the 404; TASK-458's approved \"the stage's diagrams with ?d=, removed ones with open threads last\" becomes \"the stage's diagrams with ?d=, removed ones still listed last\". Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "SCR-145 against the stage-09 mockup, pull request 153, at commit 38969e3: stage 08's list of diagrams shows each screen's full name, where the mockup shortens it; and the text under stage 01's title on a PC leaves out the mockup's F2 renaming until TASK-460, whose approved done condition (\"The waiting state of SCR-145 matches its screen definition at both widths; a phone offers none of these actions; every response API-270, API-271, API-272, API-273 lists has a passing test\") now also says that this text is the mockup's again. Section 4 records the two differences, and stage 12's QA looks at them again. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "SCR-145 against the stage-09 mockup, pull request 157, at commit db31b28: the proposal cards in the 1440-pixel frames of SCR-145's normal, stale, waiting and confirmed states keep \"다른 방법: …\", which SCR-145 no longer asks for after the stage-08 correction; and stage 01's PC text is the mockup's again since TASK-460, which closes the second difference recorded with pull request 153. Section 4 records it, and stage 12's QA looks at it again. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "SCR-145#workshop against the stage-09 mockup, pull request 158, at commit ebff278: the panel's count is \"스티커 N개 · AI 초안 M개\", where the mockup has \"스티커 7개 · AI 초안 7개 중 사람이 고친 것 2개\", since API-285 cannot tell a corrected draft from the owner's own note. Section 4 records it, and stage 12's QA looks at it again. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "TASK-469 added and TASK-461's done condition, pull request 160, at commit cd81ed3: SCR-145#confirmed shows \"Recorded\" with its pull request after the record, and API-265's confirmation carries none, so TASK-461 shows \"기록됨 · {how long ago}\" alone. TASK-469 (Must, S, after TASK-447 and TASK-461, before TASK-464) gives API-265's confirmation the record's pull request by a stage-06 correction asked on its own pull request, and \"이 그림\" then shows it; that part of TASK-461's done condition moves to TASK-469, and SCR-145 stays as approved. Also SCR-146#waiting against the stage-09 mockup: the frames' heading \"반영을 기다리는 직접 편집\" against the screen's \"반영을 기다리는 변경\", recorded in section 4 and looked at again in stage 12's QA. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "TASK-470 added, and the maintainer's answers for TASK-463 and TASK-465 named, on pull request 162 at its record commit. On stage 01, and on a stage-05 or 07 drawing from several files, a proposal's source_text makes no changes, since it names no path; the maintainer decided directly on 2026-11-24 to make the hub send the path and publish it with hub 0.6.0 at the deploy. TASK-470 (Must, L, after TASK-438 and TASK-466, before TASK-464) gives API-256 a source_path by a stage-06 correction asked on its own, and NEXUS reads stage 01's Markdown itself. Five rules were asked with it, each answered on its own: source_path is optional; a drawing from several files sent with no path is refused as invalid_request; a path naming no file the drawing reads is refused; the path is not kept; the stage-01 reader is inside TASK-470. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records. TASK-463 and TASK-465 now name the maintainer's own answers of 2026-11-24 (v3 first at a new address, v2 turned off once v3 is confirmed; v2's data kept with its backup, nothing deleted), which were asked of the maintainer directly.",
           "by": "the maintainer",
-          "date": "2026-11-24"
+          "date": "2026-11-24",
+          "legacy": "10-wbs"
         },
         {
           "approved": "Item 240: TASK-475 remains a historical completion record, with TASK-476 to TASK-479 for the selected combination. The checkpoint delegate approved this treatment on 2026-11-28; the answer is in the project records.",
           "by": "오랑이(사용자님 위임)",
-          "date": "2026-11-28"
+          "date": "2026-11-28",
+          "legacy": "10-wbs"
         }
       ],
       "next": "Stage 11 starts with TASK-413, the server skeleton, by a Claude worker; questions 5 and 6 go to the maintainer directly at TASK-463 and TASK-465, and question 7 before TASK-467",
-      "updated": "2026-11-24T18:05:48+09:00"
+      "updated": "2026-11-24T18:05:48+09:00",
+      "legacy": "10-wbs"
     },
-    "11-development": {
+    "development": {
       "state": "not_started",
       "checkpoints": [],
       "next": "",
-      "updated": "2026-11-23T00:00:00+09:00"
+      "updated": "2026-11-23T00:00:00+09:00",
+      "legacy": "11-development"
     },
-    "12-qa": {
+    "qa": {
       "state": "not_started",
       "checkpoints": [],
       "next": "",
-      "updated": "2026-11-23T00:00:00+09:00"
+      "updated": "2026-11-23T00:00:00+09:00",
+      "legacy": "12-qa"
     },
-    "13-presentation": {
+    "presentation": {
       "state": "not_started",
       "checkpoints": [],
       "next": "",
-      "updated": "2026-11-23T00:00:00+09:00"
+      "updated": "2026-11-23T00:00:00+09:00",
+      "legacy": "13-presentation"
+    },
+    "wireframe": {
+      "state": "done",
+      "checkpoints": [
+        {
+          "approved": "Stage 07 navigation structure: the five screens SCR-142 to SCR-146 in docs/07-sitemap/nexus.yaml, from the owner's to-do at / through the projects, one project and the stage workbench to the changes since the last confirmation, starting from the click mockup of 2026-11-21. No approved item removed, deferred or changed. The nine differences from that mockup, each asked on its own, answered with the recommendations of section 4 of the README. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: difference 3 names the pictures of stages 01, 03, 05, 07, 08 and 09. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "After the review of pull request 104, at commit 16d28c7: SCR-145 and SCR-146 take the optional query ?diagram={diagram}. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "After the second review of pull request 104, at commit e3fbd62: SCR-145 and SCR-146 use the existing ?d= query instead of a new ?diagram=. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "After the third review of pull request 104, at commit 9c7a003: section 5 gives ?thread= to the workbench only and ?d= to the workbench and its changes page. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "After the tenth review of pull request 104, at commit eb9c079: the ?d= of SCR-145 and SCR-146 also takes a removed diagram that is still listed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "Stage 08 screen states at commit 3ceffcd: one definition for each of the five screens SCR-142 to SCR-146 in docs/08-screens/, 37 states with the responses that lead to them, and grey wireframes of every state at 360 and 1440 pixels, starting from the click mockup of 2026-11-21. No approved item removed, deferred or changed; the narrower reading of SPEC-051 in section 6 of the README, asked on its own, answered with the recommendation. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Stage 08 review fixes at commit 59a7d38: the screen definitions follow the approved contract, with 38 states, SCR-146 gaining a not-drawn state. The two stage-07 screen texts read more narrowly in section 6 of the README, SCR-143 showing the stages passed and the to-do count and SCR-146 linking to the confirmed version as the before, each asked on its own and answered with the recommendation; the stage-07 README follows them. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Stage 08 second review fixes at commit ba58972: each 404 or 409 example leads to one state and the state tables name it where a code splits, SCR-146 gains a confirmed state for 39 states in all, and states that only a PC action leads to are drawn at 360 pixels as a narrow PC window. No approved item removed, deferred or changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: SCR-145 gains API-293 and its normal and not-drawn states describe the new pictures; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "After the review of pull request 104, at commit 16d28c7: SCR-145 lists the stage's diagrams and opens another one, and its normal state describes the tokens as elements, the status read first and a page that leaves; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "After the second review of pull request 104, at commit e3fbd62: the ?d= query; SCR-145's normal state names the frame's bar, no sign-in inside it, one reopening, no proposals on a mockup and selection by keyboard; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "After the tenth review of pull request 104, at commit eb9c079: SCR-145 lists a removed diagram last while it has open threads and opens it for its threads only, SCR-146 shows only its changes with no confirm button, and both read the diagram again after a 404 on a write; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-23",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "No change, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): ?d= already takes a removed diagram still listed (SPEC-027), whatever keeps it listed. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-24",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "SCR-145 on a removed diagram, pull request 142, at commit 1ae89b0: SCR-145#normal says a removed diagram with open threads opens for its threads and its AI proposals only, its proposals showing Reject and never Accept, where it said for its threads only; SCR-145#error says a removed one still listed opens for its threads and its proposals' Reject only. The number of states is unchanged, and the Korean definition changes the same way. SPEC-027 stays as approved: its refusals name accepting a proposal, not rejecting one, as asked on its own. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-24",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145's normal and error states, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): the approved normal text \"A removed diagram with open threads comes last, marked removed, and opens for its threads and its AI proposals only: its threads are read, answered and closed, its proposals show Reject and never Accept, and no new comment, move, direct edit or confirm button shows (SPEC-027).\" and error text \"a removed one still listed opens for its threads and its proposals' Reject only (SPEC-027)\" now name the three reasons, and the This diagram section lists the waiting direct edits with Cancel edit in place of the confirm button; no Cancel confirmation shows. SCR-146 and SCR-144 are unchanged. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-24",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "The name of opening another diagram, pull request 153, at commit 38969e3 (note 5 of the WBS): SCR-145's action, approved as \"Open another diagram of the stage\" / \"단계의 다른 그림 열기\", is now \"Open another diagram listed for the stage\" / \"단계에 나열된 다른 그림 열기\", since it also opens a removed diagram still listed (SPEC-027). Its operation, result, failure and the number of states are unchanged. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-24",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Dropping \"the other way\", pull request 157, at commit db31b28: SCR-145's \"AI answers\" row and SCR-145#normal's \"AI proposals\" part, approved as showing a proposal's kind, text, reason and the other way (\"종류, 글, 이유, 다른 방법\"), now show its kind, text and reason, since the contract's ChangeSet and ProposalRequest carry a reason and a change only and an agent writes any other way inside its reason. Nothing else in SCR-145 and no number of states changes; the stage-07 README's carry-over line stays as the record of what passed then. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation, over a later contract change, through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-24",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "The workshop's eight sticky kinds, pull request 158, at commit ebff278: SCR-145#workshop, approved as \"free sticky notes in the six kinds\" (\"여섯 종류의 자유로운 스티커\"), now has free sticky notes in the eight kinds the tokens colour (the legend's six, actor and external system), since steps 2 and 5 of event storming start with the external-system and actor kinds; the legend stays the mockup's six. Nothing else in SCR-145 and no number of states changes; the stage-07 and stage-09 READMEs' carry-over lines stay as the record of what passed then. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-24",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Every change set waiting for reflection, pull request 160, at commit cd81ed3: SCR-146#waiting, approved as \"Direct edits waiting for reflection: they come first, each with Cancel edit (on a phone, without it), and the confirm button is off with \"Reflect or cancel the waiting changes first\".\" (\"반영을 기다리는 직접 편집: …\"), now lists every change set waiting for reflection, each direct edit with Cancel edit (on a phone, without it) and each accepted AI proposal without it, since SPEC-029 refuses a confirmation while any change set waits, an accepted AI proposal included (API-275's 409 waiting_reflection). Nothing else in SCR-146 and no number of states changes. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+          "by": "the maintainer",
+          "date": "2026-11-24",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "No route change: guidance is added to existing screens. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "No change for zoom: no screen or route is added; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "No new screen or route is needed for position history. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "SCR-142 opens on projects, with the full owner to-do reachable in the same screen and SCR-143 and SCR-144 as its sibling destinations. Existing project and diagram addresses remain. Approved through the checkpoint delegate; the answer is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "SCR-142 and SCR-145 add question, empty-stage and confirmation guidance; changes to the prior empty, confirmation and to-do wording were separately approved. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "The same confirmation explanation and corrected stage-pass wording also apply to SCR-146, which shares that action; SCR-145 omits the old suggestion that the next push arrives by itself, since it conflicts with the new request guidance. These small corrections to the approved guidance were made under the checkpoint delegate's 2026-11-27 authorization; their basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 advises fixing unreadable source rather than resending and does not solicit material for a removed diagram; SCR-146 gives the confirm explanation only when confirmation is available. The maintainer's checkpoint delegate authorized these small corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 adds zoom and fit controls; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 zoom controls corrected from 25–200% to 1–200% and an explanation is shown if 1% still cannot fit. The maintainer approved the correction through the delegate named for checkpoints on 2026-11-27. Smaller button steps below 10% make the range usable; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 explains the below-100% double-click and preserves rename by F2 or double-click at 100% and above. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 adds 글자 크게 보기 below 100% after the goal-only task needed 11 plus presses. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 records bringing fit controls into view, the low-zoom drag threshold and messages for an interrupted drag or uncancellable pan. The maintainer's checkpoint delegate authorized these corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 clarifies that minus uses the smaller step when the displayed scale rounds to 10%, avoiding a button that appears stuck. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 records the measured small correction: a wheel gesture explains a scale limit or an active drag, and returning within the low-zoom drag threshold saves no move. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 records the measured correction that a pinch cancelling an active drag explains the cancellation, and the wait-for-drag notice ends with the drag. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 clarifies that buttons, double-click and wheel wait during an active drag, and pinch counts fingers that began inside the picture. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "the maintainer",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 shows undo and redo, keyboard behavior, pending and conflict states. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 clarifies that undo restores automatic placement when applicable, following the stage-06 reset correction. The maintainer's checkpoint delegate authorized this correction on 2026-11-27; the basis is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 clarifies recovery after definite rejection or uncertain refresh, retaining the marker and blocking moves until an unfinished write is reread, serializing refresh with retry, the physical Z key and history-control focus. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 records the measured correction that a definite non-permission move rejection cancels that move and explains the reason; the checkpoint delegate authorized measured corrections in advance on 2026-11-27, with the basis in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-145 records the measured correction that a confirmed reset keeps redo when its reread is interrupted, and a blocked move explains the wait without arrow-key scrolling. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "The project-first home and phone confirmation and proposal states reflect the approved choice; phone direct editing and confirmation cancellation remain PC-only. Approved through the checkpoint delegate; the answer is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-142 records a project card link to its newest question after a measured three-click question path; this preserves the chosen project-first direction. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-142 and SCR-144 records the measured correction that a failed refresh retains previous tasks marked old with retry and an opened stage group survives a redraw. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "SCR-146 explains, like SCR-145, that remaining AI proposals are excluded before a diagram confirmation; this correction follows the approved phone confirmation flow. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-27",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-28",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "Item 240: the morning report opens at SCR-142; the full to-do and project list remain available. Approved through the checkpoint delegate, 2026-11-28. The answer is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-28",
+          "legacy": "07-sitemap"
+        },
+        {
+          "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-28",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Item 242 safety clarification: exact external answers can resolve; an unmatched answer stays open with its exact source and text and the owner can confirm and close once. Approved by the checkpoint delegate under the maintainer’s delegation. A choice that differs from the recorded decision stays open and shows the original and the agent’s decision side by side for owner confirmation; the checkpoint delegate confirmed this safety rule. The delegate confirmed the choice-mismatch follow-up in an Orca reply; the answer is in the project records.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-28",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Item 242 known-risk decision: show the credential that supplied external evidence and the credential that resolved the conversation, retaining the latter after reopening. The checkpoint delegate conveyed the maintainer’s decision in an Orca reply.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-28",
+          "legacy": "08-screen-states"
+        },
+        {
+          "approved": "Item 240: morning cards, ten-second client-side undo with send on leaving, confirmation preview and second question, and the phone edit restriction. Approved through the checkpoint delegate, 2026-11-28. The answer is in the project records. The SCR-145 proposal and phone wording follows the previously approved decision; the correction was confirmed through the checkpoint delegate on 2026-11-28.",
+          "by": "오랑이(사용자님 위임)",
+          "date": "2026-11-28",
+          "legacy": "08-screen-states"
+        }
+      ],
+      "next": "Stage 08: write a screen definition with its states for each of the five screens",
+      "updated": "2026-11-28T06:33:20+00:00",
+      "legacy": {
+        "07-sitemap": {
+          "state": "done",
+          "checkpoints": [
+            {
+              "approved": "Stage 07 navigation structure: the five screens SCR-142 to SCR-146 in docs/07-sitemap/nexus.yaml, from the owner's to-do at / through the projects, one project and the stage workbench to the changes since the last confirmation, starting from the click mockup of 2026-11-21. No approved item removed, deferred or changed. The nine differences from that mockup, each asked on its own, answered with the recommendations of section 4 of the README. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: difference 3 names the pictures of stages 01, 03, 05, 07, 08 and 09. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "After the review of pull request 104, at commit 16d28c7: SCR-145 and SCR-146 take the optional query ?diagram={diagram}. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "After the second review of pull request 104, at commit e3fbd62: SCR-145 and SCR-146 use the existing ?d= query instead of a new ?diagram=. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "After the third review of pull request 104, at commit 9c7a003: section 5 gives ?thread= to the workbench only and ?d= to the workbench and its changes page. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "After the tenth review of pull request 104, at commit eb9c079: the ?d= of SCR-145 and SCR-146 also takes a removed diagram that is still listed. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "No change, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): ?d= already takes a removed diagram still listed (SPEC-027), whatever keeps it listed. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-24"
+            },
+            {
+              "approved": "No route change: guidance is added to existing screens. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "No change for zoom: no screen or route is added; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "No new screen or route is needed for position history. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-142 opens on projects, with the full owner to-do reachable in the same screen and SCR-143 and SCR-144 as its sibling destinations. Existing project and diagram addresses remain. Approved through the checkpoint delegate; the answer is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-28"
+            },
+            {
+              "approved": "Item 240: the morning report opens at SCR-142; the full to-do and project list remain available. Approved through the checkpoint delegate, 2026-11-28. The answer is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-28"
+            }
+          ],
+          "next": "Stage 08: write a screen definition with its states for each of the five screens",
+          "updated": "2026-11-28T04:55:57+00:00"
+        },
+        "08-screen-states": {
+          "state": "done",
+          "checkpoints": [
+            {
+              "approved": "Stage 08 screen states at commit 3ceffcd: one definition for each of the five screens SCR-142 to SCR-146 in docs/08-screens/, 37 states with the responses that lead to them, and grey wireframes of every state at 360 and 1440 pixels, starting from the click mockup of 2026-11-21. No approved item removed, deferred or changed; the narrower reading of SPEC-051 in section 6 of the README, asked on its own, answered with the recommendation. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "Stage 08 review fixes at commit 59a7d38: the screen definitions follow the approved contract, with 38 states, SCR-146 gaining a not-drawn state. The two stage-07 screen texts read more narrowly in section 6 of the README, SCR-143 showing the stages passed and the to-do count and SCR-146 linking to the confirmed version as the before, each asked on its own and answered with the recommendation; the stage-07 README follows them. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "Stage 08 second review fixes at commit ba58972: each 404 or 409 example leads to one state and the state tables name it where a code splits, SCR-146 gains a confirmed state for 39 states in all, and states that only a PC action leads to are drawn at 360 pixels as a narrow PC window. No approved item removed, deferred or changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "Feature change of 2026-11-23 at commit 8dac12f, pictures of stages 03, 08 and 09 in the first release: SCR-145 gains API-293 and its normal and not-drawn states describe the new pictures; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "After the review of pull request 104, at commit 16d28c7: SCR-145 lists the stage's diagrams and opens another one, and its normal state describes the tokens as elements, the status read first and a page that leaves; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "After the second review of pull request 104, at commit e3fbd62: the ?d= query; SCR-145's normal state names the frame's bar, no sign-in inside it, one reopening, no proposals on a mockup and selection by keyboard; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "After the tenth review of pull request 104, at commit eb9c079: SCR-145 lists a removed diagram last while it has open threads and opens it for its threads only, SCR-146 shows only its changes with no confirm button, and both read the diagram again after a 404 on a write; the 39 states are unchanged. The approved items it changes were answered one by one before the documents changed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-23"
+            },
+            {
+              "approved": "SCR-145 on a removed diagram, pull request 142, at commit 1ae89b0: SCR-145#normal says a removed diagram with open threads opens for its threads and its AI proposals only, its proposals showing Reject and never Accept, where it said for its threads only; SCR-145#error says a removed one still listed opens for its threads and its proposals' Reject only. The number of states is unchanged, and the Korean definition changes the same way. SPEC-027 stays as approved: its refusals name accepting a proposal, not rejecting one, as asked on its own. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-24"
+            },
+            {
+              "approved": "SCR-145's normal and error states, pull request 154, at commit 50d4904, the feature change for a removed diagram that keeps what waits on it (option A of pull request 150's analysis): the approved normal text \"A removed diagram with open threads comes last, marked removed, and opens for its threads and its AI proposals only: its threads are read, answered and closed, its proposals show Reject and never Accept, and no new comment, move, direct edit or confirm button shows (SPEC-027).\" and error text \"a removed one still listed opens for its threads and its proposals' Reject only (SPEC-027)\" now name the three reasons, and the This diagram section lists the waiting direct edits with Cancel edit in place of the confirm button; no Cancel confirmation shows. SCR-146 and SCR-144 are unchanged. Each was asked as its own question and answered before the stage passed. The maintainer approved the recommendations through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-24"
+            },
+            {
+              "approved": "The name of opening another diagram, pull request 153, at commit 38969e3 (note 5 of the WBS): SCR-145's action, approved as \"Open another diagram of the stage\" / \"단계의 다른 그림 열기\", is now \"Open another diagram listed for the stage\" / \"단계에 나열된 다른 그림 열기\", since it also opens a removed diagram still listed (SPEC-027). Its operation, result, failure and the number of states are unchanged. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-24"
+            },
+            {
+              "approved": "Dropping \"the other way\", pull request 157, at commit db31b28: SCR-145's \"AI answers\" row and SCR-145#normal's \"AI proposals\" part, approved as showing a proposal's kind, text, reason and the other way (\"종류, 글, 이유, 다른 방법\"), now show its kind, text and reason, since the contract's ChangeSet and ProposalRequest carry a reason and a change only and an agent writes any other way inside its reason. Nothing else in SCR-145 and no number of states changes; the stage-07 README's carry-over line stays as the record of what passed then. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation, over a later contract change, through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-24"
+            },
+            {
+              "approved": "The workshop's eight sticky kinds, pull request 158, at commit ebff278: SCR-145#workshop, approved as \"free sticky notes in the six kinds\" (\"여섯 종류의 자유로운 스티커\"), now has free sticky notes in the eight kinds the tokens colour (the legend's six, actor and external system), since steps 2 and 5 of event storming start with the external-system and actor kinds; the legend stays the mockup's six. Nothing else in SCR-145 and no number of states changes; the stage-07 and stage-09 READMEs' carry-over lines stay as the record of what passed then. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-24"
+            },
+            {
+              "approved": "Every change set waiting for reflection, pull request 160, at commit cd81ed3: SCR-146#waiting, approved as \"Direct edits waiting for reflection: they come first, each with Cancel edit (on a phone, without it), and the confirm button is off with \"Reflect or cancel the waiting changes first\".\" (\"반영을 기다리는 직접 편집: …\"), now lists every change set waiting for reflection, each direct edit with Cancel edit (on a phone, without it) and each accepted AI proposal without it, since SPEC-029 refuses a confirmation while any change set waits, an accepted AI proposal included (API-275's 409 waiting_reflection). Nothing else in SCR-146 and no number of states changes. It was asked as its own question and answered before the stage passed. The maintainer approved the recommendation through the delegate they named for checkpoints; the answer is in the project's records.",
+              "by": "the maintainer",
+              "date": "2026-11-24"
+            },
+            {
+              "approved": "SCR-142 and SCR-145 add question, empty-stage and confirmation guidance; changes to the prior empty, confirmation and to-do wording were separately approved. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "The same confirmation explanation and corrected stage-pass wording also apply to SCR-146, which shares that action; SCR-145 omits the old suggestion that the next push arrives by itself, since it conflicts with the new request guidance. These small corrections to the approved guidance were made under the checkpoint delegate's 2026-11-27 authorization; their basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 advises fixing unreadable source rather than resending and does not solicit material for a removed diagram; SCR-146 gives the confirm explanation only when confirmation is available. The maintainer's checkpoint delegate authorized these small corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 adds zoom and fit controls; the maintainer approved the recommendation through the delegate named for checkpoints. The answer is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 zoom controls corrected from 25–200% to 1–200% and an explanation is shown if 1% still cannot fit. The maintainer approved the correction through the delegate named for checkpoints on 2026-11-27. Smaller button steps below 10% make the range usable; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 explains the below-100% double-click and preserves rename by F2 or double-click at 100% and above. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 adds 글자 크게 보기 below 100% after the goal-only task needed 11 plus presses. The maintainer's checkpoint delegate authorized this measured correction in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 records bringing fit controls into view, the low-zoom drag threshold and messages for an interrupted drag or uncancellable pan. The maintainer's checkpoint delegate authorized these corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 clarifies that minus uses the smaller step when the displayed scale rounds to 10%, avoiding a button that appears stuck. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 records the measured small correction: a wheel gesture explains a scale limit or an active drag, and returning within the low-zoom drag threshold saves no move. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 records the measured correction that a pinch cancelling an active drag explains the cancellation, and the wait-for-drag notice ends with the drag. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 clarifies that buttons, double-click and wheel wait during an active drag, and pinch counts fingers that began inside the picture. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "the maintainer",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "Item 242: the proposed confirmation retention and automatic conversation resolution, including the resolve and reopen contract at stage 06, approved 2026-11-27 by the maintainer’s delegate; the answer is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 shows undo and redo, keyboard behavior, pending and conflict states. The maintainer approved the recommendation through the delegate named for checkpoints on 2026-11-27; the answers are in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 clarifies that undo restores automatic placement when applicable, following the stage-06 reset correction. The maintainer's checkpoint delegate authorized this correction on 2026-11-27; the basis is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 clarifies recovery after definite rejection or uncertain refresh, retaining the marker and blocking moves until an unfinished write is reread, serializing refresh with retry, the physical Z key and history-control focus. The maintainer checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 records the measured correction that a definite non-permission move rejection cancels that move and explains the reason; the checkpoint delegate authorized measured corrections in advance on 2026-11-27, with the basis in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-145 records the measured correction that a confirmed reset keeps redo when its reread is interrupted, and a blocked move explains the wait without arrow-key scrolling. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "The project-first home and phone confirmation and proposal states reflect the approved choice; phone direct editing and confirmation cancellation remain PC-only. Approved through the checkpoint delegate; the answer is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-142 records a project card link to its newest question after a measured three-click question path; this preserves the chosen project-first direction. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-142 and SCR-144 records the measured correction that a failed refresh retains previous tasks marked old with retry and an opened stage group survives a redraw. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "SCR-146 explains, like SCR-145, that remaining AI proposals are excluded before a diagram confirmation; this correction follows the approved phone confirmation flow. The checkpoint delegate authorized measured corrections in advance on 2026-11-27; the basis is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-27"
+            },
+            {
+              "approved": "Item 242 external owner answer evidence, with exact text, source and time; record verification and reopening retained. Approved by the checkpoint delegate on the maintainer’s delegation; item 242 follow-up.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-28"
+            },
+            {
+              "approved": "Item 242 safety clarification: exact external answers can resolve; an unmatched answer stays open with its exact source and text and the owner can confirm and close once. Approved by the checkpoint delegate under the maintainer’s delegation. A choice that differs from the recorded decision stays open and shows the original and the agent’s decision side by side for owner confirmation; the checkpoint delegate confirmed this safety rule. The delegate confirmed the choice-mismatch follow-up in an Orca reply; the answer is in the project records.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-28"
+            },
+            {
+              "approved": "Item 242 known-risk decision: show the credential that supplied external evidence and the credential that resolved the conversation, retaining the latter after reopening. The checkpoint delegate conveyed the maintainer’s decision in an Orca reply.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-28"
+            },
+            {
+              "approved": "Item 240: morning cards, ten-second client-side undo with send on leaving, confirmation preview and second question, and the phone edit restriction. Approved through the checkpoint delegate, 2026-11-28. The answer is in the project records. The SCR-145 proposal and phone wording follows the previously approved decision; the correction was confirmed through the checkpoint delegate on 2026-11-28.",
+              "by": "오랑이(사용자님 위임)",
+              "date": "2026-11-28"
+            }
+          ],
+          "next": "Stage 09: write the design tokens from the default base and draw the mockup from the 2026-11-21 mockup and the stage-08 wireframes",
+          "updated": "2026-11-28T06:33:20+00:00"
+        }
+      }
     }
   }
 }

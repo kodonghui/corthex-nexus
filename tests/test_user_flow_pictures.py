@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from hub_ref import locate_hub  # noqa: E402
+from legacy_project import legacy_layout  # noqa: E402
 
 SCRIPTS = "plugins/corthex-nexus/skills/corthex-hub/scripts"
 STAGE = "03-user-flow"
@@ -71,6 +72,7 @@ def hub_pictures(hub):
     project, why = hub.open_project(ROOT)
     if project is None:
         raise AssertionError(why)
+    project.settings = legacy_layout(project.settings)
     source = project.settings["stages"][STAGE]["source"]
     # As the hub's snapshot makes a 0.3 snapshot's pictures: the project's trace ID formats and parts, then
     # snapshot03.pictures over the default commit's tree, here this working tree's flow files. A home folder that holds

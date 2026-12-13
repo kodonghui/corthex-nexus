@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from hub_ref import git_program, locate_hub, reference  # noqa: E402
+from legacy_project import legacy_layout  # noqa: E402
 
 SKILL = "plugins/corthex-nexus/skills/corthex-hub"
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -85,6 +86,8 @@ class HubCheckoutCase(unittest.TestCase):
     The folder is removed when the test ends, pass or fail. A subclass that starts a process or opens a file under
     `self.base` stops it in a cleanup registered after `super().setUp()`, so that it ends before the folder goes."""
 
+    use_legacy_layout = False
+
     @classmethod
     def setUpClass(cls):
         cls.hub_checkout = locate_hub()
@@ -106,6 +109,11 @@ class HubCheckoutCase(unittest.TestCase):
             if name and (ROOT / name).is_file():
                 (self.project / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(str(ROOT / name), str(self.project / name))
+        if self.use_legacy_layout:
+            for name in ("project.json", "stages/nexus.json"):
+                path = self.project / ".corthex" / name
+                record = json.loads(path.read_text(encoding="utf8"))
+                path.write_text(json.dumps(legacy_layout(record)), encoding="utf8")
         self.git_home = self.base / "git-home"
         self.git_home.mkdir()
         self.run_git("init", "-q", "-b", "main")
@@ -169,12 +177,18 @@ class HubProjectTest(HubCheckoutCase):
         refused = [check["rule"] for check in snapshot["checks"]
                    if check["level"] == "error" or check["rule"] in SETTINGS_RULES]
         self.assertEqual(refused, [])
-        self.assertEqual(list(snapshot["stages"]), ["01-domain", "02-prd", "03-user-flow", "04-functional-spec", "05-erd",
-                                                    "06-api", "07-sitemap", "08-screen-states", "09-mockup", "10-wbs",
-                                                    "11-development", "12-qa", "13-presentation"])
+        self.assertEqual(snapshot["schema"], "corthex-hub/0.4")
+        self.assertEqual(list(snapshot["stages"]), [
+            "brief", "domain", "requirements", "user-flow", "service-flow", "wireframe", "functional-spec", "erd",
+            "api", "integration", "wbs", "mockup", "development", "qa", "presentation",
+        ])
+        self.assertNotEqual(snapshot["stages"]["brief"]["state"], "done")
+        for key in ("service-flow", "integration"):
+            self.assertEqual(snapshot["stages"][key]["state"], "skipped")
         for key, stage in snapshot["stages"].items():
-            with self.subTest(stage=key):
-                self.assertIn("nexus", stage["parts"], "every stage has a record of the nexus part")
+            if key not in {"brief", "service-flow", "integration"}:
+                with self.subTest(stage=key):
+                    self.assertIn("nexus", stage["parts"], "the migrated stage keeps its nexus part record")
 
     def test_the_hub_reads_the_settings_and_records_without_errors(self):
         self.run_git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")

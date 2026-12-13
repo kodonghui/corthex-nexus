@@ -82,12 +82,17 @@ export function newCommit() {
 // replaces; name, the project's name, is the repository's own unless given.
 export function repositorySnapshot(format, { commit = newCommit(), replaces, name } = {}) {
   const settings = JSON.parse(read('.corthex/project.json'));
+  const legacyStages = {};
+  for (const stage of Object.values(settings.stages)) {
+    if (typeof stage.legacy === 'string') legacyStages[stage.legacy] = stage;
+    else Object.assign(legacyStages, stage.legacy);
+  }
   const parts = settings.parts;
   const time = '2026-11-23T10:00:00+09:00';
   const found = definitions();
   const stages = Object.fromEntries(Object.entries(STAGE_NAMES).map(([stage, title]) => {
     const record = { name: title, truth: 'source', human: 'nexus', state: 'unknown', parts: { nexus: { state: 'in_progress', checkpoints: [], next: '' } } };
-    const source = settings.stages[stage]?.source;
+    const source = legacyStages[stage]?.source;
     if (source !== undefined) Object.assign(record, { source, source_state: 'found', read: true, items: found[stage]?.length ?? 0 });
     return [stage, record];
   }));
@@ -110,7 +115,7 @@ export function repositorySnapshot(format, { commit = newCommit(), replaces, nam
     ];
     for (const [stage, paths] of files) {
       for (const path of paths) {
-        pictures.push({ part: partOf(path, settings.stages[stage].source, parts), stage, key: path, commit, time, source: { text: read(path) } });
+        pictures.push({ part: partOf(path, legacyStages[stage].source, parts), stage, key: path, commit, time, source: { text: read(path) } });
       }
     }
   }

@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hub_ref import locate_hub  # noqa: E402
+from legacy_project import legacy_project_settings  # noqa: E402
 from test_hub_project import node_program  # noqa: E402
 
 SCRIPTS = "plugins/corthex-nexus/skills/corthex-hub/scripts"
@@ -46,7 +47,7 @@ def hub_picture():
     spec = importlib.util.spec_from_file_location("corthex_hub_pinned_domain", locate_hub() / SCRIPTS / "hub.py")
     hub = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hub)
-    settings = json.loads((ROOT / ".corthex" / "project.json").read_text(encoding="utf-8"))
+    settings = legacy_project_settings(ROOT)
     source = settings["stages"][STAGE]["source"]
     # As the hub's snapshot reads a stage-01 source (its snapshot02.py): the Markdown files under it in the order of
     # their paths, a translation beside its original left out, grouped by the part each file's name gives, each

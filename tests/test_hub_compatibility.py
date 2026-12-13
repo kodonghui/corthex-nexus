@@ -164,7 +164,7 @@ def served_status(status, value):
 def mockup_page():
     """The mockup page that .corthex/project.json names for stage 09."""
     settings = json.loads((ROOT / ".corthex" / "project.json").read_text(encoding="utf8"))
-    return settings["stages"]["09-mockup"].get("page")
+    return settings["stages"]["mockup"].get("page")
 
 
 class MockupPageTest(unittest.TestCase):
@@ -175,6 +175,8 @@ class MockupPageTest(unittest.TestCase):
 
 
 class HubCompatibilityTest(HubCheckoutCase):
+    use_legacy_layout = True
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
