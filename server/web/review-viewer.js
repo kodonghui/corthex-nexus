@@ -114,7 +114,7 @@ function qaStatusHeading(name, subjects) {
 function documentView(diagram, stage) {
   if (!diagram.elements?.length) return h('p', { class: 'empty' }, '아직 표시할 내용이 없어요.');
   const serverContracts = stage === 'api' && diagram.elements.some((element) =>
-    element.kind === 'row' && /^(?:IAPI|JOB)-\d{1,6}$/.test(element.trace_id));
+    element.kind === 'row' && element.status !== 'removed' && /^(?:IAPI|JOB)-\d{1,6}$/.test(element.trace_id));
   return h('section', { class: 'review-document' }, diagram.elements
     .filter((element) => element.kind === 'row' && element.status !== 'removed')
     .map((element) => {

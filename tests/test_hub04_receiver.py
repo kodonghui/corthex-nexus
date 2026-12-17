@@ -176,6 +176,8 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 server.close()
 
     def check_server_contracts(self, server, stage):
+        # Read the stored wire documents to check the ID map and trace warnings
+        # that the receiver accepted. The owner API below checks the visible rows.
         database_uri = (server.data / "nexus-v3.sqlite").resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(database_uri, uri=True)) as database:
             rows = database.execute("""SELECT f.path, b.body FROM project_spaces p

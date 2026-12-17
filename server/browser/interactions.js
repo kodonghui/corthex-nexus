@@ -347,7 +347,8 @@ test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium'
         await page.click('.review-stage[data-stage="functional-spec"]');
         await page.waitFor('.stage-panel .review-document article');
         assert.equal(await read("document.querySelectorAll('.stage-panel .review-document article').length"), 1);
-        assert.match(await read("document.querySelector('.stage-panel .review-document article').textContent"), /Borrow book/);
+        assert.equal(await read("document.querySelector('.stage-panel .review-document article p').textContent"),
+          'Borrow book for JOB-2026');
         await capture(name + '-functional-spec-' + width);
         await page.click('.stage-panel .review-close');
         await page.until("!document.querySelector('.stage-panel[open]')");
@@ -360,7 +361,7 @@ test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium'
         assert.deepEqual(contracts, [
           ['POST /orders', 'API-101, SPEC-001', false],
           ['PUT /reserve', 'IAPI-201, API-101, SPEC-001', false],
-          ['Send receipt', 'JOB-301, API-101, SPEC-001', false],
+          ['Send receipt · 500 retries', 'JOB-301, API-101, SPEC-001', false],
         ]);
         await page.click('.stage-panel .review-close');
         await page.until("!document.querySelector('.stage-panel[open]')");

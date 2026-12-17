@@ -56,4 +56,6 @@ test('server contract IDs are document references and ordinary prose keeps them'
   assert.deepEqual(documentReferences(text), []);
   assert.equal(documentText(text, true), 'Reserve stock');
   assert.deepEqual(documentReferences(text, true), ['IAPI-201', 'JOB-301']);
+  assert.equal(documentText('JOB-301 · 500 retries', true), '500 retries');
+  assert.deepEqual(documentReferences('JOB-301 · 500 retries', true), ['JOB-301']);
 });
