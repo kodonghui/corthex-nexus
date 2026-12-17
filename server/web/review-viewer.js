@@ -111,21 +111,28 @@ function qaStatusHeading(name, subjects) {
   return { title: kind === 'SCR' ? '화면 상태 확인' : '검증 상태 확인', subjects: [] };
 }
 
-function documentView(diagram, qa) {
+function documentView(diagram, stage) {
   if (!diagram.elements?.length) return h('p', { class: 'empty' }, '아직 표시할 내용이 없어요.');
+  const serverContracts = stage === 'api' && diagram.elements.some((element) =>
+    element.kind === 'row' && /^(?:IAPI|JOB)-\d{1,6}$/.test(element.trace_id));
   return h('section', { class: 'review-document' }, diagram.elements
     .filter((element) => element.kind === 'row' && element.status !== 'removed')
     .map((element) => {
       const links = Array.isArray(element.detail?.links) ? element.detail.links : [];
-      const named = links.map((link) => ({ id: link?.id ?? link, name: documentText(link?.name ?? link) })).filter(({ name }) => name);
+      const named = links.map((link) => ({
+        id: link?.id ?? link,
+        name: documentText(link?.name ?? link, serverContracts),
+      })).filter(({ name }) => name);
       const subjects = [...new Set(named.map(({ name }) => name))];
-      const heading = documentText(element.name);
-      const status = qa && QA_STATUS.test(heading) ? heading : '';
+      const heading = documentText(element.name, serverContracts);
+      const status = stage === 'qa' && QA_STATUS.test(heading) ? heading : '';
       const explained = status ? qaStatusHeading(element.name, named) : null;
       const title = explained?.title ?? (heading || subjects[0] || '제목 없는 항목');
       const description = subjects.filter((subject) => subject !== title && !explained?.subjects.includes(subject));
       const linkIds = links.map((link) => link?.id ?? link);
-      const trace = [...new Set([element.trace_id, element.name, ...linkIds].flatMap(documentReferences))];
+      const references = [element.trace_id, element.name, ...linkIds]
+        .flatMap((value) => documentReferences(value, serverContracts));
+      const trace = [...new Set(references)];
       return h('article', {}, h('p', {}, title, status ? h('span', { class: 'small' }, ' ', status) : null),
         description.length ? h('p', { class: 'small' }, description.join(' · ')) : null,
         trace.length ? h('details', { class: 'small review-trace' }, h('summary', {}, '추적 정보'), h('span', {}, trace.join(', '))) : null);
@@ -493,7 +500,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (!visual) {
       fill(pictureSlot, diagram.kind === 'integration_document'
         ? h('pre', { class: 'integration-text' }, (display.elements ?? []).map((element) => element.detail?.text ?? '').join(''))
-        : documentView(display, row.stage === 'qa'));
+        : documentView(display, row.stage));
       return;
     }
     if (diagram.kind === 'mockup' || diagram.kind === 'wireframe_page') {

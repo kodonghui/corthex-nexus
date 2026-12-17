@@ -185,6 +185,8 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 WHERE p.name = ? AND f.path IN ('/snapshot', '/snapshot/0.4', '/items/api')""", (NAME,)).fetchall()
         documents = {path: json.loads(body) for path, body in rows}
         snapshot = documents.get("/snapshot/0.4") or documents["/snapshot"]
+        api_stage = snapshot["stages"]["api"]
+        self.assertEqual((api_stage["state"], api_stage["source_state"]), ("unknown", "found"))
         self.assertEqual((snapshot["ids"]["IAPI"], snapshot["ids"]["JOB"]), ("internal_api", "job"))
         warnings = [row for row in snapshot["checks"] if row["rule"] == "spec-api-mismatch"]
         self.assertEqual(len(warnings), 1)
