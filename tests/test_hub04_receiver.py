@@ -178,9 +178,11 @@ class CurrentSnapshotReceiver(unittest.TestCase):
     def check_server_contracts(self, server, stage):
         database_uri = (server.data / "nexus-v3.sqlite").resolve().as_uri() + "?mode=ro"
         with closing(sqlite3.connect(database_uri, uri=True)) as database:
-            rows = database.execute("""SELECT f.path, b.body FROM snapshot_files f
+            rows = database.execute("""SELECT f.path, b.body FROM project_spaces p
+                JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit
+                JOIN snapshot_files f ON f.snapshot_id = s.id
                 JOIN document_blobs b ON b.sha256 = f.blob_sha256
-                WHERE f.path IN ('/snapshot', '/items/api')""").fetchall()
+                WHERE p.name = ? AND f.path IN ('/snapshot', '/items/api')""", (NAME,)).fetchall()
         documents = {path: json.loads(body) for path, body in rows}
         snapshot = documents["/snapshot"]
         self.assertEqual((snapshot["ids"]["IAPI"], snapshot["ids"]["JOB"]), ("internal_api", "job"))
