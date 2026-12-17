@@ -362,13 +362,14 @@ test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium'
       })`);
       assert.deepEqual(contracts, path === current
         ? [
-          ['POST /jobs/JOB-2026', 'API-101, SPEC-001, JOB-302, JOB-301', false,
-            'Borrow book for JOB-2026 · Old delivery job · Send receipt · 500 retries'],
+          ['POST /jobs/JOB-2026', 'API-101, SPEC-001, JOB-302, JOB-301, JOB-305', false,
+            'Borrow book for JOB-2026 · Old delivery job · Send receipt · 500 retries · JOB-305'],
           ['PUT /reserve', 'IAPI-201, API-101, SPEC-001', false, 'POST /jobs/JOB-2026 · Borrow book for JOB-2026'],
           ['Send receipt · 500 retries', 'JOB-301, API-101, SPEC-001', false, 'POST /jobs/JOB-2026 · Borrow book for JOB-2026'],
           ['JOB-303', 'JOB-303, API-101', false, 'POST /jobs/JOB-2026'],
           ['Retry dispatch', 'JOB-304, API-101', false, 'POST /jobs/JOB-2026'],
           ['JOB-305', 'JOB-305, API-101', false, 'POST /jobs/JOB-2026'],
+          ['JOB-306', 'JOB-306, API-101', false, 'POST /jobs/JOB-2026'],
         ]
         : [['GET /books', 'API-001, REQ-001', false, 'Borrow book']]);
       await page.click('.stage-panel .review-close');

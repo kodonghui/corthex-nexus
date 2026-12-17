@@ -115,18 +115,19 @@ function qaStatusHeading(name, subjects) {
 const isServerContractId = (value) => typeof value === 'string' && /^(?:IAPI|JOB)-\d{1,6}$/.test(value);
 
 function contractTitle(name, id) {
-  if (typeof name !== 'string' || !isServerContractId(id)) return name;
-  const text = name.trimStart();
-  if (!text.startsWith(id)) return name;
-  const remainder = text.slice(id.length);
+  if (!isServerContractId(id)) return documentText(name);
+  const text = typeof name === 'string' ? name.trimStart() : '';
+  const remainder = text.startsWith(id) ? text.slice(id.length) : '';
   const separator = /^(?:[\s,·~–—:]|-+(?=\s|$))+/.exec(remainder);
-  return separator ? remainder.slice(separator[0].length) || id : name;
+  if (!separator) return documentText(text) || id;
+  const title = documentText(remainder.slice(separator[0].length));
+  return /[^\s\p{P}]/u.test(title) ? title : id;
 }
 
 function documentView(diagram, stage) {
   if (!diagram.elements?.length) return h('p', { class: 'empty' }, '아직 표시할 내용이 없어요.');
   const api = stage === 'api';
-  const displayTitle = (name, id) => documentText(api ? contractTitle(name, id) : name);
+  const displayTitle = (name, id) => api ? contractTitle(name, id) : documentText(name);
   const traceForId = (value) => api && isServerContractId(value) ? [value] : documentReferences(value);
   return h('section', { class: 'review-document' }, diagram.elements
     .filter((element) => element.kind === 'row' && element.status !== 'removed')
@@ -137,8 +138,7 @@ function documentView(diagram, stage) {
         name: displayTitle(link?.name ?? link, link?.id ?? link),
       })).filter(({ name }) => name);
       const subjects = [...new Set(named.map(({ name }) => name))];
-      const heading = displayTitle(element.name, element.trace_id)
-        || (api && isServerContractId(element.trace_id) ? element.trace_id : '');
+      const heading = displayTitle(element.name, element.trace_id);
       const status = stage === 'qa' && QA_STATUS.test(heading) ? heading : '';
       const explained = status ? qaStatusHeading(element.name, named) : null;
       const title = explained?.title ?? (heading || subjects[0] || '제목 없는 항목');
