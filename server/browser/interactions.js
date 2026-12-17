@@ -351,6 +351,16 @@ test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium'
         await capture(name + '-functional-spec-' + width);
         await page.click('.stage-panel .review-close');
         await page.until("!document.querySelector('.stage-panel[open]')");
+        await page.click('.review-stage[data-stage="api"]');
+        await page.waitFor('.stage-panel .review-document article');
+        const contracts = await read(`[...document.querySelectorAll('.stage-panel .review-document article')].map(article =>
+          [article.querySelector('p').textContent, article.querySelector('.review-trace span')?.textContent])`);
+        assert.deepEqual(contracts.map(([title]) => title), ['POST /orders', 'PUT /reserve', 'Send receipt']);
+        for (const [index, id] of [[1, 'IAPI-201'], [2, 'JOB-301']]) {
+          assert.equal(contracts[index][1], id + ', API-101, SPEC-001');
+        }
+        await page.click('.stage-panel .review-close');
+        await page.until("!document.querySelector('.stage-panel[open]')");
       }
       await page.click('.review-stage[data-stage="wireframe"]');
       await page.waitFor('.stage-panel[open] .stage-evidence');

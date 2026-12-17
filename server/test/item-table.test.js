@@ -56,6 +56,21 @@ const rowOf = (entry, status = null) => ({
 });
 
 describe('the item-table drawer', () => {
+  test('server contracts keep item links at the existing trace ID boundary', () => {
+    const long = 'X'.repeat(28) + '-102';
+    const ids = ['IAPI-201', 'JOB-301', 'INTERNAL-HTTP-77', long];
+    const entries = ids.map((id, index) => item(id, {
+      kind: index === 1 ? 'job' : 'internal_api', stage: 'api',
+      title: 'Server contract ' + index, status: 'active', links: ['API-101', 'SPEC-101'],
+      where: 'api/contracts/internal.yaml:1',
+    }));
+    const { elements } = draw(entries, 'api');
+    assert.deepEqual(elements.map((row) => row.trace_id), ['IAPI-201', 'JOB-301', null, null]);
+    assert.deepEqual(elements.map((row) => row.name), entries.map((row) => row.title));
+    assert.deepEqual(elements.map((row) => row.detail.links), entries.map((row) => row.links));
+    assert.ok(elements.every((row) => row.status === null && row.detail.status === 'active'));
+  });
+
   test('the stored items are the pinned hub\'s items of stage 02 as docs/02-prd/requirements.md is now', () => {
     const stored = storedItems();
     const source = readFileSync(new URL('../../docs/02-prd/requirements.md', import.meta.url));

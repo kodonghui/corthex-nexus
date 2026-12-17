@@ -1,12 +1,14 @@
 """Exercise the 0.4 negotiation with the pinned hub and a real loopback v3 server."""
 
 import json
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import closing
 from pathlib import Path
 
 from test_hub_project import SKILL, base_environment, git_program, locate_hub, node_program
@@ -51,7 +53,8 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 target.write_text(data, encoding="utf8")
 
             write(".corthex/project.json", json.dumps({
-                "name": NAME, "title": "Library service", "stages": {
+                "name": NAME, "title": "Library service", "ids": {"internal_api": "IAPI", "job": "JOB"}, "stages": {
+                    "api": {"source": "api/contracts/"},
                     "brief": {"source": "docs/brief/brief.md"},
                     "wireframe": {"source": sitemap_source, "screens": "docs/screens/"},
                     "integration": {"source": "docs/integration/integration.md"},
@@ -64,11 +67,23 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 write(f"docs/service-flow/{name}.md", f"# {title}\n\nServes: FL-001, REQ-001\n\n"
                       "```mermaid\nflowchart LR\n subgraph staff[Staff]\n A[Check eligibility]\n end\n"
                       " subgraph system[System]\n B[Record result]\n end\n A -->|Result| B\n```\n")
-            write("docs/spec/spec.md", "| ID | Behaviour | From |\n| --- | --- | --- |\n| SPEC-001 | Borrow a book | REQ-001, FL-001 |\n"
+            write("docs/spec/spec.md", "| ID | Behaviour | From | API |\n| --- | --- | --- | --- |\n"
+                  "| SPEC-001 | Borrow a book | REQ-001, FL-001 | pending: loan checkout |\n"
+                  "| SPEC-101 | Place order | REQ-001 | calls: API-101 |\n"
+                  "| SPEC-102 | Save audit record | REQ-001 | runs-in: API-101 |\n"
+                  "| SPEC-201 | Reserve stock | REQ-001 | calls: IAPI-201 |\n"
+                  "| SPEC-301 | Send receipt | REQ-001 | job: JOB-301 |\n"
                   "\n## Final cases\n\n| SPEC | Case | API | Status code | Test |\n| --- | --- | --- | --- | --- |\n"
                   "| SPEC-001 | issued | API-001#201 | 201 | TC-001 |\n"
                   "| SPEC-001 | denied | API-001#409 | 409 | TC-002 |\n")
             write(sitemap_source, "- id: SCR-001\n  name: Books\n  path: /books\n")
+            write("api/contracts/public.yaml", "openapi: 3.1.0\npaths:\n  /orders:\n    post:\n"
+                  "      x-corthex: {id: API-101, spec: SPEC-101, status: Draft}\n")
+            write("api/contracts/stock.internal.yaml", "openapi: 3.1.0\npaths:\n  /reserve:\n    put:\n"
+                  "      x-corthex: {id: IAPI-201, spec: SPEC-201, caller: order-service,"
+                  " provider: stock-service, startedBy: API-101, status: Reviewed}\n")
+            write("api/contracts/jobs.md", "| ID | Name | SPEC | Started by | Status |\n"
+                  "| --- | --- | --- | --- | --- |\n| JOB-301 | Send receipt | SPEC-301 | API-101 | active |\n")
             write("docs/screens/SCR-001.md", "# SCR-001 Books\n\n| State | Description | From responses |\n"
                   "| --- | --- | --- |\n| SCR-001#normal | Show books | API-001#200 |\n")
             write("docs/screens/wireframes.html", "<!doctype html><title>Books</title><p>Borrow a book</p>\n")
@@ -137,8 +152,11 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 status, details = server.owner("GET", f"/api/projects/{NAME}/diagrams/{spec}")
                 self.assertEqual(status, 200)
                 self.assertEqual([(item["trace_id"], item["name"]) for item in details["elements"]],
-                                 [("SPEC-001", "Borrow a book")])
+                                 [("SPEC-001", "Borrow a book"), ("SPEC-101", "Place order"),
+                                  ("SPEC-102", "Save audit record"), ("SPEC-201", "Reserve stock"),
+                                  ("SPEC-301", "Send receipt")])
                 self.assertIn("TC-002", [link["id"] for link in details["elements"][0]["detail"]["links"]])
+                self.check_server_contracts(server, stages["api"])
                 # The same SCR is held by the sitemap and Markdown definition.
                 # The final hub supplies distinct source paths without a diagram ID.
                 wire = {d["kind"]: d["id"] for d in stages["wireframe"]["diagrams"]}
@@ -156,6 +174,33 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                     self.assertEqual(output["answer"]["changes"], [])
             finally:
                 server.close()
+
+    def check_server_contracts(self, server, stage):
+        database_uri = (server.data / "nexus-v3.sqlite").resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(database_uri, uri=True)) as database:
+            rows = database.execute("""SELECT f.path, b.body FROM snapshot_files f
+                JOIN document_blobs b ON b.sha256 = f.blob_sha256
+                WHERE f.path IN ('/snapshot', '/items/api')""").fetchall()
+        documents = {path: json.loads(body) for path, body in rows}
+        snapshot = documents["/snapshot"]
+        self.assertEqual((snapshot["ids"]["IAPI"], snapshot["ids"]["JOB"]), ("internal_api", "job"))
+        warnings = [row for row in snapshot["checks"] if row["rule"] == "spec-api-mismatch"]
+        self.assertEqual(len(warnings), 1)
+        self.assertEqual(warnings[0]["refs"], ["API-101", "SPEC-102"])
+        self.assertEqual(warnings[0]["args"]["reason"], "missing-api")
+        items = documents["/items/api"]
+        self.assertEqual([(row["id"], row["kind"]) for row in items],
+                         [("API-101", "api"), ("IAPI-201", "internal_api"), ("JOB-301", "job")])
+        [table] = [row for row in stage["diagrams"] if row["kind"] == "item_table"]
+        status, diagram = server.owner("GET", f"/api/projects/{NAME}/diagrams/{table['id']}")
+        self.assertEqual(status, 200)
+        self.assertEqual([row["trace_id"] for row in diagram["elements"]], ["API-101", "IAPI-201", "JOB-301"])
+        for row, title, state, spec in zip(diagram["elements"][1:], ("PUT /reserve", "Send receipt"),
+                                            ("Reviewed", "active"), ("SPEC-201", "SPEC-301")):
+            self.assertEqual(row["name"], title)
+            self.assertIsNone(row["status"])
+            self.assertEqual(row["detail"]["status"], state)
+            self.assertEqual({link["id"] for link in row["detail"]["links"]}, {spec, "API-101"})
 
 
 if __name__ == "__main__":

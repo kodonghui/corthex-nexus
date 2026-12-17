@@ -1,8 +1,8 @@
 import { stageOf } from './stages.js';
 
 // Titles and notes can carry tracking details from older snapshots. Keep them in the API and link targets.
-const TRACKING = /https?:\/\/[^\s<>)\]]+|\b(?:CTX|TERM|REQ|SPEC|FL|SCR|API|TBL|DEC|TASK|TC|BUG|H|SCENE|NFR)-\d{1,6}\b|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|\b(?:dg|dw|nc|nk|np|pi)_[0-9a-hjkmnp-tv-z]{12}\b/g;
-const DOCUMENT_REFERENCES = /\b(?:CTX|TERM|REQ|SPEC|FL|SCR|API|TBL|DEC|TASK|TC|BUG|H|SCENE|NFR)-\d{1,6}\b(?:\s*[·,~–]\s*\d{3}(?![\p{L}\p{N}%]))*/gu;
+const TRACKING = /https?:\/\/[^\s<>)\]]+|\b(?:CTX|TERM|REQ|SPEC|FL|SCR|API|IAPI|JOB|TBL|DEC|TASK|TC|BUG|H|SCENE|NFR)-\d{1,6}\b|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|\b(?:dg|dw|nc|nk|np|pi)_[0-9a-hjkmnp-tv-z]{12}\b/g;
+const DOCUMENT_REFERENCES = /\b(?:CTX|TERM|REQ|SPEC|FL|SCR|API|IAPI|JOB|TBL|DEC|TASK|TC|BUG|H|SCENE|NFR)-\d{1,6}\b(?:\s*[·,~–]\s*\d{3}(?![\p{L}\p{N}%]))*/gu;
 const SEPARATORS = /^[\s,·~–:]+|[\s,·~–:]+$/g;
 const GENERATED_NAMES = new Set(['Item table', 'DDD board', 'ERD', 'Sitemap', 'User flow', 'Screen states', 'Mockup']);
 const CONTEXT_ID = /^CTX-\d{1,6}$/;

@@ -297,6 +297,18 @@ export async function startFixture({ folder, port = 0, contextReferences = false
             .replace('Request loan', 'Request return').replace('Loan request', 'Return request');
           snapshot.pictures.push(copy);
         }
+        if (name === 'library-current') {
+          Object.assign(snapshot.stages.api, { source: 'api/contracts/', source_state: 'found', read: true, items: 3, files: 3 });
+          Object.assign(snapshot.ids, { IAPI: 'internal_api', JOB: 'job' });
+          snapshot.items.push(
+            { id: 'API-101', kind: 'api', stage: 'api', title: 'POST /orders', status: 'Draft',
+              where: 'api/contracts/public.yaml:4', links: ['SPEC-001'] },
+            { id: 'IAPI-201', kind: 'internal_api', stage: 'api', title: 'PUT /reserve', status: 'Reviewed',
+              where: 'api/contracts/internal.yaml:4', links: ['API-101', 'SPEC-001'] },
+            { id: 'JOB-301', kind: 'job', stage: 'api', title: 'Send receipt', status: 'active',
+              where: 'api/contracts/jobs.md:3', links: ['API-101', 'SPEC-001'] },
+          );
+        }
         if (name === 'library-one-part') {
           snapshot.project.parts = ['web'];
           // The diagram belongs to the common source, but approval was
