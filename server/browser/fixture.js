@@ -303,14 +303,14 @@ export async function startFixture({ folder, port = 0, contextReferences = false
         }
         if (name === 'library-current') {
           Object.assign(snapshot.stages.api, {
-            source: 'api/contracts/', default_source: false, source_state: 'found', read: true, items: 8, files: 3,
+            source: 'api/contracts/', default_source: false, source_state: 'found', read: true, items: 10, files: 3,
           });
           Object.assign(snapshot.ids, { IAPI: 'internal_api', JOB: 'job' });
           const spec = snapshot.items.find((item) => item.id === 'SPEC-001');
           spec.title = 'Borrow book for JOB-2026';
           snapshot.items.push(
             { id: 'API-101', kind: 'api', stage: 'api', title: 'POST /jobs/JOB-2026', status: 'Draft',
-              where: 'api/contracts/public.yaml:4', links: ['SPEC-001', 'JOB-302', 'JOB-301', 'JOB-305'] },
+              where: 'api/contracts/public.yaml:4', links: ['SPEC-001', 'JOB-302', 'JOB-301', 'JOB-305', 'JOB-306'] },
             { id: 'IAPI-201', kind: 'internal_api', stage: 'api', title: 'IAPI-201 — PUT /reserve', status: 'Reviewed',
               where: 'api/contracts/stock.internal.yaml:4', links: ['API-101', 'SPEC-001'] },
             { id: 'JOB-301', kind: 'job', stage: 'api', title: 'JOB-301, Send receipt · 500 retries', status: 'active',
@@ -323,8 +323,12 @@ export async function startFixture({ folder, port = 0, contextReferences = false
               where: 'api/contracts/jobs.md:6', links: ['API-101'] },
             { id: 'JOB-305', kind: 'job', stage: 'api', title: '', status: 'active',
               where: 'api/contracts/jobs.md:7', links: ['API-101'] },
-            { id: 'JOB-306', kind: 'job', stage: 'api', title: 'JOB-306 .', status: 'active',
+            { id: 'JOB-306', kind: 'job', stage: 'api', title: '.', status: 'active',
               where: 'api/contracts/jobs.md:8', links: ['API-101'] },
+            { id: 'IAPI-202', kind: 'internal_api', stage: 'api', title: 'IAPI-202 →', status: 'Draft',
+              where: 'api/contracts/stock.internal.yaml:10', links: ['JOB-306'] },
+            { id: 'API-102', kind: 'api', stage: 'api', title: 'API-102', status: 'Draft',
+              where: 'api/contracts/public.yaml:8', links: ['JOB-305', 'SPEC-001'] },
           );
         }
         if (name === 'library-one-part') {

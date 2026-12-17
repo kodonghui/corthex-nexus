@@ -119,9 +119,8 @@ function contractTitle(name, id) {
   const text = typeof name === 'string' ? name.trimStart() : '';
   const remainder = text.startsWith(id) ? text.slice(id.length) : '';
   const separator = /^(?:[\s,·~–—:]|-+(?=\s|$))+/.exec(remainder);
-  if (!separator) return documentText(text) || id;
-  const title = documentText(remainder.slice(separator[0].length));
-  return /[^\s\p{P}]/u.test(title) ? title : id;
+  const title = documentText(separator ? remainder.slice(separator[0].length) : text);
+  return /[\p{L}\p{N}]/u.test(title) ? title : id;
 }
 
 function documentView(diagram, stage) {
@@ -141,7 +140,8 @@ function documentView(diagram, stage) {
       const heading = displayTitle(element.name, element.trace_id);
       const status = stage === 'qa' && QA_STATUS.test(heading) ? heading : '';
       const explained = status ? qaStatusHeading(element.name, named) : null;
-      const title = explained?.title ?? (heading || subjects[0] || '제목 없는 항목');
+      const linkedHeading = named.find(({ id, name }) => !api || !isServerContractId(id) || name !== id)?.name;
+      const title = explained?.title ?? (heading || linkedHeading || '제목 없는 항목');
       const description = subjects.filter((subject) => subject !== title && !explained?.subjects.includes(subject));
       const linkIds = links.map((link) => link?.id ?? link);
       const trace = [...new Set([
