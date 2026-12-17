@@ -111,21 +111,42 @@ function qaStatusHeading(name, subjects) {
   return { title: kind === 'SCR' ? '화면 상태 확인' : '검증 상태 확인', subjects: [] };
 }
 
-function documentView(diagram, qa) {
+// The API document view formats the default server ID prefixes.
+const isServerContractId = (value) => typeof value === 'string' && /^(?:IAPI|JOB)-\d{1,6}$/.test(value);
+
+function contractTitle(name, id) {
+  if (!isServerContractId(id)) return documentText(name);
+  const text = typeof name === 'string' ? name.trimStart() : '';
+  const remainder = text.startsWith(id) ? text.slice(id.length) : '';
+  const separator = /^(?:[\s,·~–—:]|-+(?=\s|$))+/.exec(remainder);
+  const title = documentText(separator ? remainder.slice(separator[0].length) : text);
+  return /[\p{L}\p{N}]/u.test(title) ? title : id;
+}
+
+function documentView(diagram, stage) {
   if (!diagram.elements?.length) return h('p', { class: 'empty' }, '아직 표시할 내용이 없어요.');
+  const api = stage === 'api';
+  const displayTitle = (name, id) => api ? contractTitle(name, id) : documentText(name);
+  const traceForId = (value) => api && isServerContractId(value) ? [value] : documentReferences(value);
   return h('section', { class: 'review-document' }, diagram.elements
     .filter((element) => element.kind === 'row' && element.status !== 'removed')
     .map((element) => {
       const links = Array.isArray(element.detail?.links) ? element.detail.links : [];
-      const named = links.map((link) => ({ id: link?.id ?? link, name: documentText(link?.name ?? link) })).filter(({ name }) => name);
+      const named = links.map((link) => ({
+        id: link?.id ?? link,
+        name: displayTitle(link?.name ?? link, link?.id ?? link),
+      })).filter(({ name }) => name);
       const subjects = [...new Set(named.map(({ name }) => name))];
-      const heading = documentText(element.name);
-      const status = qa && QA_STATUS.test(heading) ? heading : '';
+      const heading = displayTitle(element.name, element.trace_id);
+      const status = stage === 'qa' && QA_STATUS.test(heading) ? heading : '';
       const explained = status ? qaStatusHeading(element.name, named) : null;
-      const title = explained?.title ?? (heading || subjects[0] || '제목 없는 항목');
+      const linkedHeading = named.find(({ id, name }) => !api || !isServerContractId(id) || name !== id)?.name;
+      const title = explained?.title ?? (heading || linkedHeading || '제목 없는 항목');
       const description = subjects.filter((subject) => subject !== title && !explained?.subjects.includes(subject));
       const linkIds = links.map((link) => link?.id ?? link);
-      const trace = [...new Set([element.trace_id, element.name, ...linkIds].flatMap(documentReferences))];
+      const trace = [...new Set([
+        ...traceForId(element.trace_id), ...documentReferences(element.name), ...linkIds.flatMap(traceForId),
+      ])];
       return h('article', {}, h('p', {}, title, status ? h('span', { class: 'small' }, ' ', status) : null),
         description.length ? h('p', { class: 'small' }, description.join(' · ')) : null,
         trace.length ? h('details', { class: 'small review-trace' }, h('summary', {}, '추적 정보'), h('span', {}, trace.join(', '))) : null);
@@ -493,7 +514,7 @@ export function pictureViewer({ project, row, diagram, shell, onClose, onChange 
     if (!visual) {
       fill(pictureSlot, diagram.kind === 'integration_document'
         ? h('pre', { class: 'integration-text' }, (display.elements ?? []).map((element) => element.detail?.text ?? '').join(''))
-        : documentView(display, row.stage === 'qa'));
+        : documentView(display, row.stage));
       return;
     }
     if (diagram.kind === 'mockup' || diagram.kind === 'wireframe_page') {
