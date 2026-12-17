@@ -356,12 +356,13 @@ test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium'
         await page.waitFor('.stage-panel .review-document article');
         const contracts = await read(`[...document.querySelectorAll('.stage-panel .review-document article')].map(article => {
           const trace = article.querySelector('.review-trace');
-          return [article.querySelector('p').textContent, trace?.querySelector('span')?.textContent, trace?.open];
+          return [article.querySelector('p').textContent, trace?.querySelector('span')?.textContent, trace?.open,
+            article.querySelector('p.small')?.textContent];
         })`);
         assert.deepEqual(contracts, [
-          ['POST /orders', 'API-101, SPEC-001', false],
-          ['PUT /reserve', 'IAPI-201, API-101, SPEC-001', false],
-          ['Send receipt · 500 retries', 'JOB-301, API-101, SPEC-001', false],
+          ['POST /jobs/JOB-2026', 'API-101, SPEC-001, JOB-302', false, 'Borrow book for JOB-2026 · Old delivery job'],
+          ['PUT /reserve', 'IAPI-201, API-101, SPEC-001', false, 'POST /jobs/JOB-2026 · Borrow book for JOB-2026'],
+          ['Send receipt · 500 retries', 'JOB-301, API-101, SPEC-001', false, 'POST /jobs/JOB-2026 · Borrow book for JOB-2026'],
         ]);
         await page.click('.stage-panel .review-close');
         await page.until("!document.querySelector('.stage-panel[open]')");

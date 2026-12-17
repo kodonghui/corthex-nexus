@@ -111,28 +111,37 @@ function qaStatusHeading(name, subjects) {
   return { title: kind === 'SCR' ? '화면 상태 확인' : '검증 상태 확인', subjects: [] };
 }
 
+const SERVER_CONTRACT_ID = /^(?:IAPI|JOB)-\d{1,6}$/;
+
+function contractTitle(name, id) {
+  if (typeof name !== 'string' || !SERVER_CONTRACT_ID.test(id)) return name;
+  const text = name.trimStart();
+  const remainder = text.slice(id.length);
+  return text.startsWith(id) && (!remainder || /^[\s·:–]/.test(remainder)) ? remainder : name;
+}
+
 function documentView(diagram, stage) {
   if (!diagram.elements?.length) return h('p', { class: 'empty' }, '아직 표시할 내용이 없어요.');
-  const serverContracts = stage === 'api' && diagram.elements.some((element) =>
-    element.kind === 'row' && element.status !== 'removed' && /^(?:IAPI|JOB)-\d{1,6}$/.test(element.trace_id));
+  const api = stage === 'api';
+  const traceForId = (value) => api && SERVER_CONTRACT_ID.test(value) ? [value] : documentReferences(value);
   return h('section', { class: 'review-document' }, diagram.elements
     .filter((element) => element.kind === 'row' && element.status !== 'removed')
     .map((element) => {
       const links = Array.isArray(element.detail?.links) ? element.detail.links : [];
       const named = links.map((link) => ({
         id: link?.id ?? link,
-        name: documentText(link?.name ?? link, serverContracts),
+        name: documentText(link?.name ?? link),
       })).filter(({ name }) => name);
       const subjects = [...new Set(named.map(({ name }) => name))];
-      const heading = documentText(element.name, serverContracts);
+      const heading = documentText(api ? contractTitle(element.name, element.trace_id) : element.name);
       const status = stage === 'qa' && QA_STATUS.test(heading) ? heading : '';
       const explained = status ? qaStatusHeading(element.name, named) : null;
       const title = explained?.title ?? (heading || subjects[0] || '제목 없는 항목');
       const description = subjects.filter((subject) => subject !== title && !explained?.subjects.includes(subject));
       const linkIds = links.map((link) => link?.id ?? link);
-      const references = [element.trace_id, element.name, ...linkIds]
-        .flatMap((value) => documentReferences(value, serverContracts));
-      const trace = [...new Set(references)];
+      const trace = [...new Set([
+        ...traceForId(element.trace_id), ...documentReferences(element.name), ...linkIds.flatMap(traceForId),
+      ])];
       return h('article', {}, h('p', {}, title, status ? h('span', { class: 'small' }, ' ', status) : null),
         description.length ? h('p', { class: 'small' }, description.join(' · ')) : null,
         trace.length ? h('details', { class: 'small review-trace' }, h('summary', {}, '추적 정보'), h('span', {}, trace.join(', '))) : null);
