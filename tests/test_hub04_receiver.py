@@ -182,9 +182,9 @@ class CurrentSnapshotReceiver(unittest.TestCase):
                 JOIN snapshots s ON s.project_id = p.id AND s.commit_sha = p.held_commit
                 JOIN snapshot_files f ON f.snapshot_id = s.id
                 JOIN document_blobs b ON b.sha256 = f.blob_sha256
-                WHERE p.name = ? AND f.path IN ('/snapshot', '/items/api')""", (NAME,)).fetchall()
+                WHERE p.name = ? AND f.path IN ('/snapshot', '/snapshot/0.4', '/items/api')""", (NAME,)).fetchall()
         documents = {path: json.loads(body) for path, body in rows}
-        snapshot = documents["/snapshot"]
+        snapshot = documents.get("/snapshot/0.4") or documents["/snapshot"]
         self.assertEqual((snapshot["ids"]["IAPI"], snapshot["ids"]["JOB"]), ("internal_api", "job"))
         warnings = [row for row in snapshot["checks"] if row["rule"] == "spec-api-mismatch"]
         self.assertEqual(len(warnings), 1)

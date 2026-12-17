@@ -355,7 +355,7 @@ test('Fifteen stages, both snapshot layouts and old stage addresses in Chromium'
         await page.waitFor('.stage-panel .review-document article');
         const contracts = await read(`[...document.querySelectorAll('.stage-panel .review-document article')].map(article => {
           const trace = article.querySelector('.review-trace');
-          return [article.querySelector('p').textContent, trace.querySelector('span').textContent, trace.open];
+          return [article.querySelector('p').textContent, trace?.querySelector('span')?.textContent, trace?.open];
         })`);
         assert.deepEqual(contracts, [
           ['POST /orders', 'API-101, SPEC-001', false],

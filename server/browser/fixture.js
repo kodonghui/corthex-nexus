@@ -305,7 +305,7 @@ export async function startFixture({ folder, port = 0, contextReferences = false
           snapshot.items.push(
             { id: 'API-101', kind: 'api', stage: 'api', title: 'POST /orders', status: 'Draft',
               where: 'api/contracts/public.yaml:4', links: ['SPEC-001'] },
-            { id: 'IAPI-201', kind: 'internal_api', stage: 'api', title: 'PUT /reserve', status: 'Reviewed',
+            { id: 'IAPI-201', kind: 'internal_api', stage: 'api', title: 'IAPI-201 PUT /reserve', status: 'Reviewed',
               where: 'api/contracts/stock.internal.yaml:4', links: ['API-101', 'SPEC-001'] },
             { id: 'JOB-301', kind: 'job', stage: 'api', title: 'Send receipt', status: 'active',
               where: 'api/contracts/jobs.md:3', links: ['API-101', 'SPEC-001'] },

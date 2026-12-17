@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contextNamesOf, reviewContextText, reviewText } from '../web/review-text.js';
+import { contextNamesOf, documentReferences, documentText, reviewContextText, reviewText } from '../web/review-text.js';
 
 test('DDD references use names from this drawing and retain IDs without usable context names', () => {
   const contexts = contextNamesOf([
@@ -45,4 +45,13 @@ test('DDD references use names from this drawing and retain IDs without usable c
 test('ordinary review headings still hide tracking metadata', () => {
   assert.equal(reviewText('CTX-001 REQ-002 예약'), '예약');
   assert.equal(reviewText('REQ-002 (CTX-001)', 'fallback'), 'fallback');
+});
+
+test('server contract IDs are document references and ordinary prose keeps them', () => {
+  const text = 'IAPI-201 Reserve stock · JOB-301';
+  assert.equal(reviewText(text), text);
+  assert.equal(reviewContextText('Calls IAPI-201 and starts JOB-301', new Map()),
+    'Calls IAPI-201 and starts JOB-301');
+  assert.equal(documentText(text), 'Reserve stock');
+  assert.deepEqual(documentReferences(text), ['IAPI-201', 'JOB-301']);
 });
