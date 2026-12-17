@@ -303,7 +303,7 @@ export async function startFixture({ folder, port = 0, contextReferences = false
         }
         if (name === 'library-current') {
           Object.assign(snapshot.stages.api, {
-            source: 'api/contracts/', default_source: false, source_state: 'found', read: true, items: 5, files: 3,
+            source: 'api/contracts/', default_source: false, source_state: 'found', read: true, items: 7, files: 3,
           });
           Object.assign(snapshot.ids, { IAPI: 'internal_api', JOB: 'job' });
           const spec = snapshot.items.find((item) => item.id === 'SPEC-001');
@@ -317,8 +317,12 @@ export async function startFixture({ folder, port = 0, contextReferences = false
               where: 'api/contracts/jobs.md:3', links: ['API-101', 'SPEC-001'] },
             { id: 'JOB-302', kind: 'job', stage: 'api', title: 'Old delivery job', status: 'removed',
               where: 'api/contracts/jobs.md:4', links: ['SPEC-001'] },
-            { id: 'JOB-303', kind: 'job', stage: 'api', title: 'JOB-303', status: 'active',
+            { id: 'JOB-303', kind: 'job', stage: 'api', title: 'JOB-303 -', status: 'active',
               where: 'api/contracts/jobs.md:5', links: ['API-101'] },
+            { id: 'JOB-304', kind: 'job', stage: 'api', title: 'JOB-304 -- Retry dispatch', status: 'active',
+              where: 'api/contracts/jobs.md:6', links: ['API-101'] },
+            { id: 'JOB-305', kind: 'job', stage: 'api', title: '', status: 'active',
+              where: 'api/contracts/jobs.md:7', links: ['API-101'] },
           );
         }
         if (name === 'library-one-part') {

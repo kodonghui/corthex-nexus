@@ -117,9 +117,10 @@ const isServerContractId = (value) => typeof value === 'string' && /^(?:IAPI|JOB
 function contractTitle(name, id) {
   if (typeof name !== 'string' || !isServerContractId(id)) return name;
   const text = name.trimStart();
+  if (!text.startsWith(id)) return name;
   const remainder = text.slice(id.length);
-  const title = remainder.replace(/^(?:[\s,·~–—:]|-(?=\s))+/, '');
-  return text.startsWith(id) && title && title !== remainder ? title : name;
+  const separator = /^(?:[\s,·~–—:]|-+(?=\s|$))+/.exec(remainder);
+  return separator ? remainder.slice(separator[0].length) || id : name;
 }
 
 function documentView(diagram, stage) {
@@ -136,7 +137,8 @@ function documentView(diagram, stage) {
         name: displayTitle(link?.name ?? link, link?.id ?? link),
       })).filter(({ name }) => name);
       const subjects = [...new Set(named.map(({ name }) => name))];
-      const heading = displayTitle(element.name, element.trace_id);
+      const heading = displayTitle(element.name, element.trace_id)
+        || (api && isServerContractId(element.trace_id) ? element.trace_id : '');
       const status = stage === 'qa' && QA_STATUS.test(heading) ? heading : '';
       const explained = status ? qaStatusHeading(element.name, named) : null;
       const title = explained?.title ?? (heading || subjects[0] || '제목 없는 항목');
